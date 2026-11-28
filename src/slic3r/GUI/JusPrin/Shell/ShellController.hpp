@@ -254,6 +254,13 @@ private:
     // lone zip adds unless it came through open_files_as_new_project.
     bool m_zip_opens_project{false};
     void on_frame_destroy(wxWindowDestroyEvent& event);
+    // A system quit on macOS (the Dock's Quit, logging out) runs exit() with
+    // the frame still alive, so on_frame_destroy never runs and this static
+    // controller would uninstall after exit, against a torn-down app.
+    void on_end_session(wxCloseEvent& event);
+    // Lets go of the frame and whatever this controller owns that talks to
+    // it, without putting OrcaSlicer's screens back.
+    void abandon();
     // print_dialog_open: refuses, or opens the send dialog on the next turn.
     Agent::ToolExecutionCoordinator::PrintDialogOutcome
     open_print_dialog(const Agent::ToolExecutionCoordinator::PrintDialogRequest& request);

@@ -991,6 +991,7 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
         // The frame may outlive a runtime detach, so use a tracked event sink
         // and disconnect it when uninstalling the controller.
         frame.Bind(wxEVT_DESTROY, &ShellController::on_frame_destroy, this);
+        wxGetApp().Bind(wxEVT_END_SESSION, &ShellController::on_end_session, this);
         frame.Bind(wxEVT_SIZE, &ShellController::on_frame_size, this);
         frame.Bind(wxEVT_CHAR_HOOK, &ShellController::on_frame_char_hook, this);
         frame.Bind(wxEVT_ACTIVATE, &ShellController::on_frame_activate, this);
@@ -1038,65 +1039,82 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
 
 void ShellController::on_frame_destroy(wxWindowDestroyEvent& event)
 {
-    if (event.GetWindow() == m_frame) {
-        m_runtime_timer.Stop();
-        m_installed = false;
-        wxGetApp().show_config_wizard_on_startup = m_saved_show_config_wizard_on_startup;
-        m_prepare_canvas_presentation.abandon();
-        // The menus are still there: wx deletes the menu bar, and the title
-        // bar with its menus, after this event. Put back, OrcaSlicer's items
-        // go with them.
-        m_app_menus.reset();
-        // This controller lives in a static slot and outlives every window,
-        // so whatever it owns that unbinds from the Plater has to go now,
-        // while the frame's children still exist: wx sends this event from
-        // the top-level window's destructor, before DestroyChildren. Left in
-        // place, the slot's destructor ran ~OrcaWorkspaceAdapter against a
-        // deleted Plater after main had returned -- an access violation at
-        // process exit in every run that did not detach the shell by hand.
-        // Same order as uninstall(): the pane and status row first, since
-        // their destructors talk to persistence and the workspace, then
-        // those two. The remaining children die with the frame.
-        close_guide();
-        if (m_left_pane != nullptr) {
-            m_left_pane->Destroy();
-            m_left_pane = nullptr;
-        }
-        if (m_agent_pane != nullptr) {
-            m_agent_pane->web_view().host().tools().set_version_callbacks({}, {});
-            m_agent_pane->web_view().host().tools().set_earlier_projects({}, {}, {});
-            m_agent_pane->Destroy();
-            m_agent_pane = nullptr;
-        }
-        // The printer panel holds a host of its own over the same workspace,
-        // so it goes with the pane rather than with Home's children later.
-        if (m_printer_panel != nullptr) {
-            m_printer_panel->Destroy();
-            m_printer_panel = nullptr;
-        }
-        if (m_status_row != nullptr) {
-            m_status_row->Destroy();
-            m_status_row = nullptr;
-        }
-        if (m_home != nullptr) {
-            m_home->set_live(false);
-            m_home->backend().set_autosave(nullptr);
-            m_home->backend().set_project_opening({});
-        }
-        OrcaMessages::uninstall();
-        m_plater->set_before_project_release({});
-        m_plater->set_external_project_open_handler({});
-        m_plater->set_external_file_open_handler({});
-        m_plater->Unbind(wxEVT_IDLE, &ShellController::on_plater_idle, this);
-        m_gcode_history.reset();
-        m_autosave.reset();
-        m_persistence.reset();
-        m_work_feed.reset();
-        m_issue_overlay.reset();
-        m_print_issues.reset();
-        m_workspace.reset();
-    }
+    if (event.GetWindow() == m_frame)
+        abandon();
     event.Skip();
+}
+
+void ShellController::on_end_session(wxCloseEvent& event)
+{
+    // OrcaSlicer's own handler for this event runs after this one and shuts
+    // its plugins and Python down; uninstall() would switch the printer agent
+    // and rebuild the preset lists. abandon() needs neither, so the order of
+    // the two handlers does not matter.
+    BOOST_LOG_TRIVIAL(info) << "JusPrin's view lets go of the window before the app quits";
+    if (m_installed)
+        abandon();
+    event.Skip();
+}
+
+void ShellController::abandon()
+{
+    wxGetApp().Unbind(wxEVT_END_SESSION, &ShellController::on_end_session, this);
+    m_runtime_timer.Stop();
+    m_installed = false;
+    wxGetApp().show_config_wizard_on_startup = m_saved_show_config_wizard_on_startup;
+    m_prepare_canvas_presentation.abandon();
+    // The menus are still there: wx deletes the menu bar, and the title
+    // bar with its menus, after the frame's destroy event. Put back,
+    // OrcaSlicer's items go with them.
+    m_app_menus.reset();
+    // This controller lives in a static slot and outlives every window,
+    // so whatever it owns that unbinds from the Plater has to go now,
+    // while the frame's children still exist: wx sends the destroy event
+    // from the top-level window's destructor, before DestroyChildren. Left in
+    // place, the slot's destructor ran ~OrcaWorkspaceAdapter against a
+    // deleted Plater after main had returned -- an access violation at
+    // process exit in every run that did not detach the shell by hand.
+    // Same order as uninstall(): the pane and status row first, since
+    // their destructors talk to persistence and the workspace, then
+    // those two. The remaining children die with the frame.
+    close_guide();
+    if (m_left_pane != nullptr) {
+        m_left_pane->Destroy();
+        m_left_pane = nullptr;
+    }
+    if (m_agent_pane != nullptr) {
+        m_agent_pane->web_view().host().tools().set_version_callbacks({}, {});
+        m_agent_pane->web_view().host().tools().set_earlier_projects({}, {}, {});
+        m_agent_pane->Destroy();
+        m_agent_pane = nullptr;
+    }
+    // The printer panel holds a host of its own over the same workspace,
+    // so it goes with the pane rather than with Home's children later.
+    if (m_printer_panel != nullptr) {
+        m_printer_panel->Destroy();
+        m_printer_panel = nullptr;
+    }
+    if (m_status_row != nullptr) {
+        m_status_row->Destroy();
+        m_status_row = nullptr;
+    }
+    if (m_home != nullptr) {
+        m_home->set_live(false);
+        m_home->backend().set_autosave(nullptr);
+        m_home->backend().set_project_opening({});
+    }
+    OrcaMessages::uninstall();
+    m_plater->set_before_project_release({});
+    m_plater->set_external_project_open_handler({});
+    m_plater->set_external_file_open_handler({});
+    m_plater->Unbind(wxEVT_IDLE, &ShellController::on_plater_idle, this);
+    m_gcode_history.reset();
+    m_autosave.reset();
+    m_persistence.reset();
+    m_work_feed.reset();
+    m_issue_overlay.reset();
+    m_print_issues.reset();
+    m_workspace.reset();
 }
 
 bool ShellController::take_opened_files(const std::vector<boost::filesystem::path>& files)
@@ -1677,6 +1695,7 @@ void ShellController::uninstall()
     m_left_pane_collapsed = true;
     m_agent_pane_collapsed = false;
     m_frame->Unbind(wxEVT_DESTROY, &ShellController::on_frame_destroy, this);
+    wxGetApp().Unbind(wxEVT_END_SESSION, &ShellController::on_end_session, this);
     m_frame->Unbind(wxEVT_SIZE, &ShellController::on_frame_size, this);
     m_frame->Unbind(wxEVT_CHAR_HOOK, &ShellController::on_frame_char_hook, this);
     m_frame->Unbind(wxEVT_ACTIVATE, &ShellController::on_frame_activate, this);
