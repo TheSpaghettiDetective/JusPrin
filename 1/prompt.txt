@@ -1,0 +1,138 @@
+check with the eorro handling session to see if this can be one of the issues it has handled
+
+---
+
+Reproduce on the mac first.
+
+---
+
+remove them. but do a theorough regression testing
+
+---
+
+<task-notification>
+<task-id>b50yali8o</task-id>
+<summary>Monitor event: "remaining shell harness modes"</summary>
+<event>task-chat exit=124 secs=1500</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b50yali8o</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-claude-cowork-wd/e72a2155-9484-4e5d-89d6-fcf6b8d253be/tasks/b50yali8o.output</output-file>
+<status>completed</status>
+<summary>Monitor "remaining shell harness modes" stream ended</summary>
+<event>fresh-example exit=134 secs=18 HARNESS RESULT PASS failures=0
+ALLDONE</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+you should have resolved sentry issue in next release instead. You have made this mistake many, many times before. How can I make you remember this?
+
+---
+
+start working on the Windows crash using GCP VM jusprin-win-test
+
+---
+
+Yes, use the VM
+
+---
+
+<task-notification>
+<task-id>bk2vtb8m1</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-claude-cowork-wd/e72a2155-9484-4e5d-89d6-fcf6b8d253be/tasks/bk2vtb8m1.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the test-only VM build and show the test result" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>br1wxwnj7</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-claude-cowork-wd/e72a2155-9484-4e5d-89d6-fcf6b8d253be/tasks/br1wxwnj7.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the fixed build and test results" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Yes, push it
+
+---
+
+Actually, I just run the Sentry triage skill again. So the inbox might have changed. Check my Gmail inbox again to see what issues are remaining.
+
+---
+
+Yes, start with B32
+
+---
+
+Yes, start with B32
+
+---
+
+Yes, next issue
+
+---
+
+<!-- reply 1 -->
+> My pick is to accept them. The person clearly wanted this model, the test chat proves it works, and rejecting it with "Something went wrong" is the worst outcome.
+
+It is if Olama Cloud should be at the level next to Open Router, or it should be Olama local itself.
+
+---
+
+Is oLlama Cloud a popular choice? If so, let's consider adding it.
+
+---
+
+Do not build it now. Also, the way that the user used it by adding a :cloud - is it a standard way of using ollama cloud?
+
+---
+
+Yes, next issue
+
+---
+
+<!-- reply 1 -->
+> 3. 19:39:57: while the check ran, they clicked a tool in the tools list on the same BYOAI settings page, then clicked to connect it.
+> 4. 19:40:11: they came back to the BYOAI page.
+
+This doesn't make sense. You said that they clicked the two on the same page, and then you said they came back to this page. If it's on the same page, how can you come back to the same page?
+
+---
+
+There's no tool list on the page. You can check it for yourself. I think you got something wrong.
+
+---
+
+What's the nature of this bug? I am a little afraid that this is an indication of a much bigger problem underneath. because the user used the app in a very expected way.
+
+---
+
+Let's put it this way, if the user clicked the Find Models twice without going to another page, would this problem still happen?
+
+---
+
+Know what you're talking about. Use common language, plain English, concisely.
+
+---
+
+And remember, we had a session about the button states. Is that related? Check the recent sessions to find that session if you don't know what I'm talking about.
+
+---
+
+Let's leave this open so that we can collect more data about how often this happened and the nature of them. make a detailed comment in the sentry issue about what we have found out and the decision here. Ideally, you can make a memory note so that future sessions know what to look for if they run into the same again. But it doesn't have to be the case because I can remember that for you.
+
+---
+
+then move onto the next one
