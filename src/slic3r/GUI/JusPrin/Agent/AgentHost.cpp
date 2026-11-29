@@ -3645,9 +3645,21 @@ void AgentHost::continue_after_tool(const ToolActivity& activity)
     result.state       = tool_state_name(activity.state);
     result.output_json = output.dump();
     result.image       = activity.image;
-    if (!m_agent || !m_agent->continue_after_tool(result)) {
+    // Our own code is on both ends here, so an agent that fails on the result,
+    // or does not take it, is the app's failure. It runs inside the tool
+    // pump, so it is handled here as pump_stream handles a failure of the
+    // reply: reported unchanged, and the reply ends failed.
+    try {
+        if (!m_agent || !m_agent->continue_after_tool(result))
+            throw std::logic_error("The AI agent did not take the result of " + activity.tool + " (call " + continuation.call_id + ")");
+    } catch (...) {
+        if (!m_unexpected_error_handler)
+            throw;
+        m_unexpected_error_handler("getting the AI's reply", std::current_exception());
+        if (m_agent)
+            m_agent->cancel();
         begin_tool_followup(continuation);
-        fail_stream(AgentError{"agent_continuation_failed", translated(L("AI could not receive the native tool result.")), true});
+        fail_stream(unexpected_error());
         return;
     }
     begin_tool_followup(continuation);

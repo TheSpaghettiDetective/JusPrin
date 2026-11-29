@@ -164,7 +164,28 @@ TEST_CASE("project mutations are bracketed by durable version callbacks", "[tool
     CHECK(refused.object_count() == 1);
 }
 
-TEST_CASE("a call that fails keeps its own error when the save after it fails too", "[tools][versions]")
+TEST_CASE("a tool whose own code throws ends failed once, with the error, and runs no more", "[tools][errors]")
+{
+    // workspace_inspect's plan section needs the product state this
+    // coordinator was never given: the handler throws.
+    Harness h;
+    const std::string id = h.coordinator.submit({"workspace_inspect", json{{"sections", json::array({"plan"})}}.dump()}, "m-1").action_id;
+    REQUIRE_NOTHROW(h.pump_to_completion(id));
+    const ToolActivity* failed = h.coordinator.find(id);
+    REQUIRE(failed->state == ToolState::Failed);
+    REQUIRE(failed->error.has_value());
+    // "failed" is the code the host reports, silently, as the app's own.
+    CHECK(failed->error->code == "failed");
+    CHECK(failed->error->message.find("no product state") != std::string::npos);
+    const auto announced = std::count_if(h.events.begin(), h.events.end(), [&id](const ToolActivity& event) {
+        return event.action_id == id && event.state == ToolState::Failed;
+    });
+    CHECK(announced == 1);
+    REQUIRE_NOTHROW(h.coordinator.pump());
+    CHECK(h.coordinator.find(id)->state == ToolState::Failed);
+}
+
+TEST_CASE("a call that fails, and whose save after it fails too, ends as a failed save with both errors", "[tools][versions]")
 {
     Harness h;
     h.coordinator.set_version_callbacks(
@@ -177,7 +198,10 @@ TEST_CASE("a call that fails keeps its own error when the save after it fails to
     h.pump_to_completion(id);
     const ToolActivity* failed = h.coordinator.find(id);
     REQUIRE(failed->error.has_value());
-    CHECK(failed->error->code == "not_found");
+    // The failed save is the app's own, so it takes the code the host
+    // reports; the call's own failure stays in the message.
+    CHECK(failed->error->code == "local_save_failed");
+    CHECK(failed->error->message.find("The project also could not be saved") > 0);
     CHECK(failed->error->message.find("The change was made") == std::string::npos);
     CHECK(failed->error->message.find("The project also could not be saved: disk full.") != std::string::npos);
 }
@@ -717,6 +741,8 @@ TEST_CASE("setup_record says what it did to the purpose and which setup was in f
     const ToolActivity* refused = submit({{"purpose", "two\nlines"},
                                           {"headline", "Never recorded"}});
     CHECK(refused->state == ToolState::Failed);
+    // The limit the model is told is the one its schema states.
+    CHECK(refused->error->message == "purpose must be one line of up to 60 characters, and not blank.");
     CHECK(store.plan().headline == "Four walls and gyroid infill for strength");
 
     // A call from no chat records nothing.
@@ -796,9 +822,11 @@ TEST_CASE("workspace_inspect without sections is what it always was", "[tools][i
     CHECK_FALSE(result.contains("plan"));
 
     // Every app host gives the coordinator a store, so reading those
-    // sections without one is a broken invariant, not an error a model sees.
-    h.coordinator.submit({"workspace_inspect", R"({"sections":["plan"]})"}, "m-2");
-    CHECK_THROWS_AS(h.coordinator.pump(), std::logic_error);
+    // sections without one is a broken invariant: the app's own failure, which
+    // ends the call as failed, under the code the host reports.
+    const std::string broken = h.coordinator.submit({"workspace_inspect", R"({"sections":["plan"]})"}, "m-2").action_id;
+    REQUIRE_NOTHROW(h.coordinator.pump());
+    CHECK(h.coordinator.find(broken)->error->code == "failed");
 }
 
 TEST_CASE("slicing starts through Orca's own run and is read back, not waited on", "[tools][slicing]")

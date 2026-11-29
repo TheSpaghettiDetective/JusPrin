@@ -149,6 +149,40 @@ bool optional_text(const json& arguments, const char* key)
            (arguments[key].is_string() && arguments[key].get_ref<const std::string&>().size() <= kToolTextLimit);
 }
 
+bool settings_tool(ToolHandler handler)
+{
+    return handler == ToolHandler::SettingsSearch || handler == ToolHandler::SettingsGet ||
+           handler == ToolHandler::SettingsPreviewPatch || handler == ToolHandler::SettingsApplyPatch;
+}
+
+// Each top-level list or set of the call with more entries than its schema
+// allows (or, with `fewer`, fewer), as "<name> has N entries, and it takes at
+// most M"; empty when every count fits.
+std::string counts_outside(const json& schema, const json& arguments, bool fewer)
+{
+    std::string said;
+    if (!arguments.is_object())
+        return said;
+    const json properties = schema.value("properties", json::object());
+    for (const auto& item : arguments.items()) {
+        const auto property = properties.find(item.key());
+        if (property == properties.end() || !(item.value().is_array() || item.value().is_object()))
+            continue;
+        const bool        list  = item.value().is_array();
+        const char*       most  = list ? "maxItems" : "maxProperties";
+        const char*       least = list ? "minItems" : "minProperties";
+        const std::size_t count = item.value().size();
+        std::string       limit;
+        if (property->contains(most) && count > (*property)[most].get<std::size_t>())
+            limit = "at most " + std::to_string((*property)[most].get<std::size_t>());
+        else if (fewer && property->contains(least) && count < (*property)[least].get<std::size_t>())
+            limit = "at least " + std::to_string((*property)[least].get<std::size_t>());
+        if (!limit.empty())
+            said += (said.empty() ? "" : "; ") + item.key() + " has " + std::to_string(count) + " entries, and it takes " + limit;
+    }
+    return said;
+}
+
 // A settings call's scope and the target that scope takes: none for the
 // process, one object by id, or a filament or printer preset by its name.
 bool valid_settings_scope(const json& arguments)
@@ -1925,6 +1959,12 @@ ToolValidationResult ToolRegistry::validate_call(const ToolDefinition& definitio
                                    " characters, and it takes at most " + std::to_string(limit);
                 }
             }
+            // JUSPRIN-APP-R, JusPrin 2.0.1: a patch of 34 settings, refused
+            // with the scope advice below while scope and target were right,
+            // was sent again until the turn ended.
+            if (settings_tool(definition.handler))
+                if (const std::string counts = counts_outside(definition.input_schema, arguments, true); !counts.empty())
+                    outside += (outside.empty() ? "" : "; ") + counts;
             if (!unexpected.empty())
                 message += " Not a parameter of this tool: " + unexpected + ".";
             if (!missing.empty())
@@ -1936,8 +1976,7 @@ ToolValidationResult ToolRegistry::validate_call(const ToolDefinition& definitio
             if (definition.handler == ToolHandler::CalibrationGenerate)
                 message += " temperature takes start and end; pressure_advance takes start, end, step, method and "
                            "extruderType, all optional; flow takes pass and linear, both optional.";
-            if (definition.handler == ToolHandler::SettingsSearch || definition.handler == ToolHandler::SettingsGet ||
-                definition.handler == ToolHandler::SettingsPreviewPatch || definition.handler == ToolHandler::SettingsApplyPatch) {
+            if (settings_tool(definition.handler) && (!valid_settings_scope(arguments) || !valid_persist_as(arguments))) {
                 message += " scope process takes no target; object takes target.objectId; filament and printer take "
                            "target.preset, the preset's name. persistAs is not for object.";
                 // Seen on DeepSeek V4 Flash: the object sent as JSON text, again
@@ -1962,6 +2001,15 @@ ToolValidationResult ToolRegistry::validate_call(const ToolDefinition& definitio
             if (row.contains("settings"))
                 canonical(row["settings"]);
     return {arguments.dump(), std::nullopt};
+}
+
+std::string ToolRegistry::count_not_named(const ToolDefinition& definition, const std::string& arguments_json) const
+{
+    // The settings tools' refusals name their counts.
+    if (settings_tool(definition.handler))
+        return {};
+    const std::string counts = counts_outside(definition.input_schema, json::parse(arguments_json, nullptr, false), false);
+    return counts.empty() ? counts : counts + ".";
 }
 
 ActivityTitle ToolRegistry::activity_title(const ToolDefinition& definition, const std::string& arguments_json) const

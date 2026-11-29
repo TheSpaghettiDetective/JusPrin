@@ -9,9 +9,11 @@
 #include "OpenAIResponsesAgent.hpp"
 #include "ProviderFactory.hpp"
 #include "ProviderProfile.hpp"
+#include "ToolRegistry.hpp"
 #include "libslic3r/AppConfig.hpp"
 #include "libslic3r/Exception.hpp"
 #include "libslic3r/Utils.hpp"
+#include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
 #include "slic3r/GUI/JusPrin/Support/PageLanguage.hpp"
 #include "slic3r/GUI/JusPrin/Support/SentryClient.hpp"
 
@@ -157,6 +159,14 @@ ProviderListeners logging_listeners()
     // where a wrong call can be read afterwards.
     listeners.refusal = [](const std::string& tool, const std::string& arguments, const std::string& code) {
         BOOST_LOG_TRIVIAL(warning) << "Agent tool call refused (" << code << "): " << tool << " " << arguments.substr(0, 1024);
+        // A call over a tool's count limit that the refusal does not name to
+        // the model is reported, only when automatic reports are on: only we
+        // can name the limit or raise it. Other refusals are not reported.
+        const ToolDefinition* definition = ToolRegistry::instance().find(tool);
+        if (definition == nullptr)
+            return;
+        if (const std::string counts = ToolRegistry::instance().count_not_named(*definition, arguments); !counts.empty())
+            report_if_automatic("calling the tool " + tool, "Refused: " + counts);
     };
     listeners.request = request_log_writer(std::filesystem::u8path(data_dir()) / "jusprin" / "request-log");
     return listeners;

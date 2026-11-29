@@ -86,8 +86,6 @@ inline constexpr std::string_view kCodes[] = {
     "address_needed",
     "too_many",
     "already_added",
-    "add_failed",
-    "change_failed",
     "nothing_to_change",
     "not_saved",
 

@@ -183,6 +183,64 @@ TEST_CASE("every settings call names its scope, and each scope takes exactly its
     CHECK(text.error->message.find("target must be a JSON object, not a string holding one") != std::string::npos);
 }
 
+TEST_CASE("a settings call over its count is refused with the count, not with scope advice", "[tools][registry][validation]")
+{
+    // JUSPRIN-APP-R, JusPrin 2.0.1: 34 settings in one patch, refused with
+    // advice about scope and target that were right, sent again until the
+    // turn ended.
+    const auto& registry = ToolRegistry::instance();
+    json changes = json::object();
+    for (int i = 0; i < 34; ++i)
+        changes["key_" + std::to_string(i)] = "1";
+    const auto patch = registry.validate_call(*registry.find("settings_preview_patch"),
+                                              json{{"scope", "process"}, {"changes", changes}}.dump());
+    REQUIRE(patch.error);
+    CHECK(patch.error->message.find("changes has 34 entries, and it takes at most 32.") != std::string::npos);
+    CHECK(patch.error->message.find("scope process takes no target") == std::string::npos);
+
+    json keys = json::array();
+    for (int i = 0; i < 33; ++i)
+        keys.push_back("key_" + std::to_string(i));
+    const auto read = registry.validate_call(*registry.find("settings_get"), json{{"scope", "process"}, {"keys", keys}}.dump());
+    REQUIRE(read.error);
+    CHECK(read.error->message.find("keys has 33 entries, and it takes at most 32.") != std::string::npos);
+
+    const auto empty = registry.validate_call(*registry.find("settings_apply_patch"),
+                                              json{{"scope", "process"}, {"changes", json::object()}, {"expectedSessionId", "1"},
+                                                   {"expectedRevision", 1}}.dump());
+    REQUIRE(empty.error);
+    CHECK(empty.error->message.find("changes has 0 entries, and it takes at least 1.") != std::string::npos);
+
+    // A wrong target still gets the advice, and no count.
+    const auto target = registry.validate_call(*registry.find("settings_preview_patch"),
+                                               json{{"scope", "process"}, {"target", {{"preset", "x"}}}, {"changes", {{"a", "1"}}}}.dump());
+    REQUIRE(target.error);
+    CHECK(target.error->message.find("scope process takes no target") != std::string::npos);
+    CHECK(target.error->message.find("entries") == std::string::npos);
+}
+
+TEST_CASE("a count over its limit that a refusal does not name is told apart for a report", "[tools][registry][validation]")
+{
+    const auto& registry = ToolRegistry::instance();
+    json objects = json::array();
+    for (int i = 1; i <= 70; ++i)
+        objects.push_back(json{{"objectId", std::to_string(i)}, {"quantity", 2}});
+    const ToolDefinition& layout = *registry.find("plate_layout");
+    const std::string     over   = json{{"sessionId", "1"}, {"objects", objects}}.dump();
+    REQUIRE_FALSE(registry.validate_call(layout, over).valid());
+    CHECK(registry.count_not_named(layout, over) == "objects has 70 entries, and it takes at most 64.");
+    CHECK(registry.count_not_named(layout, json{{"sessionId", "1"}, {"objects", json::array({objects[0]})}}.dump()).empty());
+    CHECK(registry.count_not_named(layout, "not json").empty());
+
+    // The settings tools name their counts to the model; nothing is left over.
+    json changes = json::object();
+    for (int i = 0; i < 34; ++i)
+        changes["key_" + std::to_string(i)] = "1";
+    CHECK(registry.count_not_named(*registry.find("settings_preview_patch"),
+                                   json{{"scope", "process"}, {"changes", changes}}.dump())
+              .empty());
+}
+
 TEST_CASE("output validation understands closed vocabularies and string bounds", "[tools][registry][validation]")
 {
     const auto& registry = ToolRegistry::instance();

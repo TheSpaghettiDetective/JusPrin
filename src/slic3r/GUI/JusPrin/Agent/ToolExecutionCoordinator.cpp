@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <exception>
 #include <filesystem>
 #include <iostream>
 #include <set>
@@ -1351,7 +1352,17 @@ void ToolExecutionCoordinator::pump()
             struct Announced { std::string& id; ~Announced() { id.clear(); } } announced{m_announce_after};
             m_announce_after = ran;
             auto dialogs = std::make_unique<Workspace::IWorkspace::ToolCallDialogs>(m_workspace);
-            execute(activity);
+            // A tool's own code that throws is the app's failure. The call
+            // ends with it, under the code the host reports silently,
+            // instead of running again on every tick.
+            try {
+                execute(activity);
+            } catch (const std::exception& error) {
+                ToolActivity* thrown = find_mutable(ran);
+                if (thrown == nullptr || thrown->state != ToolState::Running)
+                    throw;
+                fail(*thrown, "failed", error.what());
+            }
             std::optional<std::string> save_error;
             if (versioned) {
                 try {
@@ -1368,8 +1379,10 @@ void ToolExecutionCoordinator::pump()
                     save_error = error.what();
                 }
             }
+            // The failed save is the app's own, so it takes the code the host
+            // reports; the call's own failure stays in the message.
             if (save_error && activity.state == ToolState::Failed)
-                fail(activity, activity.error->code, activity.error->message + " The project also could not be saved: " + *save_error + ".", activity.error->details_json);
+                fail(activity, "local_save_failed", activity.error->message + " The project also could not be saved: " + *save_error + ".", activity.error->details_json);
             else if (save_error)
                 fail(activity, "local_save_failed", "The change was made, but the project could not be saved: " + *save_error + ". Do not repeat the call; tell the person the project is not saved.");
             m_saving_after.clear();
@@ -2488,7 +2501,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         // Left out, the recorded purpose stays, whether or not there is one.
         if (arguments.contains("purpose") &&
             !m_product_state->set_setup_title(activity.correlation_id, arguments.at("purpose").get<std::string>())) {
-            fail(activity, "invalid_arguments", "purpose must be one line of up to 120 characters.");
+            fail(activity, "invalid_arguments", "purpose must be one line of up to 60 characters, and not blank.");
             return;
         }
         // Neither record is in Orca's undo stack: say so where every other

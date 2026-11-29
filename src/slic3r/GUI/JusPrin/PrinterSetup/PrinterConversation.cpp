@@ -746,7 +746,9 @@ Result PrinterConversation::add(const json& arguments, const std::string& messag
                               printer->filament_for(nozzle), printer->display_name(), {}};
     SavedPrinter      added;
     if (const std::string problem = m_backend.add_printer(request, added); !problem.empty())
-        return refuse("add_failed", problem);
+        // A printer profile the app ships that will not install is the
+        // app's own failure: "failed" is the code the host reports.
+        return refuse("failed", problem);
     const SavedPrinter now = saved(added.name);
     if (now.name.empty())
         throw std::logic_error("A successful add did not save a printer");
@@ -783,7 +785,9 @@ Result PrinterConversation::change(const json& arguments)
     SavedPrinter             changed;
     std::vector<std::string> discarded;
     if (const std::string problem = m_backend.change_printer(request, changed, discarded); !problem.empty())
-        return refuse("change_failed", problem);
+        // The printer was checked above and its nozzle is one it ships, so
+        // a change that fails is the app's own failure, as an add is.
+        return refuse("failed", problem);
     const SavedPrinter after = saved(name);
     json               what  = json::array();
     what.push_back(json{{"field", "nozzle"}, {"before", now.nozzle}, {"after", after.nozzle}});

@@ -644,7 +644,9 @@ TEST_CASE("printer_add refuses an unknown model, an unshipped nozzle, and passes
     backend.refusal = "That name is taken.";
     const auto result = run(conversation, "printer_add", json{{"catalogId", "Prusa/Prusa MK3S"}});
     REQUIRE(result.error.has_value());
-    CHECK(result.error->code == "add_failed");
+    // A shipped profile that will not install is the app's own failure:
+    // "failed" is the code the host reports, silently.
+    CHECK(result.error->code == "failed");
     CHECK(result.error->message == "That name is taken.");
     CHECK(panel.refreshes == 0);
     // Nothing was saved, so nothing says it was: only the tip is drawn.
@@ -688,7 +690,7 @@ TEST_CASE("printer_change refuses what it cannot change, before saving anything"
     CHECK(refused(conversation, "printer_change", json{{"printerName", "Lab Printer"}, {"nozzle", 0.3}}) == "unknown_nozzle");
     CHECK(backend.changed.empty());
     backend.refusal = "The profile is read-only.";
-    CHECK(refused(conversation, "printer_change", json{{"printerName", "Lab Printer"}, {"nozzle", 0.6}}) == "change_failed");
+    CHECK(refused(conversation, "printer_change", json{{"printerName", "Lab Printer"}, {"nozzle", 0.6}}) == "failed");
 }
 
 // What the app refuses before a call runs, as the host asks it; empty when

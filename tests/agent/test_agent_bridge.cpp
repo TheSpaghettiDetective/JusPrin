@@ -40,6 +40,7 @@
 #include <exception>
 #include <functional>
 #include <map>
+#include <optional>
 #include <memory>
 #include <cstdlib>
 #include <filesystem>
@@ -267,6 +268,10 @@ public:
     bool continue_after_tool(const AgentToolResult& result) override
     {
         continuation = result;
+        if (throw_on_result)
+            throw std::logic_error(*throw_on_result);
+        if (refuse_result)
+            return false;
         JusPrinTest::keep(last_request, {JusPrinTest::kept_result(result), JusPrinTest::kept_reply(" The native duplicate succeeded.")});
         events.push_back(AgentEvent::delta(" The native duplicate succeeded."));
         events.push_back(AgentEvent::completed());
@@ -290,6 +295,9 @@ public:
     std::deque<AgentEvent> events;
     bool active{false};
     bool stale_patch{false};
+    // Handing it the result throws this, or it does not take the result.
+    std::optional<std::string> throw_on_result;
+    bool refuse_result{false};
 };
 
 class RetryingAgent final : public IAgentService
@@ -3557,6 +3565,50 @@ TEST_CASE("a tool call that fails in the app's own work is reported", "[agent][p
     CHECK(scripted->continuation->state == "failed");
     REQUIRE(reported.size() == 1);
     CHECK(reported[0].find("disk full") != std::string::npos);
+}
+
+// Our own code is on both ends of handing a result to the agent: a failure
+// there ends the reply as ours, reported unchanged, as a failure of the
+// request's own pump does, and the chat does not stay busy.
+TEST_CASE("a tool result the agent fails on, or does not take, ends the reply as our failure", "[agent][provider][tools][errors]")
+{
+    for (const bool throws : {true, false}) {
+        DYNAMIC_SECTION((throws ? "the agent throws" : "the agent does not take it")) {
+            auto provider = std::make_unique<ToolCallingAgent>();
+            ToolCallingAgent* scripted = provider.get();
+            if (throws)
+                scripted->throw_on_result = "the codec could not render the result";
+            else
+                scripted->refuse_result = true;
+            Harness harness(std::move(provider));
+            std::vector<std::string> reported;
+            harness.host.set_unexpected_error_handler([&reported](const std::string& doing, std::exception_ptr error) {
+                try {
+                    std::rethrow_exception(error);
+                } catch (const std::exception& e) {
+                    reported.push_back(doing + ": " + e.what());
+                }
+            });
+            harness.handshake();
+            REQUIRE(harness.workspace.select_object(harness.workspace.snapshot().plates[0].objects[0].id).succeeded());
+            harness.send_user_message("duplicate it", "handed-c-1");
+            for (int i = 0; i < 20 && !scripted->continuation; ++i) {
+                REQUIRE_NOTHROW(harness.host.pump_stream());
+                REQUIRE_NOTHROW(harness.host.pump_tools());
+            }
+            REQUIRE(scripted->continuation);
+            REQUIRE(reported.size() == 1);
+            CHECK(reported[0].rfind("getting the AI's reply: ", 0) == 0);
+            if (throws)
+                CHECK(reported[0].find("the codec could not render the result") != std::string::npos);
+            const json* failed = harness.last_of_type("assistant_failed");
+            REQUIRE(failed != nullptr);
+            CHECK((*failed)["payload"]["error"]["code"] == "unexpected_error");
+            CHECK((*failed)["payload"]["error"]["message"] == "Something went wrong on our side");
+            CHECK(harness.host.conversation().back().state == MessageState::Failed);
+            CHECK_FALSE(harness.host.stream_active());
+        }
+    }
 }
 
 TEST_CASE("a change whose save fails reaches the model as the outcome every later turn replays", "[agent][provider][tools][versions]")

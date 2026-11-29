@@ -124,6 +124,11 @@ public:
     std::vector<std::reference_wrapper<const ToolDefinition>> exposed(ToolExposure exposure) const;
 
     ToolValidationResult validate_call(const ToolDefinition& definition, const std::string& arguments_json) const;
+    // A top-level list or set of the call with more entries than the tool
+    // takes, as a sentence, when the refusal the model reads does not name
+    // it; empty otherwise. Such a refusal is reported, so that a limit the
+    // model keeps missing reaches us.
+    std::string count_not_named(const ToolDefinition& definition, const std::string& arguments_json) const;
     bool validate_output(const ToolDefinition& definition, const nlohmann::json& result) const;
     ActivityTitle activity_title(const ToolDefinition& definition, const std::string& normalized_arguments_json) const;
 
