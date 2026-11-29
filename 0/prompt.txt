@@ -1,0 +1,97 @@
+Background (from the session that started this one):
+Kenneth (the JusPrin developer) is triaging JusPrin Sentry alerts. JUSPRIN-APP-R showed that the app's refusal of an over-limit settings call misled the AI, so he had an independent reader audit every tool-call failure path against the Error handling section of AGENTS.md. It found 10 problems; a second check confirmed four of them (the settings refusal, the stuck throwing handler, plate-layout refusals, unreported printer-install failures). Kenneth wants each case confirmed with him one at a time before anything is built. He decided not to report individual refused tool calls to Sentry (too noisy). An unrelated fix (086c3358c4, the Dock-quit crash) was just committed on jusprin-dev; this work starts from there.
+
+Task:
+Work through the tool-call error-handling problems listed below in the JusPrin desktop app (repository `/Users/kenneth/Projects/JusPrin`, base branch `jusprin-dev`). Each is a place where a failed or refused AI tool call does not reach whoever can act on it, in a form they can use, as the "## Error handling" section of `AGENTS.md` requires. Read that whole section first; it is the rule you check against.
+
+## How to work: ask Kenneth one case at a time
+Follow the subsection "When it is not obvious, ask Kenneth one case at a time" in `AGENTS.md` exactly, for every case below, including the ones that look obvious. Kenneth asked for confirmation on each one. Concretely:
+- One question per message. Wait for his answer before asking the next. Build nothing for a case until he has answered it.
+- Each question opens with "Decision needed:", tells the scenario as the person (or the AI model) lives it with the real message text quoted, says who can act on it and why, says what is verified and what you only read in the code, gives two or three options with what each costs (leaving it as it is counts), names your pick, and ends with a question mark. Put the exact words of any new sentence in the question. No labels of your own, no item numbers, no reference to other questions or to this brief; each question stands alone.
+- Before asking, verify the case yourself: read the code, and where it helps run `build/arm64/tests/agent/Release/tool_call_check` from the main checkout (stdin lines `{"tool": name, "arguments": "<arguments as JSON text>"}`, prints the app's own validate_call verdict and message; see `tests/agent/tool_call_check.cpp`). If a case turns out wrong, tell Kenneth that instead of asking.
+- Write each answer down with his words. When every case is answered, show him the whole list of what will be built and what stays, and build only after his go-ahead. Quote his words in the commit message(s).
+- Kenneth reads in plain English: full sentences, a concrete scenario first, no invented labels, under about 500 words per message.
+
+## The cases
+Found by an independent read on 2026-11-28 against `jusprin-dev` at 086c3358c4. "Checked" means a second reader confirmed it; the rest are unverified leads.
+
+1. Settings-tool refusals point at the wrong argument, and count limits are never named (this is Sentry JUSPRIN-APP-R). Checked. On JusPrin 2.0.1/Windows the AI sent `settings_preview_patch` with 34 settings in `changes`; its schema has `maxProperties: 32` (`src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp`, `changes_input`). The refusal, built in `ToolRegistry::validate_call` (around line 1900-1945), says only "The tool arguments do not match the registered contract. scope process takes no target; object takes target.objectId; filament and printer take target.preset, the preset's name. persistAs is not for object." Scope and target were correct; nothing names the count. The same happens for `settings_get` with 33 keys (32 pass). The AI repeated the call until the turn ended. The earlier fix a142e0b4f3 (JUSPRIN-APP-A) names only over-long text (`maxLength`). Candidate: name count limits (maxProperties/maxItems) like "changes has 34 settings, and it takes at most 32; split it into two patches", and add the scope/target hint only when scope or target is actually wrong.
+2. A tool handler that throws leaves its call stuck and re-runs it every tick. Checked by reading. `ToolExecutionCoordinator::pump()` (`Agent/ToolExecutionCoordinator.cpp` ~1310-1390) calls `execute(activity)` with no catch; the exception reaches the 33 ms timer's `reported(...)` wrapper in `Shell/ShellController.cpp` (dialog + report). The activity stays Running with progress full, so the next tick runs the handler again; calls behind it wait; the model never gets a result; an MCP client waits 5 minutes then hears "outcome unknown". Whether a report goes out every tick is unchecked (the reporter may dedupe). The rule's tool-call exception says the call should end failed, the turn go on, and the app's own failure be reported with no dialog (`report_if_automatic` in `Support/ErrorReport.hpp`).
+3. Plate-layout calls that match the published schema are refused with only the bare sentence. Checked with tool_call_check: `plate_layout` `{"sessionId":"1"}` and an objects row with `quantity: 100` both get only "The tool arguments do not match the registered contract." (`quantity: 3` passes). The extra limits live in `valid_arguments` (ToolRegistry.cpp ~line 290) but not in the schema; the description does say quantity "1 to 64". The cold reader also listed: a row with only objectId, extruder 20, spacingMm 150, duplicate objectId, a plates row with only plateId, regionId over 16 characters (unverified).
+4. A printer-install failure goes back to the AI and is never reported. Checked by reading. `PrinterSetup/PrinterConversation.cpp:749` answers `refuse("add_failed", problem)` (and `change_failed` at ~786) with text from `install_and_select_printer` in `Shell/SetupCommands.cpp` ("The printer profile could not be installed…", "…could not be selected…", and a catch-all `std::exception` turned into "The printer profile could not be loaded: …"). Neither the person nor the AI can fix these, and nothing reports them; the catch-all also gives our failure a sentence of its own. Related unverified lead: `AgentHost.cpp` ~723 reports a failed tool only for codes `failed` and `local_save_failed`.
+5. Unverified: a failed save is lost when the tool also failed — `ToolExecutionCoordinator.cpp` ~1371 keeps the tool's own code and appends "The project also could not be saved: …", so the `local_save_failed` report never fires.
+6. Unverified: three refused calls per turn end it as our failure ("Something went wrong on our side" + report) via `ProviderAgent::next_call` → `unexpected()` (`Agent/ProviderAgent.cpp` ~620-640); the counter spans the whole turn and all tools. Kenneth already decided on 2026-11-28 NOT to report individual refused calls ("No, it'll probably be too noisy."), and he was glad this third-refusal report reached us, so do not propose reporting each refusal; only ask whether the end-of-turn behaviour itself should change.
+7. Unverified: an exception while handing a tool result back to the model (`AgentHost.cpp` ~3648 `continue_after_tool` → `next_call()`) escapes through the timer handler instead of the stream handler; the reply may never be marked failed and the chat may look busy forever.
+8. Unverified: a tool result the agent will not take ends the turn with the invented sentence "AI could not receive the native tool result." (`AgentHost.cpp` ~3650), not reported, though the failure is ours.
+9. Unverified: an MCP result that breaks its own output schema (`Mcp/McpProtocol.cpp` ~247, `Mcp/McpRuntime.cpp` ~72-83) throws before the call is answered; the client waits 5 minutes and hears "outcome unknown" about a call that succeeded; a throw in `submit` inside `poll` drops the other calls of the batch.
+10. Unverified, smaller: every type/nested/range error gets the bare sentence (e.g. `sessionId: 1` instead of "1"); a blank `setup_record` purpose passes validation but the coordinator answers "purpose must be one line of up to 120 characters." while the schema limit is 60 (`ToolExecutionCoordinator.cpp` ~2491); tool-failure reports carry only "running the tool X" and "code: message".
+Suggested order: 1, 2, 4, 3, then the rest; your call after verifying.
+
+## When done
+- Build and test per `AGENTS.md` (Release config, `-j4`, own process group, check `uptime`/`pgrep -fl ninja` first, `scripts/deps_current.sh` before building against a dependency folder). A fresh worktree needs a fresh configure: ask Kenneth before configuring a fresh full-app build. Agent tests live in `tests/agent/` (see `tests/AGENTS.md`).
+- Commit only when Kenneth asks; review `git status`/`git diff` first. Never commit submodules. Push nothing unless asked.
+- Once the fix for case 1 is committed, mark Sentry issue JUSPRIN-APP-R (issue id 2151, project slug `jusprin-app`) resolved in next release: `PUT https://sentry.obico.io/api/0/projects/sentry/jusprin-app/issues/?id=2151` with `{"status":"resolved","statusDetails":{"inNextRelease":true}}`, auth `Authorization: Bearer <token>` where the token is in `~/.claude/CLAUDE.md` under "Sentry Access" (never print it). Then read the issue's activity to confirm. Add a note via `POST /api/0/issues/2151/comments/` starting with "**By Claude Code** — " that names the commit and what changed. Run curl to sentry.obico.io outside the sandbox.
+- Report back to Kenneth what was built, what stays, and the commit hashes.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_9a2b9cb0-8658-4eec-8dbe-13704c94d9f0
+
+---
+
+Yes, every tool
+
+---
+
+Option 2, end that call as failed
+
+---
+
+Actually, I think most of these problems are more hypothetical than realistic. I think the most effective way to handle all of them is to do the simplest thing possible, as long as those errors will get reported to Sentry when auto-report is on (don't popup dialog), except the situation that we have already caught in Sentry, which I think is the number of setting error.
+
+---
+
+<!-- reply 2 -->
+> Too many items in a call, for every tool (the Sentry JUSPRIN-APP-R case). A refused call names the count, for example "changes has 34 entries, and it takes at most 32." The settings tools' sentence about scope and target appears only when the scope, the target or persistAs is actually wrong. You said: "Yes, every tool".
+
+I changed my mind. only do this for the setting tool's count. for other similar refusals, do the minimum to make sure they are reported by the silent sentry report
+
+<!-- reply -->
+> A tool whose own code throws. That one call ends as failed, and the turn goes on. The AI reads: "The app's own code failed while running this call: <the error's type and text>. Part of it may have run; read the workspace before calling it again." The app already reports a call that fails with the code "failed" automatically, with no dialog, and this uses that path. You said: "Option 2, end that call as failed".
+
+I changed my mind. do the minimum to make sure it's reported by the silent sentry report
+
+
+for other items, go with your picks
+
+---
+
+Option 1, only too-many-items refusals
+
+---
+
+<task-notification>
+<task-id>b1l1o5yks</task-id>
+<tool-use-id>toolu_0152E9diXoXDS55Ynh1DLqtW</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/0f41d07d-bf29-4d4a-92f9-74904656c5fa/tasks/b1l1o5yks.output</output-file>
+<status>completed</status>
+<summary>Background command "W=/Users/kenneth/Projects/JusPrin/.claude/worktrees/eager-mclaren-c01ece; S=/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/0f41d07d-bf29-4d4a-92f9-74904656c5fa/scratchpad; uptime; PATH=/Applications/CMake.app/Contents/bin:$PATH perl -e 'setpgrp(0,0); exec @ARGV' cmake --build $W/build/arm64 --config Release --target agent_bridge_tests -- -j4 &gt; $S/build2.log 2&gt;&amp;1; echo exit $?; grep -E "error:" $S/build2.log | head; tail -1 $S/build2.log" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b917oqsfx</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/0f41d07d-bf29-4d4a-92f9-74904656c5fa/tasks/b917oqsfx.output</output-file>
+<status>completed</status>
+<summary>Background command "W=/Users/kenneth/Projects/JusPrin/.claude/worktrees/eager-mclaren-c01ece; S=/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/0f41d07d-bf29-4d4a-92f9-74904656c5fa/scratchpad; uptime; PATH=/Applications/CMake.app/Contents/bin:$PATH perl -e 'setpgrp(0,0); exec @ARGV' cmake --build $W/build/arm64 --config Release --target agent_bridge_tests tool_call_check -- -j4 &gt; $S/build3.log 2&gt;&amp;1; echo exit $?; grep -E "error:" -A3 $S/build3.log | head -30; tail -1 $S/build3.log" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bkcbpz62f</task-id>
+<tool-use-id>toolu_01WzoA3WVjXotGDk7hJkUtcB</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/0f41d07d-bf29-4d4a-92f9-74904656c5fa/tasks/bkcbpz62f.output</output-file>
+<status>completed</status>
+<summary>Background command "W=/Users/kenneth/Projects/JusPrin/.claude/worktrees/eager-mclaren-c01ece; S=/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/0f41d07d-bf29-4d4a-92f9-74904656c5fa/scratchpad; cd $W/build/arm64 &amp;&amp; uptime &amp;&amp; perl -e 'setpgrp(0,0); exec @ARGV' /opt/homebrew/bin/ninja -f build-Release.ninja -j4 src/slic3r/CMakeFiles/libslic3r_gui.dir/Release/GUI/JusPrin/Agent/AgentConfiguration.cpp.o &gt; $S/build5.log 2&gt;&amp;1; echo exit $?; grep -E "error:|warning: .*AgentConfiguration" -A3 $S/build5.log | head -20; tail -2 $S/build5.log" completed (exit code 0)</summary>
+</task-notification>
