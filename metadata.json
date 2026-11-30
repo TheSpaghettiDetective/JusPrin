@@ -3,9 +3,11 @@
   "checkpoint_id": "01M8NADGCKA1WXTPCSEGM7SCBY",
   "strategy": "manual-commit",
   "branch": "claude/transaction-closes-once",
-  "checkpoints_count": 11,
+  "checkpoints_count": 21,
   "files_touched": [
-    "tests/workspace/real_adapter_harness.cpp"
+    "src/slic3r/GUI/JusPrin/Workspace/ProjectState.hpp",
+    "tests/workspace/real_adapter_harness.cpp",
+    "tests/workspace/test_workspace_contract.cpp"
   ],
   "sessions": [
     {
@@ -14,13 +16,20 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 150,
-    "cache_creation_tokens": 398249,
-    "cache_read_tokens": 17045358,
-    "output_tokens": 45153,
-    "api_call_count": 75
+    "input_tokens": 394,
+    "cache_creation_tokens": 840291,
+    "cache_read_tokens": 46388338,
+    "output_tokens": 122650,
+    "api_call_count": 197
   }
 }
