@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8NGQKQBM80HG64EJ8D63VW1",
   "strategy": "manual-commit",
   "branch": "claude/harness-switch-save-refused",
-  "checkpoints_count": 2,
+  "checkpoints_count": 13,
   "files_touched": [
     "tests/shell/shell_harness.cpp"
   ],
@@ -14,13 +14,27 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 0,
-    "cache_creation_tokens": 0,
-    "cache_read_tokens": 0,
-    "output_tokens": 0,
-    "api_call_count": 0
+    "input_tokens": 304,
+    "cache_creation_tokens": 239366,
+    "cache_read_tokens": 31705235,
+    "output_tokens": 65986,
+    "api_call_count": 152,
+    "subagent_tokens": {
+      "input_tokens": 74,
+      "cache_creation_tokens": 261314,
+      "cache_read_tokens": 7118105,
+      "output_tokens": 25224,
+      "api_call_count": 37
+    }
   }
 }
