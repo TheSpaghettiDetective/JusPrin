@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8NJ3EFETS0E2MXSP8E5JV0F",
   "strategy": "manual-commit",
   "branch": "claude/harness-switch-save-refused",
-  "checkpoints_count": 6,
+  "checkpoints_count": 10,
   "files_touched": [
     "src/slic3r/GUI/JusPrin/Agent/AgentHost.cpp"
   ],
@@ -21,13 +21,27 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 0,
-    "cache_creation_tokens": 0,
-    "cache_read_tokens": 0,
-    "output_tokens": 0,
-    "api_call_count": 0
+    "input_tokens": 52,
+    "cache_creation_tokens": 32728,
+    "cache_read_tokens": 8133505,
+    "output_tokens": 11896,
+    "api_call_count": 26,
+    "subagent_tokens": {
+      "input_tokens": 0,
+      "cache_creation_tokens": 0,
+      "cache_read_tokens": 0,
+      "output_tokens": 0,
+      "api_call_count": 0
+    }
   }
 }

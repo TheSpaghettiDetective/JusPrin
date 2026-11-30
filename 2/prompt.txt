@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>b0wsu3qfg</task-id>
+<tool-use-id>toolu_01W6GEqGW75aZJa4czGygWbm</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/b0wsu3qfg.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the test with the guide check's temporary folder" completed (exit code 0)</summary>
+</task-notification>
