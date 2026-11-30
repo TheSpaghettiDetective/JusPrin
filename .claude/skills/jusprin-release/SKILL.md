@@ -243,17 +243,20 @@ has finished. A Mac job cancelled at minute 15 then goes unnoticed for an
 hour while the Windows and Linux builds finish. Right after starting a run,
 start this in the background with the run's id. It returns as soon as any
 job fails, is cancelled or times out, when a Mac job is still waiting for a
-machine after 20 minutes, or when the run ends:
+machine after 20 minutes with no Mac job building, or when the run ends. On
+Kenneth's Mac the two Mac jobs share one runner, so one waits while the other
+builds; that is not stuck:
 
 ```bash
 RUN=<run id>; start=$(date +%s)
 while :; do
   state=$(gh run view $RUN --json status,jobs --jq '[.status,
     ([.jobs[] | select(.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out")] | length),
-    ([.jobs[] | select((.name|test("macOS")) and .status=="queued")] | length)] | @tsv')
-  read status failed waiting <<< "$state"
-  [ "$status" = completed ] || [ "$failed" -gt 0 ] && break
-  [ "$waiting" -gt 0 ] && [ $(( $(date +%s) - start )) -gt 1200 ] && break
+    ([.jobs[] | select((.name|test("macOS")) and .status=="queued")] | length),
+    ([.jobs[] | select((.name|test("macOS")) and .status=="in_progress")] | length)] | @tsv')
+  read status failed waiting building <<< "$state"
+  [ "$status" = completed ] || [ "${failed:-0}" -gt 0 ] && break
+  [ "${waiting:-0}" -gt 0 ] && [ "${building:-0}" -eq 0 ] && [ $(( $(date +%s) - start )) -gt 1200 ] && break
   sleep 120
 done
 gh run view $RUN --json status,conclusion,jobs --jq '"\(.status) \(.conclusion)", (.jobs[] | "\(.name): \(.status) \(.conclusion) runner=\(.runnerName)")'
