@@ -73,17 +73,6 @@ Workspace::WorkspaceSnapshot small_snapshot()
     return snapshot;
 }
 
-ProjectPersistence::Config test_config()
-{
-    ProjectPersistence::Config config;
-    config.clock         = []() { return std::string(kT); };
-    config.uuid          = []() {
-        static int next = 0;
-        return "u" + std::to_string(++next);
-    };
-    return config;
-}
-
 std::string unique_temp_dir(const char* label)
 {
     static int next = 0;
@@ -99,6 +88,18 @@ std::string unique_temp_dir(const char* label)
             throw std::runtime_error("Unable to create a project-state test directory: " + error.message());
     }
     throw std::runtime_error("Unable to allocate a unique project-state test directory");
+}
+
+ProjectPersistence::Config test_config()
+{
+    ProjectPersistence::Config config;
+    config.clock         = []() { return std::string(kT); };
+    config.uuid          = []() {
+        static int next = 0;
+        return "u" + std::to_string(++next);
+    };
+    config.managed_root  = unique_temp_dir("managed");
+    return config;
 }
 
 } // namespace
@@ -1166,7 +1167,7 @@ TEST_CASE("a G-code destination of a kind a newer build added is kept as written
     CHECK(kept[1]["kind"] == "print_queue");
 }
 
-TEST_CASE("adoption creates identity and the state file", "[persistence][adoption]")
+TEST_CASE("attaching starts the open project's document", "[persistence][lifecycle]")
 {
     Workspace::FakeWorkspace workspace(small_snapshot());
     ProjectPersistence persistence(workspace, test_config());
@@ -1178,127 +1179,61 @@ TEST_CASE("adoption creates identity and the state file", "[persistence][adoptio
     CHECK(replaced == 1);
     CHECK(persistence.document().has_identity());
     CHECK(persistence.document().conversations().size() == 1);
-    CHECK(fs::is_regular_file(persistence.state_file_path()));
-    // JusPrin keeps no copy of the project: the JusPrin data dir holds the
-    // state file alone.
-    CHECK(std::distance(fs::directory_iterator(persistence.jusprin_data_dir()), fs::directory_iterator()) == 1);
 }
 
-TEST_CASE("model edits write no project copies", "[persistence][adoption]")
+TEST_CASE("a project OrcaSlicer replaces starts a fresh chat", "[persistence][lifecycle]")
 {
     Workspace::FakeWorkspace workspace(small_snapshot());
     ProjectPersistence persistence(workspace, test_config());
     persistence.attach();
+    const std::string old_identity = persistence.document().project_id();
+    persistence.document().append_message(persistence.document().active_conversation_id(),
+                                          user_message(persistence.document().allocate_message_id(), "before", "c-1"), kT);
 
-    REQUIRE(workspace.select_object(workspace.snapshot().plates[0].objects[0].id).succeeded());
-    REQUIRE(workspace.rename_object(workspace.snapshot().plates[0].objects[0].id, "renamed").succeeded());
-    persistence.flush();
-    CHECK(std::distance(fs::directory_iterator(persistence.jusprin_data_dir()), fs::directory_iterator()) == 1);
-}
-
-TEST_CASE("saved state is adopted on reopen", "[persistence][adoption]")
-{
-    Workspace::FakeWorkspace first_workspace(small_snapshot());
-    ProjectPersistence first(first_workspace, test_config());
-    first.attach();
-    const std::string project_id   = first.document().project_id();
-    const std::string conversation = first.document().active_conversation_id();
-    first.document().append_message(conversation, user_message(first.document().allocate_message_id(), "saved message", "c-1"),
-                                    kT);
-    first.flush();
-    const std::string saved_state = read_text(first.state_file_path());
-
-    // A reopened project carries the saved state.json in its extracted
-    // auxiliary dir.
-    Workspace::FakeWorkspace second_workspace(small_snapshot());
-    write_text(fs::path(second_workspace.auxiliary_data_dir()) / "JusPrin" / "state.json", saved_state);
-    ProjectPersistence second(second_workspace, test_config());
-    second.attach();
-
-    CHECK(second.document().project_id() == project_id);
-    const std::vector<ConversationMessage> messages = second.document().messages(conversation);
-    REQUIRE(messages.size() == 1);
-    CHECK(messages[0].text == "saved message");
-}
-
-TEST_CASE("managed import moves semantic state and attachments into the local store", "[persistence][managed]")
-{
-    const std::string root = unique_temp_dir("managed-projects");
-    ProjectStateDocument legacy;
-    legacy.initialize_identity("p-imported", "l-imported", kT);
-    const std::string conversation = legacy.active_conversation_id();
-    legacy.append_message(conversation, user_message(legacy.allocate_message_id(), "old conversation", "c-1"), kT);
-    legacy.set_draft("unfinished draft");
-    const std::string saved = legacy.dump();
-
-    Workspace::FakeWorkspace workspace(small_snapshot());
-    const fs::path auxiliary = fs::path(workspace.auxiliary_data_dir()) / "JusPrin";
-    write_text(auxiliary / "state.json", saved);
-    write_text(auxiliary / "attachments" / "a-1" / "note.txt", "attached");
-    write_text(auxiliary / chat_record_dir(conversation) / "r-1", "aGVsbG8=");
-    ProjectPersistence::Config config = test_config();
-    config.managed_root = root;
-    ProjectPersistence imported(workspace, config);
-    imported.attach();
-    CHECK(imported.document().project_id() == "p-imported");
-    CHECK(imported.document().messages(conversation).size() == 1);
-    CHECK(imported.draft() == "unfinished draft");
-    CHECK(read_text(fs::path(imported.attachments_dir()) / "a-1" / "note.txt") == "attached");
-    // The pictures the chat's record sent come with it.
-    CHECK(imported.read_attachment_blob(chat_record_dir(conversation) + "/r-1") == "aGVsbG8=");
-    CHECK_FALSE(fs::exists(fs::path(root) / "p-imported" / "state.json"));
-    CHECK(read_text(auxiliary / "state.json") == saved);
-
-    // Importing the old archive again creates a distinct managed draft.
-    write_text(fs::path(root) / "p-imported" / "HEAD", "committed-version\n");
-    Workspace::FakeWorkspace copy_workspace(small_snapshot());
-    write_text(fs::path(copy_workspace.auxiliary_data_dir()) / "JusPrin" / "state.json", saved);
-    ProjectPersistence copied(copy_workspace, config);
-    copied.attach();
-    CHECK(copied.document().project_id() != "p-imported");
-    CHECK(copied.document().lineage_id() == "l-imported");
-    CHECK(copied.document().messages(conversation).size() == 1);
-}
-
-TEST_CASE("a corrupt state file is preserved for inspection, replaced, and stops as unexpected", "[persistence][recovery]")
-{
-    Workspace::FakeWorkspace workspace(small_snapshot());
-    write_text(fs::path(workspace.auxiliary_data_dir()) / "JusPrin" / "state.json", "{{{ not json");
-    ProjectPersistence persistence(workspace, test_config());
-    CHECK_THROWS_WITH(persistence.attach(), Catch::Matchers::ContainsSubstring("could not be read"));
-
-    CHECK(persistence.document().has_identity());
-    CHECK(fs::is_regular_file(persistence.state_file_path()));
-    CHECK(fs::is_regular_file(persistence.state_file_path() + ".corrupt"));
-}
-
-TEST_CASE("a state file a newer build saved is kept aside and the project opens with a fresh history",
-          "[persistence][recovery][schema]")
-{
-    Workspace::FakeWorkspace workspace(small_snapshot());
-    const std::string newer =
-        json{{"schemaVersion", ProjectStateDocument::format().current() + 1}, {"projectId", "p-newer"}}.dump();
-    write_text(fs::path(workspace.auxiliary_data_dir()) / "JusPrin" / "state.json", newer);
-    ProjectPersistence persistence(workspace, test_config());
-    persistence.attach();
-
-    CHECK(persistence.document().has_identity());
-    CHECK(persistence.document().project_id() != "p-newer");
-    CHECK(read_text(persistence.state_file_path() + ".newer") == newer);
-    CHECK_FALSE(fs::exists(persistence.state_file_path() + ".corrupt"));
-    CHECK(persistence.newer_chats_set_aside());
-
-    // The next project opened has nothing set aside.
     workspace.replace_project(small_snapshot());
-    CHECK_FALSE(persistence.newer_chats_set_aside());
+
+    CHECK(persistence.document().project_id() != old_identity);
+    CHECK(persistence.document().messages(persistence.document().active_conversation_id()).empty());
+}
+
+TEST_CASE("a change that replaces no project keeps the chat", "[persistence][lifecycle]")
+{
+    Workspace::FakeWorkspace workspace(small_snapshot());
+    ProjectPersistence persistence(workspace, test_config());
+    persistence.attach();
+    const std::string identity = persistence.document().project_id();
+
+    REQUIRE(workspace.rename_object(workspace.snapshot().plates[0].objects[0].id, "renamed").succeeded());
+    Workspace::WorkspaceSetup setup = workspace.snapshot().setup;
+    setup.project_name   = "Renamed project";
+    workspace.set_setup(setup);
+
+    CHECK(persistence.document().project_id() == identity);
+}
+
+TEST_CASE("a calibration test and a restore continue the project they replace", "[persistence][lifecycle]")
+{
+    Workspace::FakeWorkspace workspace(small_snapshot());
+    ProjectPersistence persistence(workspace, test_config());
+    persistence.attach();
+    const std::string identity = persistence.document().project_id();
+
+    SECTION("a calibration test")
+    {
+        persistence.continuing_project([&workspace]() { workspace.replace_project(small_snapshot()); });
+    }
+    SECTION("a restore") { persistence.during_managed_restore([&workspace]() { workspace.replace_project(small_snapshot()); }); }
+
+    CHECK(persistence.document().project_id() == identity);
+    // The next change, in the project now open, is no replacement.
+    REQUIRE(workspace.rename_object(workspace.snapshot().plates[0].objects[0].id, "renamed").succeeded());
+    CHECK(persistence.document().project_id() == identity);
 }
 
 TEST_CASE("a local project a newer build saved is refused as newer", "[persistence][managed][schema]")
 {
     Workspace::FakeWorkspace workspace(small_snapshot());
-    ProjectPersistence::Config config = test_config();
-    config.managed_root = unique_temp_dir("managed");
-    ProjectPersistence persistence(workspace, config);
+    ProjectPersistence persistence(workspace, test_config());
     persistence.attach();
     json newer = json::parse(persistence.document().dump());
     newer["schemaVersion"] = ProjectStateDocument::format().current() + 1;
@@ -1306,68 +1241,6 @@ TEST_CASE("a local project a newer build saved is refused as newer", "[persisten
     json broken = json::parse(persistence.document().dump());
     broken["schemaVersion"] = ProjectStateDocument::format().first - 1;
     CHECK_THROWS_WITH(persistence.adopt_managed_state(broken.dump()), "managed project state is invalid");
-}
-
-TEST_CASE("an in-place reset starts a new project boundary", "[persistence][lifecycle]")
-{
-    Workspace::FakeWorkspace workspace(small_snapshot());
-    ProjectPersistence persistence(workspace, test_config());
-    persistence.attach();
-    const std::string old_identity = persistence.document().project_id();
-    persistence.document().append_message(persistence.document().active_conversation_id(),
-                                          user_message(persistence.document().allocate_message_id(), "before reset", "c-1"),
-                                          kT);
-    persistence.flush();
-
-    workspace.reset_project_in_place();
-
-    // A Project event without a directory move is ambiguous (Plater also
-    // publishes replacement events before the new directory exists), so the
-    // boundary resolves at the owner's next pump rather than in the event.
-    CHECK(persistence.document().project_id() == old_identity);
-    persistence.resolve_pending_boundary();
-
-    CHECK(persistence.document().project_id() != old_identity);
-    CHECK(persistence.document().messages(persistence.document().active_conversation_id()).empty());
-    // The old conversation cannot leak into the new boundary from disk.
-    const json on_disk = json::parse(read_text(persistence.state_file_path()));
-    CHECK(on_disk["project"]["projectId"] == persistence.document().project_id());
-}
-
-TEST_CASE("a replacement whose event outruns its directory move still adopts the new project",
-          "[persistence][lifecycle]")
-{
-    // Plater::new_project publishes its Project event before the model
-    // adopts the new auxiliary directory. Simulated here: an in-place-looking
-    // event, after which the directory turns out to have moved.
-    Workspace::FakeWorkspace workspace(small_snapshot());
-    ProjectPersistence persistence(workspace, test_config());
-    persistence.attach();
-    const std::string old_identity = persistence.document().project_id();
-    persistence.document().append_message(persistence.document().active_conversation_id(),
-                                          user_message(persistence.document().allocate_message_id(), "kept?", "c-1"), kT);
-    persistence.flush();
-
-    workspace.reset_project_in_place();          // Project event, directory unchanged: parked
-    workspace.move_auxiliary_dir_for_testing();  // the directory move lands afterwards
-    persistence.resolve_pending_boundary();      // the owner's pump
-
-    // The settled directory is empty, so this is a fresh project — not a
-    // re-adoption of the old state.json left in the previous directory.
-    CHECK(persistence.document().project_id() != old_identity);
-    CHECK(persistence.document().messages(persistence.document().active_conversation_id()).empty());
-}
-
-TEST_CASE("a project replacement adopts the new project's own state", "[persistence][lifecycle]")
-{
-    Workspace::FakeWorkspace workspace(small_snapshot());
-    ProjectPersistence persistence(workspace, test_config());
-    persistence.attach();
-    const std::string old_identity = persistence.document().project_id();
-
-    workspace.replace_project(small_snapshot());
-    CHECK(persistence.document().project_id() != old_identity);
-    CHECK(persistence.document().conversations().size() == 1);
 }
 
 TEST_CASE("a clean-sharing copy carries no JusPrin state", "[persistence][clean-share]")
@@ -1510,9 +1383,14 @@ TEST_CASE("attachment blobs are written under the project and cleaned up", "[per
     const fs::path blob = fs::path(persistence.jusprin_data_dir()) / "attachments" / "a-1" / "notes.txt";
     REQUIRE(fs::is_regular_file(blob));
     CHECK(read_text(blob) == "hello");
-
+    // Saved versions can still refer to an attachment: it stays.
     persistence.remove_attachment_dir("attachments/a-1");
-    CHECK_FALSE(fs::exists(blob));
+    CHECK(fs::exists(blob));
+
+    // A chat's record goes with the chat.
+    persistence.write_attachment_blob(chat_record_dir("c-1") + "/r-1", "aGVsbG8=");
+    persistence.remove_attachment_dir(chat_record_dir("c-1"));
+    CHECK_FALSE(fs::exists(fs::path(persistence.jusprin_data_dir()) / chat_record_dir("c-1")));
 }
 
 TEST_CASE("an attachment blob that cannot be written stops with the file system's error", "[persistence][attachments]")
@@ -1531,11 +1409,11 @@ TEST_CASE("an attachment folder that cannot be removed stops with the file syste
     Workspace::FakeWorkspace workspace(small_snapshot());
     ProjectPersistence persistence(workspace, test_config());
     persistence.attach();
-    persistence.write_attachment_blob("attachments/a-1/notes.txt", "hello");
-    const fs::path folder = fs::path(persistence.jusprin_data_dir()) / "attachments" / "a-1";
+    persistence.write_attachment_blob(chat_record_dir("c-1") + "/r-1", "aGVsbG8=");
+    const fs::path folder = fs::path(persistence.jusprin_data_dir()) / chat_record_dir("c-1");
     // A folder whose entries cannot be removed.
     fs::permissions(folder, fs::perms::owner_read | fs::perms::owner_exec);
-    CHECK_THROWS(persistence.remove_attachment_dir("attachments/a-1"));
+    CHECK_THROWS(persistence.remove_attachment_dir(chat_record_dir("c-1")));
     fs::permissions(folder, fs::perms::owner_all);
 }
 #endif

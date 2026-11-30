@@ -711,15 +711,22 @@ public:
     // Test/support seam for an authoritative project replacement. All IDs from
     // the previous session become stale, history starts empty, and — like the
     // real adapter — the auxiliary data dir changes with the project.
-    void replace_project(WorkspaceSnapshot replacement) { replace_project_impl(std::move(replacement), /*keep_aux_dir=*/false); }
-
-    // Test seam mirroring an in-place full reset (Delete All): the project is
-    // replaced but the auxiliary data dir stays where it was.
-    void reset_project_in_place() { replace_project_impl(WorkspaceSnapshot{}, /*keep_aux_dir=*/true); }
-
-    // Test seam for the real adapter's event-before-directory-move ordering:
-    // moves the auxiliary dir without publishing anything.
-    void move_auxiliary_dir_for_testing() { m_auxiliary_dir = fresh_auxiliary_dir(); }
+    void replace_project(WorkspaceSnapshot replacement)
+    {
+        m_session = next_session();
+        m_undo.clear();
+        m_redo.clear();
+        m_undo_names.clear();
+        m_redo_names.clear();
+        m_known_object_ids.clear();
+        m_last_object_id = 0;
+        m_outline        = {};
+        m_auxiliary_dir  = fresh_auxiliary_dir();
+        install_snapshot(std::move(replacement));
+        remember_ids();
+        publish(WorkspaceChangeReasons::Project | WorkspaceChangeReasons::Contents | WorkspaceChangeReasons::Plates |
+                WorkspaceChangeReasons::Selection | WorkspaceChangeReasons::History);
+    }
 
     // Test seam for the project/printer facts that Orca owns; the fake treats
     // a setup change like any other committed workspace change.
@@ -1530,24 +1537,6 @@ private:
     {
         static std::uint64_t next_value = 0;
         return ProjectSessionId(++next_value);
-    }
-
-    void replace_project_impl(WorkspaceSnapshot replacement, bool keep_aux_dir)
-    {
-        m_session = next_session();
-        m_undo.clear();
-        m_redo.clear();
-        m_undo_names.clear();
-        m_redo_names.clear();
-        m_known_object_ids.clear();
-        m_last_object_id = 0;
-        m_outline        = {};
-        if (!keep_aux_dir)
-            m_auxiliary_dir = fresh_auxiliary_dir();
-        install_snapshot(std::move(replacement));
-        remember_ids();
-        publish(WorkspaceChangeReasons::Project | WorkspaceChangeReasons::Contents | WorkspaceChangeReasons::Plates |
-                WorkspaceChangeReasons::Selection | WorkspaceChangeReasons::History);
     }
 
     static std::string fresh_auxiliary_dir()

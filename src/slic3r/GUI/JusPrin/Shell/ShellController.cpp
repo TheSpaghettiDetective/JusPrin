@@ -465,10 +465,9 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
         // conversation is kept under the managed project's id, which the
         // project itself does not carry, so a shell coming back over the
         // project an earlier one left takes up that one's state. A project
-        // OrcaSlicer replaced or reset meanwhile has a new session or a new
-        // auxiliary directory, and starts its own.
-        if (left && left->project_session == plater->project_state_session() &&
-            left->auxiliary_dir == m_workspace->auxiliary_data_dir())
+        // OrcaSlicer replaced or reset meanwhile has a new session, and
+        // starts its own.
+        if (left && left->project_session == plater->project_state_session())
             m_persistence->adopt_managed_state(left->state);
         else
             m_persistence->attach();
@@ -1815,7 +1814,7 @@ void ShellController::uninstall()
 
 ShellController::OpenProject ShellController::open_project() const
 {
-    return {m_plater->project_state_session(), m_workspace->auxiliary_data_dir(), m_persistence->document().dump()};
+    return {m_plater->project_state_session(), m_persistence->document().dump()};
 }
 
 void ShellController::apply_current_appearance()

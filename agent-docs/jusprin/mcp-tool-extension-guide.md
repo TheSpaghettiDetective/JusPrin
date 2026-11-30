@@ -249,7 +249,7 @@ Any change to a file OrcaSlicer owns must follow [fork stewardship](fork-steward
 
 Some product state is not held anywhere in OrcaSlicer: the print's purpose, the pinned agent plan, semantic region annotations, physical facts the user confirmed about a printer, and the monitoring rules the user sets for automatic pausing. For this state, the "current Orca owner" step in the route above is a JusPrin store instead. Every other step stays the same. The rules are:
 
-- **Storage.** State that belongs to a project (purpose, plan, regions, conversation, and attachments) lives in the local project store, under a project ID that does not change. The current `ProjectStateDocument` is saved separately from model checkpoints. An imported project may contain the older `Auxiliaries/JusPrin/state.json`. It is read only to migrate it. In that document:
+- **Storage.** State that belongs to a project (purpose, plan, regions, conversation, and attachments) lives in the local project store, under a project ID that does not change. The current `ProjectStateDocument` is saved separately from model checkpoints. A 3MF file carries none of it. In that document:
   - each chat owns its purpose, the setup title `setupIntent` (with the purpose setup beside it), and its plan, `plan`. The project's current purpose and plan are the active chat's, read through `activeConversationId` and stored nowhere else; a new chat starts with a copy of the active chat's purpose and no plan. A plan write replaces the whole plan. A chat's `printIntent`, the requirement fields `setup_record` kept until 2026-10-25, is no longer read or copied; a document that holds one loads as before;
   - the region annotations, `regions`, describe the model in the workspace. A write replaces the whole list, and each record is stamped with a seq when it changes. Every saved model version records the list it was saved with, and restoring or resuming that version puts its list back.
 
@@ -554,7 +554,7 @@ Both adapters load every registered tool on every turn. MCP `tools/list` returns
 | Tool | Class | Contract | Owner | Bound |
 |---|---|---|---|---|
 | `project_open` | D | Exactly one of `path`, `new: true`, or `versionId`. Explicit inputs for the choices Orca otherwise asks in dialogs: `loadProjectSettings` (project or keep), `unitConversion` (none, inches to millimetres); every dialog Orca raises while loading is answered with the least change and returned in the load report. Replaces the document once the autosave hook has saved the open one; unsaved preset edits are then dropped. A file opened as a project before returns `opened_before` (the project, and whether the file changed) until `openedBefore` says `existing` or `new`. When the saved projects cannot be read, so that cannot be told, a `path` returns `local_save_failed` and nothing opens. | `Plater` load_project and load_files; backup restore | 32 import warnings |
-| `project_attachment_read` | R | One attachment by id; image or text result per [Image results](#image-results). | 3mf auxiliary directory | 2 MB image, 32 KB text |
+| `project_attachment_read` | R | One attachment by id; image or text result per [Image results](#image-results). | local project store | 2 MB image, 32 KB text |
 
 ### `setup`
 

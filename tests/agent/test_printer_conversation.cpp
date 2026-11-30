@@ -2547,8 +2547,6 @@ TEST_CASE("a printer conversation writes nothing into the project", "[printer-co
 
     REQUIRE(persistence.document().has_identity());
     persistence.document().append_message("c-1", Agent::ConversationMessage{"m-1"}, persistence.timestamp());
-    persistence.commit();
-    persistence.flush();
     persistence.write_attachment_blob("attachments/a-1/photo.png", "bytes");
 
     CHECK(persistence.read_attachment_blob("attachments/a-1/photo.png") == "bytes");

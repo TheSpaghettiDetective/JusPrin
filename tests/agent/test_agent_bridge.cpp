@@ -50,6 +50,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 using namespace Slic3r::GUI::JusPrin;
@@ -93,6 +94,8 @@ ProjectPersistence::Config test_persistence_config()
         static int next_uuid = 0;
         return "test-" + std::to_string(++next_uuid);
     };
+    config.managed_root = (std::filesystem::temp_directory_path() /
+                           ("jusprin-bridge-tests-" + std::to_string(std::random_device{}()))).string();
     return config;
 }
 
@@ -842,31 +845,6 @@ TEST_CASE("workspace changes push fresh context to the page", "[agent][context]"
         const json renamed = renamed_contexts.back()["payload"]["context"];
         CHECK(renamed["plates"][0]["objects"][0]["name"] == "renamed-cube");
     }
-}
-
-// The chats a newer JusPrin saved are kept aside, and the chat says so: the
-// person can get the new version to see them (Kenneth, 2026-11-21: "yes tell
-// teh person").
-TEST_CASE("a project whose chats a newer JusPrin saved opens with a note saying so", "[agent][persistence]")
-{
-    Workspace::FakeWorkspace workspace(two_object_snapshot());
-    const std::filesystem::path state = std::filesystem::path(workspace.auxiliary_data_dir()) / "JusPrin" / "state.json";
-    std::filesystem::create_directories(state.parent_path());
-    std::ofstream(state) << json{{"schemaVersion", ProjectStateDocument::format().current() + 1}, {"projectId", "p-newer"}}.dump();
-    ProjectPersistence persistence(workspace, test_persistence_config());
-    AgentHost host(workspace, persistence, AgentAvailability::Ready, false, std::make_unique<DeterministicMockAgent>());
-    host.set_send([](const std::string&) {});
-    persistence.attach();
-
-    const auto conversation = host.conversation();
-    REQUIRE(conversation.size() == 1);
-    CHECK(conversation.front().role == MessageRole::Note);
-    CHECK(conversation.front().text ==
-          "This project's chats were saved by a newer version of JusPrin. Get the new version to see them.");
-
-    // A project with no such chats opens with none.
-    workspace.replace_project(two_object_snapshot());
-    CHECK(host.conversation().empty());
 }
 
 TEST_CASE("project replacement invalidates the session in pushed context", "[agent][context]")
@@ -3188,7 +3166,7 @@ TEST_CASE("a text attachment is staged, decoded, and previewed", "[agent][attach
     CHECK(a["state"] == "staged");
     CHECK(a["name"] == "notes.txt");
     CHECK(a["previewText"] == "hello world");
-    // The blob is on disk under the project's auxiliary directory.
+    // The blob is on disk in the project's folder in the local project store.
     CHECK(std::filesystem::is_regular_file(
         std::filesystem::path(h.persistence.jusprin_data_dir()) / "attachments" / id / "notes.txt"));
 }
@@ -3207,12 +3185,9 @@ TEST_CASE("an image attachment gets no preview without a thumbnail maker wired",
     CHECK(a["kind"] == "image");
     CHECK(a["state"] == "staged");
     CHECK_FALSE(a.contains("previewDataUrl"));
-    // The large data URL is not persisted in state.json; it is rebuilt on demand.
-    std::ifstream     in(h.persistence.state_file_path());
-    std::stringstream ss;
-    ss << in.rdbuf();
-    const json on_disk = json::parse(ss.str());
-    CHECK_FALSE(on_disk["attachments"][0].contains("previewDataUrl"));
+    // The large data URL is not saved with the document; it is rebuilt on demand.
+    const json saved = json::parse(h.persistence.document().dump());
+    CHECK_FALSE(saved["attachments"][0].contains("previewDataUrl"));
 }
 
 TEST_CASE("an image attachment's preview comes from the wired thumbnail maker, any original size",
@@ -3431,7 +3406,7 @@ TEST_CASE("an attachment-only message is accepted but an empty one is not", "[ag
     }
 }
 
-TEST_CASE("removing a staged attachment deletes its record and blob", "[agent][attachments]")
+TEST_CASE("removing a staged attachment deletes its record", "[agent][attachments]")
 {
     Harness h;
     h.handshake();
@@ -3441,7 +3416,8 @@ TEST_CASE("removing a staged attachment deletes its record and blob", "[agent][a
 
     h.deliver("remove_attachment", json{{"attachmentId", id}});
     CHECK(h.persistence.document().attachments().empty());
-    CHECK_FALSE(std::filesystem::exists(blob));
+    // A saved version can still refer to the file: the version store removes it.
+    CHECK(std::filesystem::exists(blob));
     const json* state = h.last_of_type("state");
     REQUIRE(state != nullptr);
     CHECK((*state)["payload"]["attachments"].empty());

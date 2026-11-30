@@ -113,10 +113,14 @@ the Agent's `project_open` fails with `local_save_failed` saying why. Project re
 state is saved. Explicit export validates a temporary 3MF before replacing
 its destination.
 
-Older projects may still contain `Auxiliaries/JusPrin/state.json`. On first adoption, JusPrin reads that state and copies its
-attachments to the managed store; it does not delete the old source. Once a
-managed version exists, local state is authoritative. Reopening a copied
-external 3MF with an already managed identity forks a new project identity.
+A 3MF carries no chats. Each time OrcaSlicer replaces its project (a new
+project, an opened file), its notice carries a new session number,
+and the chat starts a fresh project document with a new identity. Nothing else
+starts one, and OrcaSlicer's temporary project folder is never consulted.
+Reopening a project from Home, restoring a version and running a calibration
+test also replace OrcaSlicer's project, but continue the same document.
+Autosave skips its tick while a file is still opening, so nothing is saved into
+the old project from a half-opened one.
 When a file opened as a project matches a saved project, JusPrin asks whether
 to create another project or open the existing one directly. A project
 remembers the file it was opened from (`openedFrom`) and that file's MD5 then

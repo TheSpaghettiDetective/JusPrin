@@ -221,7 +221,6 @@ void GcodeHistoryRecorder::record(const std::vector<Leaving>& leaving, GcodeDest
         const std::string id = document.add_gcode_destination(item.facts, kept, now);
         await_start(document.project_id(), item.facts.hash, id, kept);
     }
-    m_persistence.commit();
     m_persistence.notify_ledger_changed();
     if (m_changed)
         m_changed();
@@ -424,7 +423,6 @@ void GcodeHistoryRecorder::update_project(const std::string& project_id,
     Agent::ProjectStateDocument& open = m_persistence.document();
     if (open.has_identity() && open.project_id() == project_id) {
         edit(open);
-        m_persistence.commit();
         m_persistence.notify_ledger_changed();
     } else {
         // A print of a project that is not open finishes all the same: its

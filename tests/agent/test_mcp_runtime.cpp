@@ -3,6 +3,7 @@
 #include "mcp_test_directory.hpp"
 #include "slic3r/GUI/JusPrin/Mcp/McpRuntime.hpp"
 #include "slic3r/GUI/JusPrin/Agent/AgentHost.hpp"
+#include "slic3r/GUI/JusPrin/Agent/ProjectPersistence.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ToolRegistry.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ToolResults.hpp"
 #include "../jusprin_support/FakeWorkspace.hpp"
@@ -207,11 +208,13 @@ TEST_CASE("MCP rejects HTTP abuse without creating coordinator activity", "[mcp]
 TEST_CASE("MCP host survives page reset and persists the same activity", "[mcp][host][reload]")
 {
     Workspace::FakeWorkspace workspace(fixture());
-    Agent::ProjectPersistence persistence(workspace, {});
+    McpDirectory directory;
+    Agent::ProjectPersistence::Config config;
+    config.managed_root = (directory.path() / "projects").u8string();
+    Agent::ProjectPersistence persistence(workspace, config);
     Agent::AgentHost host(workspace, persistence, Agent::AgentAvailability::Unavailable, false);
     persistence.attach();
     CHECK(host.mcp() == nullptr);
-    McpDirectory directory;
     host.start_mcp(directory.path().u8string());
     host.reset_page();
     Client client(host.mcp()->server(), request("tools/call", {{"name", "settings_get"}, {"arguments", {{"scope", "process"}, {"keys", {"wall_loops"}}}}}));
@@ -228,10 +231,12 @@ TEST_CASE("MCP host survives page reset and persists the same activity", "[mcp][
 TEST_CASE("the change log says which edits an external tool made", "[mcp][host][changes]")
 {
     Workspace::FakeWorkspace workspace(fixture());
-    Agent::ProjectPersistence persistence(workspace, {});
+    McpDirectory directory;
+    Agent::ProjectPersistence::Config config;
+    config.managed_root = (directory.path() / "projects").u8string();
+    Agent::ProjectPersistence persistence(workspace, config);
     Agent::AgentHost host(workspace, persistence, Agent::AgentAvailability::Unavailable, false);
     persistence.attach();
-    McpDirectory directory;
     host.start_mcp(directory.path().u8string());
     const auto patch = [&workspace](const char* loops) {
         const auto snapshot = workspace.snapshot();

@@ -2071,7 +2071,6 @@ public:
 
         // A chat on an empty plate does not save the project, so it stays unlisted.
         check(m_plater->new_project(true, true) != wxID_CANCEL, "chat_on_empty_plate_new_project");
-        persistence().resolve_pending_boundary(); // As a chat does before it writes.
         Agent::ConversationMessage message;
         auto& document     = persistence().document();
         message.id         = document.allocate_message_id();
@@ -3931,7 +3930,6 @@ private:
         auto& document = persistence().document();
         document.create_conversation("Restart proof", persistence().timestamp());
         persistence().set_draft("unfinished restart draft");
-        persistence().commit();
         check(installed_shell()->autosave()->save_now(), "restart_seed_committed");
         Slic3r::set_backup_interval(1);
         Slic3r::backup_soon();
@@ -3965,18 +3963,15 @@ private:
         reply.state = Agent::MessageState::Streaming;
         const std::string conversation = document.active_conversation_id();
         document.append_message(conversation, reply, persistence().timestamp());
-        persistence().commit();
         const auto exports_before_reply = installed_shell()->autosave()->capture_attempts();
         for (int word = 0; word < 4; ++word) {
             reply.text += " word";
             check(document.update_message(conversation, reply), "stream_reply_message_updated");
-            persistence().commit();
             installed_shell()->autosave()->tick();
             wxMilliSleep(900);
         }
         reply.state = Agent::MessageState::Complete;
         check(document.update_message(conversation, reply), "stream_reply_completed");
-        persistence().commit();
         check(installed_shell()->autosave()->save_now(), "stream_reply_durable");
         check(installed_shell()->autosave()->capture_attempts() == exports_before_reply,
               "stream_reply_does_not_export_model_per_word");
@@ -3985,7 +3980,6 @@ private:
         Agent::PlanRecord plan;
         plan.headline = "Check the first layer";
         document.set_plan(plan, persistence().timestamp());
-        persistence().commit();
         check(installed_shell()->autosave()->save_now(), "document_plan_durable");
         check(installed_shell()->autosave()->current_version() == before_plan &&
                   installed_shell()->autosave()->capture_attempts() == exports_before_plan,
@@ -13348,7 +13342,6 @@ private:
 
     void finish_figma_timeline_capture()
     {
-        persistence().commit();
         installed_shell()->agent_pane()->web_view().host().refresh_page_state();
         m_frame->SetSize(m_frame->FromDIP(wxSize(1200, 1850)));
         auto* divider = wxWindow::FindWindowByName("Resize AI panel", m_frame);
@@ -15457,7 +15450,6 @@ private:
         choice.label    = "Generic Klipper Printer";
         choice.location = "printer";
         document.add_change(choice, persistence().timestamp());
-        persistence().commit();
         check_blank_stays_unsaved("printer_choice");
 
         Agent::ChangeEntry setting;
@@ -15468,14 +15460,12 @@ private:
         setting.from  = "0.2";
         setting.to    = "0.1";
         document.add_change(setting, persistence().timestamp());
-        persistence().commit();
         check_blank_stays_unsaved("setting_edit");
 
         Agent::ChatModelChoice model;
         model.provider = "jusprin";
         model.model    = "standard";
         document.set_chat_model(document.active_conversation_id(), model);
-        persistence().commit();
         check_blank_stays_unsaved("chat_model_choice");
 
         Agent::ConversationMessage message;
@@ -15484,7 +15474,6 @@ private:
         message.state = Agent::MessageState::Complete;
         message.text  = "What can I print first?";
         document.append_message(document.active_conversation_id(), message, persistence().timestamp());
-        persistence().commit();
         check_blank_stays_unsaved("chat_message");
 
         persistence().set_draft("half a sentence");
@@ -15494,7 +15483,6 @@ private:
         check(!document.chat_checkpoint(document.active_conversation_id()), "blank_checkpoint_names_no_version");
         check_blank_stays_unsaved("chat_checkpoint");
         document.create_conversation("Second chat", persistence().timestamp());
-        persistence().commit();
         check_blank_stays_unsaved("new_chat");
 
         Agent::ToolActivity activity;
@@ -15502,7 +15490,6 @@ private:
         activity.tool         = "workspace_inspect";
         activity.action_class = Agent::ActionClass::ReadOnly;
         document.upsert_activity(activity, persistence().timestamp());
-        persistence().commit();
         check_blank_stays_unsaved("read_only_tool");
 
         const auto pinned = autosave->pin_current();
@@ -15525,7 +15512,6 @@ private:
             const auto with_attachment = autosave->projects();
             self->check(with_attachment && with_attachment->empty(), "blank_attachment_has_no_card");
             self->check(self->m_plater->new_project(true, true) != wxID_CANCEL, "blank_replaced_by_new_project");
-            self->persistence().resolve_pending_boundary();
             self->check(autosave->save_now(), "blank_replaced_save_succeeds");
             self->check(self->project_folders().empty(), "blank_replaced_leaves_nothing: " + self->project_folder_names());
 
@@ -15537,7 +15523,6 @@ private:
             message.state = Agent::MessageState::Complete;
             message.text  = "What can I print first?";
             document.append_message(document.active_conversation_id(), message, self->persistence().timestamp());
-            self->persistence().commit();
             const std::string kept_blob = self->blank_attachment();
             const std::string project = document.project_id();
             const fs::path source = fs::path(data_dir()) / "blank-saves-source.stl";
@@ -15563,7 +15548,6 @@ private:
             listed = autosave->projects();
             self->check(listed && listed->size() == 1, "emptied_project_keeps_its_card");
             self->check(self->m_plater->new_project(true, true) != wxID_CANCEL, "emptied_project_replaced");
-            self->persistence().resolve_pending_boundary();
             self->check(autosave->save_now(), "emptied_project_replaced_save_succeeds");
             self->check(fs::exists(folder / "HEAD"), "emptied_project_stays_on_disk");
             listed = autosave->projects();
@@ -15643,7 +15627,6 @@ private:
     void verify_blank_folder_across_classic_view()
     {
         check(m_plater->new_project(true, true) != wxID_CANCEL, "blank_for_classic_view");
-        persistence().resolve_pending_boundary();
         const std::string blob = blank_attachment();
         const fs::path folder = fs::path(data_dir()) / "jusprin" / "projects" / persistence().document().project_id();
         detach_shell();
@@ -15677,7 +15660,6 @@ private:
         record.size_bytes       = bytes.size();
         persistence().write_attachment_blob(record.relative_path(), bytes);
         document.add_attachment(record, persistence().timestamp());
-        persistence().commit();
         return record.relative_path();
     }
 
@@ -15870,9 +15852,41 @@ private:
         const std::string canvas_draft = id();
         decision = Decision::CreateNew;
         target = dynamic_cast<wxFileDropTarget*>(m_plater->GetDropTarget());
-        check(target != nullptr && target->OnDropFiles(0, 0, source_files) && prompts == 3 && id() != canvas_draft &&
+        const auto dropping = std::make_shared<bool>(true);
+        {
+            // A reply that ends while the file opens checkpoints the chat, as
+            // the autosave timer does: the open's progress dialog lets both
+            // through. Neither may save the half-opened model.
+            auto checkpoint_while_opening = std::make_shared<std::function<void()>>();
+            *checkpoint_while_opening = [this, checkpoint_while_opening, waiting = dropping] {
+                if (!*waiting)
+                    return;
+                if (!m_plater->is_loading_project()) {
+                    m_plater->CallAfter(*checkpoint_while_opening);
+                    return;
+                }
+                *waiting = false;
+                installed_shell()->agent_pane()->web_view().host().checkpoint_active_chat();
+            };
+            m_plater->CallAfter(*checkpoint_while_opening);
+        }
+        const bool dropped = target != nullptr && target->OnDropFiles(0, 0, source_files);
+        *dropping = false;
+        check(dropped && prompts == 3 && id() != canvas_draft &&
                   id() != opened && into_path(m_plater->get_project_filename(".3mf")) == source,
               "file_opening_3mf_canvas_drop_opens_project");
+        {
+            // Opening the file must not save its half-loaded model into the
+            // project being left. The store is locked while open, so its
+            // index and the latest version's manifest are read as files.
+            const std::filesystem::path left = std::filesystem::path(data_dir()) / "jusprin" / "projects" / canvas_draft;
+            const nlohmann::json head = nlohmann::json::parse(std::ifstream(left / "HEAD"), nullptr, false);
+            const std::string latest = head.is_object() ? head.value("current", "") : "";
+            const nlohmann::json manifest = nlohmann::json::parse(
+                std::ifstream(left / "versions" / latest / "manifest.json"), nullptr, false);
+            check(!latest.empty() && manifest.is_object() && manifest.value("objects", nlohmann::json::array()).size() == 1,
+                  "file_opening_3mf_keeps_the_left_projects_model");
+        }
 
         // File > Save and Cmd+S save the project in its store and keep that
         // version; OrcaSlicer's own Save would write the change over the
@@ -16952,7 +16966,6 @@ private:
         Agent::PlanRecord retained_plan;
         retained_plan.headline = "Keep this plan after model restore";
         persistence().document().set_plan(retained_plan, persistence().timestamp());
-        persistence().commit();
         check(autosave->save_now(), "restore_fixture_document_saved");
         const std::string before_restore = autosave->current_version();
         const std::size_t conversations_before = persistence().document().conversations().size();
@@ -17466,10 +17479,6 @@ private:
         check(profile_agent != other && agent->get_printer_agent()->get_agent_info().id == other,
               "detach_fixture_installs_an_agent_the_profile_does_not_pick");
         m_frame->select_tab(TAB_ID_PREPARE);
-        // The default run replaced the project just before this. The shell
-        // settles a replacement on its pacing timer; until then the document
-        // is still the previous project's, and the draft would go there.
-        installed_shell()->persistence()->resolve_pending_boundary();
         const std::string project_id = installed_shell()->persistence()->document().project_id();
         check(!project_id.empty(), "classic_fixture_project_has_an_identity");
         installed_shell()->persistence()->set_draft("unfinished classic view draft");

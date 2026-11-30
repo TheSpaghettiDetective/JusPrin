@@ -700,30 +700,25 @@ private:
             const std::string conversation_id = m_persistence.document().conversation_of_message(message_id);
             if (conversation_id.empty() || !m_persistence.document().set_setup_intent(conversation_id, title))
                 return false;
-            m_persistence.flush();
             return true;
         }
         nlohmann::json purpose_setup() const override { return m_persistence.document().purpose_setup(); }
         void           set_purpose_setup(nlohmann::json setup) override
         {
             m_persistence.document().set_purpose_setup(std::move(setup));
-            m_persistence.flush();
         }
         PlanRecord plan() const override { return m_persistence.document().plan(); }
         PlanRecord set_plan(PlanRecord record) override
         {
             auto stored = m_persistence.document().set_plan(std::move(record), m_persistence.timestamp());
-            m_persistence.flush();
             return stored;
         }
         std::vector<Workspace::RegionRecord> regions() const override { return m_persistence.document().regions(); }
         std::vector<Workspace::RegionRecord> set_regions(std::vector<Workspace::RegionRecord> records) override
         {
             auto stored = m_persistence.document().set_regions(std::move(records), m_persistence.timestamp());
-            m_persistence.flush();
             return stored;
         }
-        void flush_to_project() override { m_persistence.flush(); }
         bool has_printer_facts() const override { return !m_facts_path.empty(); }
         std::vector<Workspace::PrinterFact> printer_facts(const std::string& printer) const override
         {

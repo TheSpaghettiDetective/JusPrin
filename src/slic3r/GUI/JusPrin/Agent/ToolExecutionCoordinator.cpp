@@ -1527,10 +1527,6 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         request.load_project_settings = arguments.value("loadProjectSettings", "project") == "project";
         request.units                 = arguments.value("unitConversion", "keep") == "inches" ? Workspace::UnitChoice::Inches :
                                                                                                Workspace::UnitChoice::Keep;
-        // The conversation belongs to the project being closed; it goes to
-        // its recovery state before the project does.
-        if (m_product_state != nullptr)
-            m_product_state->flush_to_project();
         Workspace::LoadReport report;
         const std::string action_id = activity.action_id;
         EarlierLookup earlier;
@@ -1597,9 +1593,6 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                                          preset_label(m_workspace, Workspace::PresetKind::Filament, snapshot.setup.filament_preset),
                                          preset_label(m_workspace, Workspace::PresetKind::Printer, snapshot.setup.printer_preset),
                                          arguments.value("symptom", "")};
-            // The conversation belongs to the project being closed.
-            if (m_product_state != nullptr)
-                m_product_state->flush_to_project();
             Workspace::ProjectOpenRequest open;
             open.new_project = true;
             open.name        = calibration_project_name(handover.filament, handover.printer);

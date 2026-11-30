@@ -526,7 +526,6 @@ void ProjectAutosave::settle_before_reading()
 
 void ProjectAutosave::adopt_project()
 {
-    m_persistence.resolve_pending_boundary();
     const std::string id = m_persistence.document().project_id();
     if (m_store && m_store->project_id() == id)
         return;
@@ -685,6 +684,9 @@ void ProjectAutosave::tick()
     // it runs; the error stays until a save succeeds. A refusal throws
     // SaveRefused every time, for the caller to tell once.
     const bool failing = m_state != State::Saved && !m_error.empty() && !m_error_refused;
+    // A file still opening is saved once it has opened (save_now says why).
+    if (m_plater.is_loading_project())
+        return;
     try {
         adopt_project();
         if (!settle(false) && m_worker.valid())
@@ -1092,6 +1094,14 @@ void ProjectAutosave::discard_if_never_saved()
 
 bool ProjectAutosave::save_now()
 {
+    // While OrcaSlicer opens a file its model is half loaded, and the chat
+    // still belongs to the project being left until OrcaSlicer's notice
+    // says it was replaced. A reply that ends or a tool call can ask for a
+    // save then, because the open's progress dialog lets events through.
+    // Nothing is written: the project being left was saved in full before
+    // OrcaSlicer released it, and the opened file is saved once it has opened.
+    if (m_plater.is_loading_project())
+        return true;
     try {
         adopt_project();
         settle_before_reading(); // A failed older write can be retried from the live model.

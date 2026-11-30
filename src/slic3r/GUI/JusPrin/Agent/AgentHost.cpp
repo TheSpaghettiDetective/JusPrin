@@ -729,10 +729,6 @@ AgentHost::AgentHost(Workspace::IWorkspace& workspace,
         if (activity.session != m_workspace.snapshot().session.value())
             return;
         m_persistence.document().upsert_activity(activity, m_persistence.timestamp());
-        if (tool_state_terminal(activity.state))
-            m_persistence.flush();
-        else
-            m_persistence.commit();
         if (m_handshake)
             send_tool_activity(activity);
         // setup_record writes the chat's setup title and plan headline, which
@@ -819,9 +815,6 @@ void AgentHost::on_document_replaced()
     m_check_reopened_test = true;
     if (m_handshake)
         send_state();
-    if (m_persistence.newer_chats_set_aside())
-        // TRN Said in the chat when a project opens whose chats a newer version of JusPrin saved; they are kept, not shown.
-        post_note(translated(L("This project's chats were saved by a newer version of JusPrin. Get the new version to see them.")));
 }
 
 void AgentHost::send_envelope(const char* type, const std::string& payload_json, const std::string& correlation_id)
@@ -1357,7 +1350,6 @@ bool AgentHost::setup_unchecked(const std::string& conversation_id, const Worksp
 void AgentHost::mark_setup_checked(const WorkspaceSnapshot& workspace)
 {
     m_persistence.document().set_purpose_setup(setup_in_force(workspace));
-    m_persistence.commit();
 }
 
 bool AgentHost::purpose_recorded(const std::string& conversation_id) const
@@ -1440,8 +1432,6 @@ bool AgentHost::accept_user_message(ConversationMessage message, const std::stri
     for (const std::string& id : document.mark_attachments_sent(message.attachment_ids))
         if (const std::optional<AttachmentRecord> record = document.find_attachment(id))
             send_attachment_updated(*record, correlation_id);
-    // The outgoing message is durable before any reply work starts.
-    m_persistence.flush();
     // Sending from the composer cleared it; the draft it held is no longer
     // working state to recover. A message sent from elsewhere leaves whatever
     // the person was typing where it is.
@@ -1562,8 +1552,6 @@ void AgentHost::handle_attach_file(const std::string& envelope_id, const std::st
         record.kind    = payload.value("refKind", "model");
         record.summary = payload.value("label", name.empty() ? std::string("Project item") : name);
         document.add_attachment(record, m_persistence.timestamp());
-        m_persistence.commit();
-        m_persistence.flush();
         send_attachment_updated(record, envelope_id);
         return;
     }
@@ -1618,8 +1606,6 @@ void AgentHost::store_file_attachment(AttachmentRecord record, const std::string
         record.stored_name.clear();
 
     m_persistence.document().add_attachment(record, m_persistence.timestamp());
-    m_persistence.commit();
-    m_persistence.flush();
     send_attachment_updated(record, correlation_id);
 }
 
@@ -1689,8 +1675,6 @@ void AgentHost::attach_file_from_disk(const std::string& path, const std::string
     }
     if (record.state == "error") {
         m_persistence.document().add_attachment(record, m_persistence.timestamp());
-        m_persistence.commit();
-        m_persistence.flush();
         send_attachment_updated(record, correlation_id);
         return;
     }
@@ -1730,8 +1714,6 @@ void AgentHost::handle_remove_attachment(const std::string& envelope_id, const s
         return;
     }
     m_persistence.remove_attachment_dir(*removed_dir);
-    m_persistence.commit();
-    m_persistence.flush();
     send_state(envelope_id);
 }
 
@@ -1752,7 +1734,6 @@ std::string AgentHost::post_assistant_message(const std::string& text)
     message.for_model  = text;
     message.created_at = m_persistence.timestamp();
     document.append_message(conversation_id, message, message.created_at);
-    m_persistence.flush();
     // Like a note, this starts nothing: it is a line the panel always says,
     // and the model reads it as a note on the person's first turn.
     send_envelope(Protocol::kMessageAdded, json{{"message", message_json(message)}}.dump());
@@ -1776,7 +1757,6 @@ std::string AgentHost::post_note(const std::string& text, const std::string& swa
     note.swatch = swatch;
     note.created_at = m_persistence.timestamp();
     document.append_message(conversation_id, note, note.created_at);
-    m_persistence.flush();
     // A note starts nothing: no reply, no title generation, no tool run. It
     // reaches a connected page as an ordinary message_added; a page that is
     // reloading picks it up from the state message after its next handshake.
@@ -1817,7 +1797,6 @@ void AgentHost::on_file_loaded(const Workspace::LoadReport& report)
     note.file_report_card = !agent_speaks;
     note.created_at = m_persistence.timestamp();
     document.append_message(conversation_id, note, note.created_at);
-    m_persistence.flush();
     send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
     if (agent_speaks)
         start_turn(note.id);
@@ -1825,9 +1804,6 @@ void AgentHost::on_file_loaded(const Workspace::LoadReport& report)
 
 void AgentHost::open_calibration_chat(const CalibrationHandover& handover, bool start)
 {
-    // The project was just opened: settle its boundary so this is its
-    // document, not the one it replaced.
-    m_persistence.resolve_pending_boundary();
     ProjectStateDocument& document        = m_persistence.document();
     const std::string     conversation_id = document.active_conversation_id();
     // Board 4's line, which the page draws; the model reads the fuller words.
@@ -1874,7 +1850,6 @@ void AgentHost::open_calibration_chat(const CalibrationHandover& handover, bool 
     // project's one name, as a title the person can change.
     const bool titled = document.rename_conversation(conversation_id, calibration_project_name(handover.filament, handover.printer),
                                                      /*generated=*/true);
-    m_persistence.flush();
     send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
     if (titled)
         send_conversations();
@@ -1903,7 +1878,6 @@ void AgentHost::on_calibration_finished(bool made, bool by_agent)
         calibration->erase("result");
         calibration->erase("savedAs");
         document.set_calibration(std::move(*calibration));
-        m_persistence.flush();
     }
     // A project the tool opened from the person's own: its chat's first
     // turn, which finds the test made (or not) as it opens. Only the in-app
@@ -1990,7 +1964,6 @@ void AgentHost::tell_reopened_test()
                      " at " + start + ".";
     note.created_at = m_persistence.timestamp();
     document.append_message(document.active_conversation_id(), note, note.created_at);
-    m_persistence.flush();
     send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
     if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready() && m_session_profile.tool_names.empty())
         start_turn(note.id);
@@ -2025,7 +1998,6 @@ void AgentHost::on_proposal_saved(const std::string& apply_action_id)
     note.receipt    = receipt.dump();
     note.created_at = m_persistence.timestamp();
     document.append_message(document.active_conversation_id(), note, note.created_at);
-    m_persistence.flush();
     send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
     if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready())
         start_turn(note.id);
@@ -2095,7 +2067,6 @@ bool AgentHost::slice_ended(const std::string& action_id)
         note.for_model = text;
     note.created_at = m_persistence.timestamp();
     document.append_message(conversation_id, note, note.created_at);
-    m_persistence.flush();
     send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
     start_turn(note.id);
     return true;
@@ -2119,7 +2090,6 @@ void AgentHost::end_stream(MessageState state, const char* envelope)
         m_agent->cancel();
     stream.message.state = state;
     m_persistence.document().update_message(stream.conversation_id, stream.message);
-    m_persistence.flush();
     if (m_turn_boundary_callback) m_turn_boundary_callback();
     send_envelope(envelope, json{{"messageId", stream.message.id}}.dump());
     start_next_queued_reply();
@@ -2183,7 +2153,6 @@ std::string AgentHost::begin_work(const std::string& kind, const std::string& ti
         }
     const WorkEntry stored = m_persistence.document().begin_work(std::move(entry), m_persistence.timestamp());
     m_live_work[stored.id] = LiveWork{0, 0, {}, cancellable};
-    m_persistence.commit();
     send_work(stored);
     return stored.id;
 }
@@ -2208,7 +2177,6 @@ void AgentHost::finish_work(const std::string& id, const std::string& state, con
     if (m_live_work.erase(id) == 0)
         return;
     if (const std::optional<WorkEntry> finished = m_persistence.document().finish_work(id, state, detail, m_persistence.timestamp())) {
-        m_persistence.flush();
         send_work(*finished);
     }
 }
@@ -2358,7 +2326,6 @@ void AgentHost::handle_undo_receipt(const std::string& envelope_id, const std::s
                                ? "The person pressed Undo on the receipt: " + name + " is deleted, and this test uses " + base + " again."
                                : "The person pressed Undo on the receipt: " + name + " has its earlier values again.";
     document.update_message(chat, receipt_note);
-    m_persistence.flush();
     send_envelope(Protocol::kMessageAdded, json{{"message", message_json(receipt_note)}}.dump());
     if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready())
         start_turn(receipt_note.id);
@@ -2381,7 +2348,6 @@ bool AgentHost::checkpoint_active_chat()
     document.save_chat_checkpoint(active, version,
         context_json(snapshot, m_workspace.configured_printer(), current_printer_review(m_workspace, m_product_state)),
         m_persistence.timestamp());
-    m_persistence.flush();
     if (m_save_chat_document)
         m_save_chat_document();
     return true;
@@ -2409,7 +2375,6 @@ void AgentHost::handle_create_conversation(const std::string& envelope_id, const
         document.save_chat_checkpoint(created, prior->value("versionId", ""),
             context_json(m_workspace.snapshot(), m_workspace.configured_printer(),
                          current_printer_review(m_workspace, m_product_state)), m_persistence.timestamp());
-    m_persistence.flush();
     if (m_save_chat_document)
         m_save_chat_document();
     send_state(envelope_id);
@@ -2420,7 +2385,6 @@ bool AgentHost::reveal_item(const std::string& conversation_id, const std::strin
     if (!m_persistence.document().set_viewed_conversation(conversation_id))
         return false;
     cancel_conversation_title();
-    m_persistence.flush();
     send_state();
     send_envelope(Protocol::kRevealItem, json{{"itemId", item_id}}.dump());
     return true;
@@ -2446,12 +2410,10 @@ void AgentHost::handle_switch_conversation(const std::string& envelope_id, const
             // The model already matches. Move chat authority without restoring
             // the project or recording a fictional project change.
             document.set_active_conversation(conversation_id);
-            m_persistence.flush();
             if (m_save_chat_document)
                 m_save_chat_document();
         }
     }
-    m_persistence.flush();
     send_state(envelope_id);
 }
 
@@ -2511,7 +2473,6 @@ void AgentHost::handle_rename_conversation(const std::string& envelope_id, const
         return;
     }
     if (m_title && m_title->conversation_id == id) cancel_conversation_title();
-    m_persistence.flush();
     send_conversations();
 }
 
@@ -2545,7 +2506,6 @@ void AgentHost::handle_delete_conversation(const std::string& envelope_id, const
     if (document.active_conversation_id() != previous_active)
         checkpoint_active_chat();
     m_tools.forget_terminal_activities(message_ids);
-    m_persistence.flush();
     for (const auto& directory : *removed) m_persistence.remove_attachment_dir(directory);
     send_state(envelope_id);
 }
@@ -3084,9 +3044,6 @@ void AgentHost::pump_key_check()
 
 void AgentHost::pump_tools()
 {
-    // A parked project boundary (Project event delivered before the new
-    // directory was in place) resolves here, once per timer tick.
-    m_persistence.resolve_pending_boundary();
     // A project the Agent opened is spoken about in its own chat, as one the
     // person opened is: the turn that opened it ended with the project it
     // closed, and this one starts with the report.
@@ -3107,9 +3064,6 @@ void AgentHost::pump_tools()
     if (!m_chat_transition_blocked && m_mcp) m_mcp->poll();
     if (!m_chat_transition_blocked && (m_handshake || m_mcp))
         m_tools.pump();
-    // Streaming deltas and progress mark the document dirty without forcing a
-    // write each; this pump gives them their throttled flush.
-    m_persistence.flush_if_dirty();
 }
 
 std::optional<ConversationMessage> AgentHost::find_stored_message(const std::string& id, std::string* conversation_id) const
@@ -3205,7 +3159,6 @@ void AgentHost::begin_reply(const std::string& user_message_id)
         failed.error       = AgentError{"agent_unavailable", translated(L("The AI service is not available.")), true};
         failed.created_at = m_persistence.timestamp();
         document.append_message(conversation_id, failed, failed.created_at);
-        m_persistence.flush();
         send_envelope(Protocol::kAssistantStarted, json{{"messageId", failed.id}, {"inReplyTo", user_message_id}, {"attempt", 1}}.dump());
         send_envelope(Protocol::kAssistantFailed, json{{"messageId", failed.id}, {"error", told(Protocol::kAssistantFailed, *failed.error)}}.dump());
         return;
@@ -3218,7 +3171,6 @@ void AgentHost::begin_reply(const std::string& user_message_id)
     assistant.in_reply_to = user_message_id;
     assistant.created_at = m_persistence.timestamp();
     document.append_message(conversation_id, assistant, assistant.created_at);
-    m_persistence.commit();
     begin_stream(std::move(assistant), conversation_id);
 }
 
@@ -3228,7 +3180,6 @@ void AgentHost::begin_stream(ConversationMessage assistant, const std::string& c
     assistant.text.clear();
     assistant.error.reset();
     m_persistence.document().update_message(conversation_id, assistant);
-    m_persistence.commit();
 
     ActiveStream stream;
     stream.conversation_id = conversation_id;
@@ -3251,7 +3202,6 @@ void AgentHost::begin_stream(ConversationMessage assistant, const std::string& c
         request.model_reads_pictures = model_reads_pictures(*m_agent_choice);
     request.on_recorded  = [this, conversation_id](const std::string& format, std::vector<RecordItem> items) {
         m_persistence.document().append_chat_record(conversation_id, format, items);
-        m_persistence.commit();
     };
     // A picture or PDF goes to a blob of its own, named by the request that
     // first sends it; the document keeps only the name.
@@ -3483,7 +3433,6 @@ void AgentHost::complete_stream()
     m_stream.reset();
     stream.message.state = MessageState::Complete;
     m_persistence.document().update_message(stream.conversation_id, stream.message);
-    m_persistence.flush();
     if (m_turn_boundary_callback) m_turn_boundary_callback();
     send_envelope(Protocol::kAssistantCompleted, json{{"messageId", stream.message.id}}.dump());
     start_next_queued_reply();
@@ -3508,7 +3457,6 @@ void AgentHost::fail_stream(AgentError error)
         if (const std::string returned = return_message_to_composer(stream.conversation_id, stream.message.in_reply_to);
             !returned.empty())
             failed["returnedText"] = returned;
-    m_persistence.flush();
     if (m_turn_boundary_callback) m_turn_boundary_callback();
     send_envelope(Protocol::kAssistantFailed, failed.dump());
     start_next_queued_reply();
@@ -3541,7 +3489,6 @@ void AgentHost::handle_agent_tool_call(AgentToolCall call)
     m_stream.reset();
     stream.message.state = MessageState::Complete;
     m_persistence.document().update_message(stream.conversation_id, stream.message);
-    m_persistence.flush();
     send_envelope(Protocol::kAssistantCompleted, json{{"messageId", stream.message.id}}.dump());
 
     const ToolActivity& submitted = m_tools.submit(call.request, stream.message.id, ToolExecutionPacing{call.test_run_ticks},
@@ -3675,7 +3622,6 @@ void AgentHost::begin_tool_followup(const PendingToolContinuation& continuation)
     assistant.in_reply_to = continuation.user_message_id;
     assistant.created_at = m_persistence.timestamp();
     document.append_message(continuation.conversation_id, assistant, assistant.created_at);
-    m_persistence.commit();
 
     ActiveStream stream;
     stream.conversation_id = continuation.conversation_id;
@@ -3728,7 +3674,6 @@ void AgentHost::pump_agent()
         const std::string& chunk = next->text;
         m_stream->message.text += chunk;
         m_persistence.document().update_message(m_stream->conversation_id, m_stream->message);
-        m_persistence.commit();
         send_envelope(Protocol::kAssistantDelta,
                       json{{"messageId", m_stream->message.id}, {"seq", m_stream->next_seq++}, {"text", chunk}}.dump());
         return;
@@ -3798,7 +3743,6 @@ void AgentHost::pump_conversation_title()
     } else if (event->kind == AgentEventKind::Completed && is_valid_utf8(m_title->text) &&
                m_persistence.document().rename_conversation(m_title->conversation_id, m_title->text, true)) {
         m_title.reset();
-        m_persistence.flush();
         send_conversations();
         return;
     }
@@ -4055,7 +3999,6 @@ void AgentHost::handle_set_chat_model(const std::string& envelope_id, const std:
         stored && stored->provider == choice.provider && stored->model == choice.model)
         choice.format = stored->format;
     document.set_chat_model(conversation_id, choice);
-    m_persistence.commit();
     send_envelope(Protocol::kChatModel,
                   json{{"conversationId", conversation_id}, {"chatModel", chat_model_json(conversation_id)}}.dump(),
                   envelope_id);
@@ -4280,7 +4223,6 @@ bool AgentHost::use_chat_model(const std::string& conversation_id, const Convers
     // nothing.
     if (by_person && document.chat_model(conversation_id) != choice) {
         document.set_chat_model(conversation_id, choice);
-        m_persistence.commit();
     }
     if (m_agent_choice && *m_agent_choice == choice)
         return true;

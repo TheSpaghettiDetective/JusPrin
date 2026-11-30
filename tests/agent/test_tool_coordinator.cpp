@@ -1253,7 +1253,6 @@ TEST_CASE("opening a project names the activity and reports what was asked", "[t
     CHECK(result["report"]["projectOpened"] == true);
     CHECK(result["sessionId"] != std::to_string(opening.session));
     CHECK(h.workspace.last_open.units == Workspace::UnitChoice::Inches);
-    CHECK(store.flushes == 1);
 
     const ToolActivity fresh = submit(json{{"new", true}});
     REQUIRE(fresh.state == ToolState::Running);
@@ -1428,7 +1427,6 @@ TEST_CASE("a calibration test is made in a calibration project, opening one from
     CHECK(opened[0].symptom == "hairs between the posts");
     CHECK(continued == 1);
     CHECK(done.session == session);
-    CHECK(store.flushes == 1);
     const json result = json::parse(done.result_json);
     CHECK(registry.validate_output(definition, result));
     CHECK(result["projectName"] == "Calibration · Fixture PLA · Fixture printer");

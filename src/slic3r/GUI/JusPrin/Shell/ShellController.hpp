@@ -79,7 +79,6 @@ public:
     struct OpenProject
     {
         std::uint64_t project_session{0};
-        std::string   auxiliary_dir;
         std::string   state;
     };
 
