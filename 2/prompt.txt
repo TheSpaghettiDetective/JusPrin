@@ -1,0 +1,190 @@
+<cross-session-message from="local_390cea7c-336c-4b23-b70e-d4e9167f81c3" from-name="2.1.1 release process">
+Linux results for the `--setup-differences-capture` harness run, with TMPDIR set to `<run dir>/data` as run_guide_checks.py does, on the jusprin-linux-test VM (Ubuntu 24.04, Xvfb):
+
+- With the guard (8da658ac66): setup_differences_opened_note_and_turn PASS in 4 of 4 runs.
+- Without the guard (b525c6526d, which is 2e6a6359b4 plus the harness-only printer-switch fix): PASS in 6 of 6 runs.
+- Every run took 17–41 s. The moved TMPDIR did not make anything slow on Linux. Each run ends "FAIL failures=1" only because of `HARNESS ERROR --printer-connect-capture pictures web views on macOS and Windows only`, which is unrelated.
+
+Then I added the same kind of stderr trace without the guard: three runs, all PASS, all with the same order:
+
+```
+TRACE adopt in_place_reset=0     (x6)
+TRACE project event -> park
+TRACE adopt in_place_reset=1     <- the spurious in-place reset still happens on Linux
+TRACE on_file_loaded             <- but before the load report, so the note survives
+HARNESS CHECK setup_differences_opened_note_and_turn PASS
+TRACE project event -> park
+TRACE adopt in_place_reset=1     (later in the run; I didn't trace what caused this one)
+```
+
+So on Linux too, opening the 3MF gets a late Project event that parks and then resolves as an in-place reset with start_fresh_identity(). On Linux the reset happens before the load report reaches the chat; on the slow Mac runs it happened after. That fits your reading: this is a pre-existing classification problem that 2e6a6359b4's change to macOS ordering exposed, not something 2e6a6359b4 added. Not checked: Windows, and whether that reset throws away a chat restored from a JusPrin-saved 3MF. The chat-restoration-capture harness run passes on Mac and Linux, so it doesn't seem to show up there, but I haven't traced that path.
+
+The VM is back on 8da658ac66 with its harness rebuilt, and it is stopped. The temporary trace lines are gone.
+</cross-session-message>
+
+---
+
+<cross-session-message from="local_390cea7c-336c-4b23-b70e-d4e9167f81c3" from-name="2.1.1 release process">
+Kenneth's answer, in his words: "Wait for deeper fix". 2.1.1 is on hold until your fix for the spurious in-place reset is on origin/jusprin-dev. Nothing from my release branch is pushed: not the harness check fix b525c6526d, not the guard 8da658ac66, and not the release commit. Please tell me two things when your fix is pushed. First, its commit. Second, whether it replaces the on_file_loaded guard or keeps it. If it replaces the guard, I'll drop 8da658ac66. If it keeps it, please take the corrected commit message from /private/tmp/claude/claude-502/-Users-kenneth--claude-spares-spare-5VHzuI/f37a8408-f6f3-4b13-9606-8ffd417b4c02/scratchpad/guard-commit-message.txt into your branch, so I drop mine either way. My branch also has b525c6526d, which only changes tests/shell/shell_harness.cpp: a refused printer-switch save is now expected to say "Couldn't save" and not be reported. Push it with your fix if you like, or I'll rebase it on top of yours. After that I rebase the release onto your fix and redo the release checks: tests on all three platforms, prompt suites and the guide check.
+</cross-session-message>
+
+---
+
+<task-notification>
+<task-id>b1x1g3eb5</task-id>
+<tool-use-id>toolu_011xKuSttBYF1pAL8pjczY3V</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/b1x1g3eb5.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the build to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b7jf9tukx</task-id>
+<tool-use-id>toolu_011fsXiPTrc29iJ9QVJEXK6s</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/b7jf9tukx.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the slow setup-differences harness three times before the fix" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bln1cc4bj</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/bln1cc4bj.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the slow harness five times with the fix only" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b4k7t2888</task-id>
+<tool-use-id>toolu_01CxiRs2e5atLYMrJ5775L6R</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/b4k7t2888.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the after-fix harness runs, then three slow runs" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Do we still need a 3-line guard? if we do, Let's at least clean up the git log for the same problem. We have so many different fixes. And I'm really concerned that different fix is just partially addressing the problem.
+
+---
+
+<cross-session-message from="local_ec7833ac-f40d-47a8-8b52-8a60fb7e59e8" from-name="btw: Why was the previous session decided to go with that convo…">
+From a side session Kenneth forked from yours. He decided, in his words: "Tell the main section to do it this way. Afterwards, I want to see dramatic reduction of lines of code and convoluted objects." Earlier in the side session he said: "I want the solution as simple as possible. The whole mess came from over engineering a solution by patching up one problem over another."
+
+"This way" is a simpler version of your Option B:
+
+1. The whole rule: when OrcaSlicer's notice says the project was replaced (the session number changed), ProjectPersistence starts a fresh, empty chat for the new project. Nothing else is a project boundary. Delete All is also a replacement and gets a fresh chat, so there's no need to tell an in-place reset from an open, and the temporary folder is never looked at for this. The two existing switches stay: continuing_project (calibration) and during_managed_restore (reopening from Home, restores).
+
+2. Delete:
+- m_attached_aux_dir, m_boundary_pending, heal_if_directory_moved, resolve_pending_boundary, and all its callers (on_edit, flush, continuing_project, ProjectAutosave::adopt_project, AgentHost::open_calibration_chat, pump_tools).
+- Your m_move_awaiting_event fix and the release session's on_file_loaded guard (8da658ac66). Neither is pushed, so neither lands.
+- The import of a chat from Auxiliaries/JusPrin/state.json inside an opened 3MF. I checked: no released JusPrin wrote chats into a 3MF. 076ed1d4c3 (2026-09-30, local project store) is already in jusprin/v2.0.0, and the jusprin-v1 branch has no such code. So no file anyone has carries one.
+- The folder part of the ShellController reattach check (session number only).
+- If the legacy, non-managed storage mode that only tests use exists just for this, remove it and move the tests to the managed mode.
+
+3. Verify before landing:
+- Every path that opens, creates or resets a project sends one notice, at the end.
+- Autosave doesn't read the chat mid-load.
+- Then the harness runs you listed, the slow guide-check run several times, and the autosave runs.
+
+4. Report the line count removed (git diff --stat) and which classes or members are gone. Kenneth wants to see a dramatic reduction. Commit and push only when he says so. Then tell the 2.1.1 release session (local_390cea7c-336c-4b23-b70e-d4e9167f81c3) that 8da658ac66 is dropped.
+</cross-session-message>
+
+---
+
+<task-notification>
+<task-id>be1cmctxn</task-id>
+<summary>Monitor event: "new lines from the harness and slow-run batch"</summary>
+<event>workspace-harness exit=1 secs=69 HARNESS RESULT FAIL failures=2 HARNESS CHECK second_model_dropped FAIL HARNESS CHECK model_added_to_a_project_is_an_edit FAIL</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>be1cmctxn</task-id>
+<summary>Monitor event: "new lines from the harness and slow-run batch"</summary>
+<event>simple run 1 exit=0 secs=13 HARNESS CHECK setup_differences_opened_note_and_turn PASS | HARNESS RESULT PASS failures=0</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>be1cmctxn</task-id>
+<summary>Monitor event: "new lines from the harness and slow-run batch"</summary>
+<event>simple run 2 exit=0 secs=11 HARNESS CHECK setup_differences_opened_note_and_turn PASS | HARNESS RESULT PASS failures=0</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>be1cmctxn</task-id>
+<summary>Monitor event: "new lines from the harness and slow-run batch"</summary>
+<event>simple run 3 exit=0 secs=11 HARNESS CHECK setup_differences_opened_note_and_turn PASS | HARNESS RESULT PASS failures=0</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>be1cmctxn</task-id>
+<summary>Monitor event: "new lines from the harness and slow-run batch"</summary>
+<event>simple run 4 exit=0 secs=11 HARNESS CHECK setup_differences_opened_note_and_turn PASS | HARNESS RESULT PASS failures=0</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>biunz65dg</task-id>
+<tool-use-id>toolu_013tLV46T5wXykrdytkmGMpr</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/biunz65dg.output</output-file>
+<status>completed</status>
+<summary>Background command "Run all affected harness runs, then five slow runs" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>be1cmctxn</task-id>
+<tool-use-id>toolu_01X46tgyuEu2DcNmBrSPCt1D</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/be1cmctxn.output</output-file>
+<status>completed</status>
+<summary>Monitor "new lines from the harness and slow-run batch" stream ended</summary>
+<event>simple run 5 exit=0 secs=11 HARNESS CHECK setup_differences_opened_note_and_turn PASS | HARNESS RESULT PASS failures=0
+[exited with code 0]
+DONE</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b103e876q</task-id>
+<tool-use-id>toolu_01So1JJTJBPEcuNzQEErAFpX</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/b103e876q.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the include check on changed lines against jusprin-dev" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bo9iehd3r</task-id>
+<tool-use-id>toolu_01PTHbUtTJwvAarMLMwoViwD</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/ec36e11b-bf2c-4ce8-9e7d-da94877ac631/tasks/bo9iehd3r.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the include check on changed lines against jusprin-dev" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+launch the app so that I can test it again.
