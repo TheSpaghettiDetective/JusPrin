@@ -237,6 +237,32 @@ Mac (the self-hosted runner, user `jusprin-ci`):
 gh workflow run jusprin_release.yml --ref main -f sign_macos=true -f self_hosted_mac=true
 ```
 
+Watch each run so that a failed job reaches you as soon as it happens.
+`gh run watch`, or waiting for the run to end, returns only once every job
+has finished. A Mac job cancelled at minute 15 then goes unnoticed for an
+hour while the Windows and Linux builds finish. Right after starting a run,
+start this in the background with the run's id. It returns as soon as any
+job fails, is cancelled or times out, when a Mac job is still waiting for a
+machine after 20 minutes, or when the run ends:
+
+```bash
+RUN=<run id>; start=$(date +%s)
+while :; do
+  state=$(gh run view $RUN --json status,jobs --jq '[.status,
+    ([.jobs[] | select(.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out")] | length),
+    ([.jobs[] | select((.name|test("macOS")) and .status=="queued")] | length)] | @tsv')
+  read status failed waiting <<< "$state"
+  [ "$status" = completed ] || [ "$failed" -gt 0 ] && break
+  [ "$waiting" -gt 0 ] && [ $(( $(date +%s) - start )) -gt 1200 ] && break
+  sleep 120
+done
+gh run view $RUN --json status,conclusion,jobs --jq '"\(.status) \(.conclusion)", (.jobs[] | "\(.name): \(.status) \(.conclusion) runner=\(.runnerName)")'
+```
+
+When it returns early, act on it at once: tell Kenneth which job failed or is
+still waiting, with its log, and start the watcher again for any run he
+approves.
+
 ## 10. Test the draft
 
 Test the draft's own files: the Mac disk image on this computer, the Windows
