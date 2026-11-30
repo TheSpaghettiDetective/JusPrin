@@ -5532,8 +5532,9 @@ private:
                   printers.get_edited_preset().config.opt_string("printer_notes") == "edited by hand",
               "printer_switch_with_unsaved_edits_keeps_them_in_history");
 
-        // When the project cannot be saved, the edits exist nowhere else:
-        // nothing changes, and the failure is reported as unexpected.
+        // When the system refuses to save the project, the edits exist
+        // nowhere else: nothing changes, and the person is told why under
+        // "Couldn't save". The refusal is theirs, so it is not reported.
         printers.get_edited_preset().config.set_key_value("printer_notes", new ConfigOptionString("not saved anywhere"));
         {
             const int   reported_before = unexpected_errors_logged();
@@ -5543,7 +5544,7 @@ private:
                                          persistence().document().project_id() / "pending");
                 SetupCommands::select_named_printer(*m_plater, other);
             }
-            // The report's window opens after the switch's event.
+            // The window opens after the switch's event.
             wait_for([&] { return !asked.titles.empty(); }, 5s);
             for (const auto& title : asked.titles)
                 std::cerr << "HARNESS NOTE unsaved_switch_save_failed_window '" << title << "'\n";
@@ -5552,7 +5553,10 @@ private:
                   "printer_switch_that_cannot_save_asks_nothing");
             check(selected_printer() == edited && printers.get_edited_preset().config.opt_string("printer_notes") == "not saved anywhere",
                   "printer_switch_keeps_edits_it_could_not_save");
-            check(unexpected_errors_logged() == reported_before + 1, "printer_switch_that_cannot_save_reports_it");
+            check(std::any_of(asked.titles.begin(), asked.titles.end(),
+                              [](const std::string& title) { return title == "Couldn't save"; }),
+                  "printer_switch_that_cannot_save_says_why");
+            check(unexpected_errors_logged() == reported_before, "printer_switch_that_cannot_save_is_not_reported");
         }
 
         printers.discard_current_changes();
