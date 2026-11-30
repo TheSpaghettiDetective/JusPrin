@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 06:05-0800\n"
+"POT-Creation-Date: 2026-11-30 07:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,11 +20,6 @@ msgstr ""
 # AI Translated
 msgid "Something went wrong on our side"
 msgstr "Alguna cosa ha fallat per part nostra"
-
-# AI Translated
-#. TRN Said in the chat when a project opens whose chats a newer version of JusPrin saved; they are kept, not shown.
-msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
-msgstr "Els xats d'aquest projecte s'han desat amb una versió més nova de JusPrin. Obteniu la versió nova per veure'ls."
 
 # AI Translated
 # Needs human review: “restoration is recovered” is unclear in the English; check what state this describes.
@@ -221,10 +216,6 @@ msgstr "El servei d'IA no està disponible."
 # AI Translated
 msgid "The AI service could not start this request."
 msgstr "El servei d'IA no ha pogut iniciar aquesta sol·licitud."
-
-# AI Translated
-msgid "AI could not receive the native tool result."
-msgstr "La IA no ha pogut rebre el resultat de l'eina nativa."
 
 # AI Translated
 msgid "The AI request failed."
@@ -3244,6 +3235,14 @@ msgstr "Si l'ordinador té més d'una targeta gràfica, pot ajudar connectar el 
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Si el problema continua, tanqueu qualsevol programari de superposició o de captura de pantalla i torneu-ho a provar."
+
+# AI Translated
+#~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
+#~ msgstr "Els xats d'aquest projecte s'han desat amb una versió més nova de JusPrin. Obteniu la versió nova per veure'ls."
+
+# AI Translated
+#~ msgid "AI could not receive the native tool result."
+#~ msgstr "La IA no ha pogut rebre el resultat de l'eina nativa."
 
 # AI Translated
 #, boost-format

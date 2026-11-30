@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 06:05-0800\n"
+"POT-Creation-Date: 2026-11-30 07:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,11 +20,6 @@ msgstr ""
 # AI Translated
 msgid "Something went wrong on our side"
 msgstr "我们这边出了问题"
-
-# AI Translated
-#. TRN Said in the chat when a project opens whose chats a newer version of JusPrin saved; they are kept, not shown.
-msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
-msgstr "此项目的对话由更新版本的 JusPrin 保存。请获取新版本以查看它们。"
 
 # AI Translated
 msgid "Project chat is blocked until restoration is recovered."
@@ -220,10 +215,6 @@ msgstr "AI 服务不可用。"
 # AI Translated
 msgid "The AI service could not start this request."
 msgstr "AI 服务无法开始此请求。"
-
-# AI Translated
-msgid "AI could not receive the native tool result."
-msgstr "AI 无法接收原生工具结果。"
 
 # AI Translated
 msgid "The AI request failed."
@@ -3205,6 +3196,14 @@ msgstr "如果电脑有多块显卡，将显示器连接到另一块显卡上可
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "如果问题仍然存在，请关闭所有叠加层或屏幕录制软件，然后重试。"
+
+# AI Translated
+#~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
+#~ msgstr "此项目的对话由更新版本的 JusPrin 保存。请获取新版本以查看它们。"
+
+# AI Translated
+#~ msgid "AI could not receive the native tool result."
+#~ msgstr "AI 无法接收原生工具结果。"
 
 # AI Translated
 #, boost-format

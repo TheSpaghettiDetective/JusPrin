@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 06:05-0800\n"
+"POT-Creation-Date: 2026-11-30 07:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,11 +20,6 @@ msgstr ""
 # AI Translated
 msgid "Something went wrong on our side"
 msgstr "Na naší straně se něco pokazilo"
-
-# AI Translated
-#. TRN Said in the chat when a project opens whose chats a newer version of JusPrin saved; they are kept, not shown.
-msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
-msgstr "Chaty tohoto projektu byly uloženy novější verzí JusPrinu. Chcete-li je zobrazit, stáhněte si novou verzi."
 
 # AI Translated
 # Needs human review: Unclear what "until restoration is recovered" means; check the wording in the source.
@@ -223,10 +218,6 @@ msgstr "Služba AI není dostupná."
 # AI Translated
 msgid "The AI service could not start this request."
 msgstr "Služba AI nemohla tento požadavek zahájit."
-
-# AI Translated
-msgid "AI could not receive the native tool result."
-msgstr "AI nemohla přijmout výsledek nativního nástroje."
 
 # AI Translated
 msgid "The AI request failed."
@@ -3274,6 +3265,14 @@ msgstr "Pokud má počítač více než jednu grafickou kartu, může pomoci př
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Pokud problém přetrvává, zavřete veškerý software pro překryvy nebo nahrávání obrazovky a zkuste to znovu."
+
+# AI Translated
+#~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
+#~ msgstr "Chaty tohoto projektu byly uloženy novější verzí JusPrinu. Chcete-li je zobrazit, stáhněte si novou verzi."
+
+# AI Translated
+#~ msgid "AI could not receive the native tool result."
+#~ msgstr "AI nemohla přijmout výsledek nativního nástroje."
 
 # AI Translated
 #, boost-format

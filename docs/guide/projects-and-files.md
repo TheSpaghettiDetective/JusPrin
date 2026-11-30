@@ -38,6 +38,7 @@ JusPrin saves the project by itself: a moment after you stop changing it, and ne
 - An empty project is never saved. It is saved once it holds a model, and from then on even if you empty it.
 - A project without a name takes the name of the first model in it.
 - If saving fails, the "…" menu at the right of the header says **Changes couldn't be saved. JusPrin will retry.**, and saving starts again by itself once it can.
+- If your computer refuses the save, for example because the disk is full or the project folder is read-only, JusPrin shows a message titled **Couldn't save** with your system's own reason. It shows it once, until a save works again.
 
 ## Go back to an earlier version
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 06:05-0800\n"
+"POT-Creation-Date: 2026-11-30 07:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,11 +20,6 @@ msgstr ""
 # AI Translated
 msgid "Something went wrong on our side"
 msgstr "Valami hiba történt nálunk"
-
-# AI Translated
-#. TRN Said in the chat when a project opens whose chats a newer version of JusPrin saved; they are kept, not shown.
-msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
-msgstr "A projekt csevegéseit a JusPrin egy újabb verziója mentette. A megtekintésükhöz töltsd le az új verziót."
 
 # AI Translated
 # Needs human review: "until restoration is recovered": check what the person must do before the chat unlocks
@@ -221,10 +216,6 @@ msgstr "Az AI-szolgáltatás nem érhető el."
 # AI Translated
 msgid "The AI service could not start this request."
 msgstr "Az AI-szolgáltatás nem tudta elindítani ezt a kérést."
-
-# AI Translated
-msgid "AI could not receive the native tool result."
-msgstr "Az AI nem kapta meg a natív eszköz eredményét."
 
 # AI Translated
 msgid "The AI request failed."
@@ -3242,6 +3233,14 @@ msgstr "Ha a számítógépben több grafikus kártya van, segíthet, ha a monit
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Ha a probléma továbbra is fennáll, zárj be minden átfedő (overlay) vagy képernyőrögzítő szoftvert, és próbáld újra."
+
+# AI Translated
+#~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."
+#~ msgstr "A projekt csevegéseit a JusPrin egy újabb verziója mentette. A megtekintésükhöz töltsd le az új verziót."
+
+# AI Translated
+#~ msgid "AI could not receive the native tool result."
+#~ msgstr "Az AI nem kapta meg a natív eszköz eredményét."
 
 # AI Translated
 #, boost-format
