@@ -1352,6 +1352,7 @@ private:
         verify_layout_enabled_in_details();
         verify_first_model_is_not_an_edit();
         verify_released_preset_values_are_not_edits();
+        verify_project_replaced_after_its_folder();
 
         check(m_plater->new_project(true, true) != wxID_CANCEL, "new_project_fixture");
         const std::string cube = std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/test_stl/ASCII/20mmbox-LF.stl";
@@ -2145,6 +2146,25 @@ private:
         check(steps("Mirror") == 1, "edit_after_first_model_is_logged");
         check(m_plater->load_files(cube) && m_plater->model().objects.size() == 2, "second_model_dropped");
         check(steps("Load File") == 1, "model_added_to_a_project_is_an_edit");
+    }
+
+    // OrcaSlicer's new project gives the model its new temporary folder before
+    // it returns. The project change reaches listeners only after that, so
+    // the folder they read is the one the project keeps: the chat document
+    // tells a new project from the old one by that folder.
+    void verify_project_replaced_after_its_folder()
+    {
+        OrcaWorkspaceAdapter workspace(*m_plater);
+        std::vector<std::string> folders_seen;
+        const auto subscription = workspace.subscribe([&](const WorkspaceChanged& change) {
+            if (has_reason(change.reasons, WorkspaceChangeReasons::Project))
+                folders_seen.push_back(workspace.auxiliary_data_dir());
+        });
+        check(m_plater->new_project(true, true) != wxID_CANCEL, "project_replaced_new_project");
+        const std::string kept = workspace.auxiliary_data_dir();
+        check(!folders_seen.empty(), "project_replaced_reaches_listeners");
+        check(std::all_of(folders_seen.begin(), folders_seen.end(), [&kept](const std::string& seen) { return seen == kept; }),
+              "project_replaced_after_its_folder");
     }
 
     // A file opened as a new project releases the open one, which discards

@@ -48,18 +48,23 @@ struct ProjectStateChanged
 
 using ProjectStateChangedCallback = std::function<void(const ProjectStateChanged&)>;
 
+// The subscription and the transaction below each own one action, run once.
+// A moved-from std::function is left in an unspecified state, and libc++
+// (macOS) keeps a small callable in both objects, so every move empties its
+// source with std::exchange rather than relying on std::move.
+
 class ProjectStateSubscription
 {
 public:
     ProjectStateSubscription() = default;
     ProjectStateSubscription(const ProjectStateSubscription&) = delete;
     ProjectStateSubscription& operator=(const ProjectStateSubscription&) = delete;
-    ProjectStateSubscription(ProjectStateSubscription&& other) noexcept : m_unsubscribe(std::move(other.m_unsubscribe)) {}
+    ProjectStateSubscription(ProjectStateSubscription&& other) noexcept : m_unsubscribe(std::exchange(other.m_unsubscribe, nullptr)) {}
     ProjectStateSubscription& operator=(ProjectStateSubscription&& other) noexcept
     {
         if (this != &other) {
             reset();
-            m_unsubscribe = std::move(other.m_unsubscribe);
+            m_unsubscribe = std::exchange(other.m_unsubscribe, nullptr);
         }
         return *this;
     }
@@ -68,7 +73,7 @@ public:
     void reset()
     {
         if (m_unsubscribe) {
-            auto unsubscribe = std::move(m_unsubscribe);
+            auto unsubscribe = std::exchange(m_unsubscribe, nullptr);
             unsubscribe();
         }
     }
@@ -86,12 +91,12 @@ public:
     ProjectStateTransaction() = default;
     ProjectStateTransaction(const ProjectStateTransaction&) = delete;
     ProjectStateTransaction& operator=(const ProjectStateTransaction&) = delete;
-    ProjectStateTransaction(ProjectStateTransaction&& other) noexcept : m_finish(std::move(other.m_finish)) {}
+    ProjectStateTransaction(ProjectStateTransaction&& other) noexcept : m_finish(std::exchange(other.m_finish, nullptr)) {}
     ProjectStateTransaction& operator=(ProjectStateTransaction&& other) noexcept
     {
         if (this != &other) {
             finish();
-            m_finish = std::move(other.m_finish);
+            m_finish = std::exchange(other.m_finish, nullptr);
         }
         return *this;
     }
@@ -100,7 +105,7 @@ public:
     void finish()
     {
         if (m_finish) {
-            auto finish = std::move(m_finish);
+            auto finish = std::exchange(m_finish, nullptr);
             finish();
         }
     }

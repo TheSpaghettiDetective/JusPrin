@@ -8,6 +8,7 @@
 #include <set>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 using namespace Slic3r::GUI::JusPrin::Workspace;
@@ -647,6 +648,54 @@ TEST_CASE("Authoritative project transactions coalesce nested native changes", "
              static_cast<std::uint32_t>(ProjectStateChangeReason::Selection)) != 0);
     REQUIRE((static_cast<std::uint32_t>(changes.front().reasons) &
              static_cast<std::uint32_t>(ProjectStateChangeReason::History)) != 0);
+}
+
+// A moved-from std::function is left in an unspecified state, and libc++
+// (macOS) keeps a small callable in both objects. A moved transaction must
+// still close once, or a nested one ends its outer transaction early and the
+// outer change reaches observers half done.
+TEST_CASE("A moved project transaction closes once", "[workspace]")
+{
+    using namespace Slic3r::GUI;
+
+    ProjectStateObserverHub hub;
+    int changes = 0;
+    ProjectStateSubscription subscription = hub.subscribe([&](const ProjectStateChanged&) { ++changes; });
+
+    {
+        ProjectStateTransaction outer = hub.transaction();
+        hub.publish(ProjectStateChangeReason::Project, true);
+        {
+            // As PartPlate's select_plate opens one: declared empty, assigned after.
+            ProjectStateTransaction assigned;
+            assigned = hub.transaction();
+            ProjectStateTransaction moved(std::move(assigned));
+        }
+        REQUIRE(changes == 0);
+        {
+            ProjectStateTransaction finished = hub.transaction();
+            finished.finish();
+        }
+        REQUIRE(changes == 0);
+    }
+    REQUIRE(changes == 1);
+}
+
+TEST_CASE("A moved project subscription keeps observing until it is reset", "[workspace]")
+{
+    using namespace Slic3r::GUI;
+
+    ProjectStateObserverHub hub;
+    int changes = 0;
+    ProjectStateSubscription assigned;
+    assigned = hub.subscribe([&](const ProjectStateChanged&) { ++changes; });
+    ProjectStateSubscription moved(std::move(assigned));
+    hub.publish(ProjectStateChangeReason::Objects);
+    REQUIRE(changes == 1);
+
+    moved.reset();
+    hub.publish(ProjectStateChangeReason::Objects);
+    REQUIRE(changes == 1);
 }
 
 TEST_CASE("Authoritative project subscriptions are safe during dispatch and owner teardown", "[workspace]")
