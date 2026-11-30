@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8PZ5WQSZMT3TE9D6AZBR48W",
   "strategy": "manual-commit",
   "branch": "claude/release-skill-watch",
-  "checkpoints_count": 1,
+  "checkpoints_count": 8,
   "files_touched": null,
   "sessions": [
     {
@@ -12,13 +12,20 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 56,
-    "cache_creation_tokens": 134544,
-    "cache_read_tokens": 3957392,
-    "output_tokens": 19563,
-    "api_call_count": 28
+    "input_tokens": 124,
+    "cache_creation_tokens": 154148,
+    "cache_read_tokens": 11497523,
+    "output_tokens": 31143,
+    "api_call_count": 62
   }
 }
