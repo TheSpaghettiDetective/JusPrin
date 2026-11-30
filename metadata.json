@@ -2,10 +2,11 @@
   "cli_version": "0.10.5",
   "checkpoint_id": "01M8NQWGD3EFCV3CS4HDYFWJS9",
   "strategy": "manual-commit",
-  "branch": "claude/release-2.1.1",
-  "checkpoints_count": 3,
+  "branch": "claude/release-2.1.1-final",
+  "checkpoints_count": 6,
   "files_touched": [
     "docs/guide/pictures/ai-chats-and-account/earlier-chat.png",
+    "docs/guide/pictures/printers-and-filament/printer-card-menu.png",
     "docs/guide/pictures/slicing-and-printing/print-history.png",
     "docs/guide/pictures/the-app/updates.png",
     "docs/guide/projects-and-files.md",
@@ -48,10 +49,10 @@
     }
   ],
   "token_usage": {
-    "input_tokens": 40,
-    "cache_creation_tokens": 311899,
-    "cache_read_tokens": 6430757,
-    "output_tokens": 9870,
-    "api_call_count": 20
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0
   }
 }
