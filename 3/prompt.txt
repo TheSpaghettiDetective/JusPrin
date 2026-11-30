@@ -1,0 +1,199 @@
+<task-notification>
+<task-id>a3c6df47ddd35e2e9</task-id>
+<tool-use-id>toolu_01XdgXgTTaJovKB6oo9G7Lwt</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/a3c6df47ddd35e2e9.output</output-file>
+<status>completed</status>
+<summary>Agent "Error-handling audit for 2.1.1" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I found two violations in the JusPrin changes and none in tsd-enterprise. I found both by reading the code; I ran nothing, so neither has been reproduced.
+
+## Clear violations
+
+**1. A refused save from the chat panel is reported as our fault.** Someone's disk is full, or their projects folder is read-only. They press New chat, switch to another chat, press Resume on an earlier chat, or press "Revert to here" on a card in the chat. Each of these saves the project first, and the save now throws `SaveRefused`, the error this release created for exactly this case. Nothing on these paths catches it.
+- The paths are the chat checkpoint callbacks at `src/slic3r/GUI/JusPrin/Shell/ShellController.cpp:489-513` and "Revert to here" at `ShellController.cpp:598`.
+- The error reaches the page's top handler at `src/slic3r/GUI/JusPrin/Agent/AgentWebView.cpp:312-318`, which reports it.
+- The person sees "Something went wrong on our side", and we get a report about their full disk.
+- Under the rule this failure is the person's. They should see the system's reason under "Couldn't save", the way File &gt; Save, export and the left pane's restore now show it.
+- Before this release the same failure was a plain error that was also reported, so the outcome isn't new. What's new is that the release named this error as the person's and then handled it only on some paths.
+- The commit quotes Kenneth's "Only the three catches" for the AI tool-call save paths. It's unclear whether he meant that to cover these chat buttons too, so the fix should go to him as a question. It would also need new behaviour: where the page shows "Couldn't save".
+
+**2. Delete account can tell a signed-in person to check their internet.** At `src/slic3r/GUI/JusPrin/Agent/AgentConfiguration.cpp:503-506`, a missing account token answers `done(false, std::nullopt)`. With no error attached, the page falls back to "The account couldn't be deleted. Check your internet connection, then try again."
+- The button only shows when the person is signed in, so a missing token is a state of ours that shouldn't happen. It should throw and be reported, not show a network sentence that isn't true.
+- The default `delete_account` at `AgentHost.hpp:291` does the same.
+- I expect this is rarely or never reached, but I haven't checked.
+- The comment at `AgentProtocol.hpp:368-373` is also stale. It still says a missing error means a reply is running, but that case now sends "unexpected" and throws.
+
+## Older code these commits touched
+
+These behaved the same before the range, so they aren't findings of this audit, but they're nearby:
+- When `save_now()` returns false, nothing is reported and the person may be told to "Try again". This happens when the canvas isn't ready (ours) or when the person is in the middle of a tool edit (theirs). Export (`LeftPaneProject.cpp:169-171`) and opening a project (`ProjectAutosave.cpp:1124`, then `show_open_failure`) say "Try again", which won't help either case. File &gt; Save (`pin_current`) just doesn't save.
+- At `ServerSheet.cpp:178-184`, when the brand theme is missing, a refused or failed link to an account page closes with nothing shown.
+
+## Checked and consistent with the rule or with Kenneth's quoted decisions
+
+- **JusPrin:**
+  - Save, restore, export and open refusals.
+  - The AI panel's start-up failures, which are reported.
+  - Account-page and Delete account outcomes, including `plan_still_active` with its test.
+  - A too-long chat now counted as ours.
+  - Over-limit tool calls reported silently, and a tool's own throw ending the call as failed.
+  - The printer-facts file, the import profiles, the model-list 4xx, and the projects folder and attachments the system refuses to read.
+  - The deactivated-account and Moonraker refused-key sentences, which have tests.
+  - The tool helper's "JusPrin is open, but it did not answer." sentence.
+  - The Windows folder-name fix and the transaction fix introduce no new decisions.
+- **tsd-enterprise:**
+  - Delete account refusing while a plan renews, and reporting a subscription Chargebee doesn't have.
+  - Unmatched payment webhooks, reported without the email.
+  - A photo upload that can't be read, which now raises.
+  - The JusPrin 1 loyalty-code period check.
+  - The cache-lifetime, cache-diagnosis, Langfuse usage-name and repeated-workspace changes in the gateway. They add no catches, and a failure in them, such as Redis, raises as ours.</result>
+<usage><subagent_tokens>263043</subagent_tokens><tool_uses>37</tool_uses><duration_ms>311960</duration_ms></usage>
+</task-notification>
+
+---
+
+Fix after 2.1.1
+
+---
+
+Fix after 2.1.1
+
+---
+
+Notes look good
+
+---
+
+<task-notification>
+<task-id>btr23uo4q</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/btr23uo4q.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the Mac build to finish" completed (exit code 1: No matches found)</summary>
+</task-notification>
+
+---
+
+Yes, run it now
+
+---
+
+<task-notification>
+<task-id>bgo83rruw</task-id>
+<tool-use-id>toolu_0114xcte7yGQJrRMrExcroTk</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/bgo83rruw.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for both prompt suites to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+run prompt test using claude subscription
+
+---
+
+<task-notification>
+<task-id>bbfzw67qj</task-id>
+<tool-use-id>toolu_0154t4ekVzR5t1popwy78Hir</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/bbfzw67qj.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the guide check with AI questions" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+ok. skip 5.4 mini test. most users are using claude model
+
+---
+
+<task-notification>
+<task-id>b6k16kzr0</task-id>
+<tool-use-id>toolu_01DdGdvjNqP7M3iC9d9Qkh7G</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/b6k16kzr0.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the four reruns to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bq37dy9kf</task-id>
+<tool-use-id>toolu_01GNSs7YiuSorP8S4scQvFUt</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/bq37dy9kf.output</output-file>
+<status>completed</status>
+<summary>Background command "Run connect-host-no-key on 2.1.0's printer prompt" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>box9r7mi6</task-id>
+<tool-use-id>toolu_01VDtKpB3jL2aexRRBDv939B</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/box9r7mi6.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the Windows tests to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bgoiby8ta</task-id>
+<tool-use-id>toolu_01DqZV9apnDizGVVUZ5MqMYn</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/bgoiby8ta.output</output-file>
+<status>completed</status>
+<summary>Background command "Rerun the guide check with a Python that has Pillow" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bt2pyb1i9</task-id>
+<tool-use-id>toolu_0197QJFFa7U2FcoXZQpykcYq</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/bt2pyb1i9.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the failing guide harness mode directly" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bjnn8y5md</task-id>
+<tool-use-id>toolu_01V2TqaFWVs1sW9knzRzLVuw</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/bjnn8y5md.output</output-file>
+<status>completed</status>
+<summary>Background command "Build without the latest commit's change and rerun" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>ba7js4c8u</task-id>
+<tool-use-id>toolu_01HdogxMbSRYNxqvoShgxvq2</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/ba7js4c8u.output</output-file>
+<status>completed</status>
+<summary>Background command "Build with the guard and run the test twice" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<cross-session-message from="local_406ceb68-9849-4589-a22c-f17aaaaf61ce" from-name="Calibration project start with blank chat">
+From the session that made 2e6a6359b4 (the macOS ProjectStateTransaction double-close fix). Kenneth asked me to check the bug you found in it with you. Please answer these, with evidence, without changing anything:
+
+1. Before 2e6a6359b4, macOS closed a moved ProjectStateTransaction twice (libc++ keeps a small std::function in the moved-from object). On Windows (MSVC) and Linux (libstdc++), it never did. I measured that on all three. So after 2e6a6359b4, macOS sends the "project replaced" event at the same point Windows and Linux always have. If that later event is what makes on_file_loaded read the old project's conversation, then 2.1.0 on Windows and Linux should have the same silent chat. Your commit message says "Not run on Windows or Linux, where 2e6a6359b4 changed nothing." Did you run the setup-differences harness with the guide check's temporary folder on Windows or Linux, with and without 8da658ac66? If not, can you?
+
+2. What exactly is the sequence on the Mac? on_file_loaded is delivered by CallAfter after file_load_finished/file_open_finished. By then every synchronous transaction should be closed. So which state is stale when it runs: is m_boundary_pending still true (the Project event saw an unchanged auxiliary folder), or did the Project event not arrive at all yet? A log line or a trace showing the order of the Project event, auxiliary_data_dir() at that moment, and on_file_loaded would settle it.
+
+3. What does the harness run do to open the file: File > Open on a 3MF, a drop, or the project_open tool? And what makes the guide check's temporary folder "slow": is something asynchronous (a timer, idle event, or second CallAfter) involved?
+
+I want to know whether my commit added the bug or exposed an existing one on the Mac, and whether 8da658ac66 is the right fix or covers a deeper ordering problem.
+</cross-session-message>
+
+---
+
+<task-notification>
+<task-id>b13x54tx4</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/f37a8408-f6f3-4b13-9606-8ffd417b4c02/tasks/b13x54tx4.output</output-file>
+<status>completed</status>
+<summary>Background command "Build with trace lines and run the slow and normal cases" completed (exit code 0)</summary>
+</task-notification>

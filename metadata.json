@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8PJEKF55AVGB8F3RHZ2FZPR",
   "strategy": "manual-commit",
   "branch": "claude/project-notice-after-switch",
-  "checkpoints_count": 24,
+  "checkpoints_count": 33,
   "files_touched": [
     "agent-docs/jusprin/autosave-version-history.md",
     "agent-docs/jusprin/mcp-tool-extension-guide.md",
@@ -46,13 +46,27 @@
       "compact_transcript": "/2/transcript.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": "/2/prompt.txt"
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "compact_transcript": "/3/transcript.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": "/3/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 750,
-    "cache_creation_tokens": 891194,
-    "cache_read_tokens": 86330924,
-    "output_tokens": 221047,
-    "api_call_count": 375
+    "input_tokens": 856,
+    "cache_creation_tokens": 1294636,
+    "cache_read_tokens": 96615049,
+    "output_tokens": 249634,
+    "api_call_count": 428,
+    "subagent_tokens": {
+      "input_tokens": 0,
+      "cache_creation_tokens": 0,
+      "cache_read_tokens": 0,
+      "output_tokens": 0,
+      "api_call_count": 0
+    }
   }
 }
