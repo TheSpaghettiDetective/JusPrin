@@ -3,12 +3,27 @@
   "checkpoint_id": "01M8PNA4FPXGWA4BVTNXRJAZTY",
   "strategy": "manual-commit",
   "branch": "claude/project-notice-after-switch",
-  "checkpoints_count": 6,
+  "checkpoints_count": 16,
   "files_touched": [
+    "agent-docs/jusprin/autosave-version-history.md",
     "agent-docs/jusprin/mcp-tool-extension-guide.md",
     "src/slic3r/GUI/JusPrin/Agent/AgentHost.cpp",
     "src/slic3r/GUI/JusPrin/Agent/AgentHost.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProductState.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProjectPersistence.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProjectPersistence.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolExecutionCoordinator.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/GcodeHistoryRecorder.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/ProjectAutosave.cpp",
+    "tests/agent/test_agent_bridge.cpp",
+    "tests/agent/test_mcp_runtime.cpp",
     "tests/agent/test_printer_conversation.cpp",
+    "tests/agent/test_project_state.cpp",
+    "tests/agent/test_tool_coordinator.cpp",
+    "tests/jusprin_support/FakeProductState.hpp",
+    "tests/jusprin_support/FakeWorkspace.hpp",
     "tests/shell/shell_harness.cpp"
   ],
   "sessions": [
@@ -25,13 +40,20 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 0,
-    "cache_creation_tokens": 0,
-    "cache_read_tokens": 0,
-    "output_tokens": 0,
-    "api_call_count": 0
+    "input_tokens": 2,
+    "cache_creation_tokens": 3139,
+    "cache_read_tokens": 284657,
+    "output_tokens": 750,
+    "api_call_count": 1
   }
 }
