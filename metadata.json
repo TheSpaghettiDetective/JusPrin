@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8PNA4FPXGWA4BVTNXRJAZTY",
   "strategy": "manual-commit",
   "branch": "claude/project-notice-after-switch",
-  "checkpoints_count": 16,
+  "checkpoints_count": 20,
   "files_touched": [
     "agent-docs/jusprin/autosave-version-history.md",
     "agent-docs/jusprin/mcp-tool-extension-guide.md",
@@ -47,6 +47,13 @@
       "compact_transcript": "/2/transcript.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": "/2/prompt.txt"
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "compact_transcript": "/3/transcript.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": "/3/prompt.txt"
     }
   ],
   "token_usage": {
