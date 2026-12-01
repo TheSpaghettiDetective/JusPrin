@@ -1,0 +1,25 @@
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer with an AI assistant that calls tools in the app; version 2 went public on 2026-11-13, with many users in Brazil, France and elsewhere. A session read every kept production chat with JusPrin's cloud AI (984 chats, 180 people) to find what users struggle with, and Kenneth asked for one session per suspected bug. Rules that apply: AGENTS.md in the repo (error handling, wording rules, build rules on a shared Mac: check `uptime` and `pgrep -fl ninja` first, build with `-- -j4`, never restart a running build; about ten other sessions are working at the same time). Do not launch copies of released JusPrin apps that you re-signed: macOS shows Kenneth an "Apple could not verify" pop-up for each. Use builds from the source tree. The chats are real users' personal data: never put user ids, file names, paths or chat text into commits, GitHub or outside services. Commit to your own branch only; do not push or open a PR unless Kenneth says so. Write to Kenneth as the global CLAUDE.md asks: plain sentences, decisions as "Decision needed" questions.
+
+Task:
+Find out why JusPrin 2's AI writes English messages, or shows its own working notes, to people chatting in another language, and fix what you can reproduce.
+
+What the kept production chats show (96 problems, 61 people, almost all minor but very common): the first reply to a file the person opened, or to a bare printer name, comes in English although the app is set to Portuguese and the person writes Portuguese (`265616_561d514e.txt`, `264369_0f0f5291.txt`, `265171_aea71c50.txt`, where the person had to ask for Portuguese only); one message in English in the middle of a Russian or Portuguese chat (`265592_956c11e9.txt`, `264369_eceb4d30.txt`); and short internal English notes shown to the person, such as "Revision changed; re-preview the filament patch, then apply." (`264895_223e31b2.txt`) or "Not inside the bed; the delta bed is centered on the origin. Re-position." (`264970_eb09271c.txt`). Some may come from app-started turns (a slice finished, a file opened), which carry English instructions and may not carry the person's language. An earlier read (memory note `language-requests-in-kept-chats.md` under `~/.claude/projects/-Users-kenneth-Projects-JusPrin/memory/`) found `printerInstructions.ts` has no reply-language rule and ordinary turns do not carry the app language; it was not reproduced then.
+
+Evidence: `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/` — read `README.md` first; `evidence-english-replies.json`; `transcripts/` has the chats.
+
+Steps: 1. Sort the cases: first reply after a file open, app-started turns, mid-chat switches, internal notes shown. 2. Find in the prompts and skills (`src/slic3r/GUI/JusPrin/AgentUI/src/`, e.g. `projectInstructions.ts`, `printerInstructions.ts`, and the text of app-started turns) what tells the model which language to use, and whether the person's app language reaches it. Check why text written between tool calls reaches the person. 3. Reproduce one case of each kind with the app or the prompt harness (memory notes `model-probe-live-chat-harness.md` and `live-suite-is-part-of-done.md`; keep model spend small, see `prompt-eval-spend-budget.md` and `smallest-test-first.md`). 4. Fix what you reproduce, with a test and before/after runs. Wording the model reads follows AGENTS.md "Code Style" and is guarded by `AgentUI/src/wording.test.ts`. Do not fix what you cannot reproduce.
+
+Done looks like: a report to Kenneth with the causes and how many cases each explains, what you reproduced, and a fix committed on your own branch (not pushed) or the reason you stopped.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<task-notification>
+<task-id>bymdrmlb2</task-id>
+<tool-use-id>toolu_01BpMzG11TTrtXQzHXjZf4yS</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-english-replies-a8c007/2201a958-fade-4fce-bdbf-3636c3f44803/tasks/bymdrmlb2.output</output-file>
+<status>completed</status>
+<summary>Background command "Run six printer prompt cases three times on the subscription" completed (exit code 0)</summary>
+</task-notification>
