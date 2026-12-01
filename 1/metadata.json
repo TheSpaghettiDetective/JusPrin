@@ -1,0 +1,49 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8SDWJGAFKZ04CGPPKF31X2P",
+  "session_id": "1c20bd8d-3d79-4faf-84b0-5afe06009258",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-01T18:29:29.687825Z",
+  "branch": "claude/flashforge-connect-06afde",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/Utils/Flashforge.cpp",
+    "src/slic3r/Utils/TCPConsole.cpp",
+    "tests/slic3rutils/test_printhost.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "d26b6dab6de6",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 156,
+    "cache_creation_tokens": 265696,
+    "cache_read_tokens": 16889242,
+    "output_tokens": 81158,
+    "api_call_count": 78
+  },
+  "session_metrics": {
+    "turn_count": 1
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-01T18:29:29.420759Z",
+    "agent_lines": 50,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 50,
+    "total_lines_changed": 50,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
