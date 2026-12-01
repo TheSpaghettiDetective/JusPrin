@@ -1,0 +1,25 @@
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer with an AI assistant that calls tools in the app; version 2 went public on 2026-11-13. A session read every kept production chat with JusPrin's cloud AI (984 chats, 180 people) to find what users struggle with, and Kenneth asked for one session per suspected bug. Rules that apply: AGENTS.md in the repo (error handling, fork stewardship before touching OrcaSlicer-owned files, build rules on a shared Mac: check `uptime` and `pgrep -fl ninja` first, build with `-- -j4`, never restart a running build; about ten other sessions are working at the same time, so builds are slow). Do not launch copies of released JusPrin apps that you re-signed: macOS shows Kenneth an "Apple could not verify" pop-up for each. Use builds from the source tree. The chats are real users' personal data: never put user ids, file names, paths or chat text into commits, GitHub or outside services. Commit to your own branch only; do not push or open a PR unless Kenneth says so. Write to Kenneth as the global CLAUDE.md asks: plain sentences, decisions as "Decision needed" questions.
+
+Task:
+Find out why people who ask JusPrin 2's AI to reopen a file, or to try opening it again, end up with a stalled chat, and fix it if you can reproduce it.
+
+What the kept production chats show (13 cases, 10 people, 7 of them blocked): the person asks to reopen the original file, to try again after a failed open, or to undo a cut. The AI calls `project_open`, which fails with code `opened_before` (a project was already made from that file, sometimes an empty one), the AI calls it again, and the chat ends on that call with no answer. In one case the AI told the person the file was probably corrupt; a later chat showed the real cause was this refusal. Examples: `264352_09269ecd.txt`, `264517_8a746c0d.txt`, `264990_2fa5f782.txt`, `264181_f84e5b23.txt` (undo was available, the AI reopened instead), `265264_9c875331.txt`.
+
+Evidence: `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/` — read `README.md` first; `evidence-reopen-refused.json` lists every case; `transcripts/` has the chats.
+
+Steps: 1. Find the `opened_before` refusal in `project_open` (under `src/slic3r/GUI/JusPrin/`), what it tells the AI to do, and what the person is offered (continue the existing project or start new). 2. Work out why the AI's retry ends the chat with no reply: does the second call hang, wait for the person on a card the transcript doesn't show, or fail silently? 3. Reproduce on the built app on this Mac, or with the app's tool interface (see the memory notes on driving the real app and the manual MCP recipe). 4. If reproduced, fix it with a test (tool behavior, the result text the AI reads, or both), before/after shown. If the right behavior is a product choice (for example whether reopening should silently continue the earlier project), do not build it: bring Kenneth a "Decision needed" question.
+
+Done looks like: a report to Kenneth with the cause, the reproduction, and a fix committed on your own branch (not pushed) or the reason you stopped.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<task-notification>
+<task-id>bwn3pqdmg</task-id>
+<tool-use-id>toolu_012vc7b9FECW4nvtnMqyojcs</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-reopen-refused-55dad4/631a7005-58ed-482a-9bf4-930df5020862/tasks/bwn3pqdmg.output</output-file>
+<status>completed</status>
+<summary>Background command "L=/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-reopen-refused-55dad4/631a7005-58ed-482a-9bf4-930df5020862/scratchpad/build.log; until ! kill -0 53915 2&gt;/dev/null; do sleep 5; done; tail -5 $L | cut -c1-300" completed (exit code 0)</summary>
+</task-notification>
