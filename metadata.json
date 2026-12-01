@@ -1,0 +1,24 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8SER7TX8MM9R83BNVPNGFAR",
+  "strategy": "manual-commit",
+  "branch": "claude/reopen-refused-55dad4",
+  "checkpoints_count": 1,
+  "files_touched": null,
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 8,
+    "cache_creation_tokens": 4107,
+    "cache_read_tokens": 948311,
+    "output_tokens": 2084,
+    "api_call_count": 4
+  }
+}
