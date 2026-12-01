@@ -1,0 +1,5 @@
+We have gone live for a few weeks now. Let's find a way to figure out what problems users are struggling with. Given the data we have saved about the user, what's your suggestion around how we can go about finding out the common problems that our users have run into so far?
+
+---
+
+yes. and let's use opus for the reader. for the potential bugs such as file loads nothing, create subsession for each of them
