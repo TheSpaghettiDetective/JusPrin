@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8SEGH2VN95BD6G3JYJ3SS7W",
   "strategy": "manual-commit",
   "branch": "claude/nozzle-hrc-warning-509851",
-  "checkpoints_count": 3,
+  "checkpoints_count": 4,
   "files_touched": null,
   "sessions": [
     {
@@ -19,13 +19,20 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 304,
-    "cache_creation_tokens": 385189,
-    "cache_read_tokens": 27532770,
-    "output_tokens": 92057,
-    "api_call_count": 152
+    "input_tokens": 430,
+    "cache_creation_tokens": 550184,
+    "cache_read_tokens": 37687262,
+    "output_tokens": 124408,
+    "api_call_count": 215
   }
 }
