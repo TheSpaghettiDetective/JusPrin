@@ -1,0 +1,49 @@
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer with an AI assistant; version 2 went public on 2026-11-13. A session reading every kept production chat with JusPrin's cloud AI (984 chats, 180 people) to find what users struggle with found this as the largest app failure so far, and Kenneth asked for one session per suspected bug. Rules that apply: AGENTS.md in the repo (error handling, fork stewardship before touching OrcaSlicer-owned files, build rules on a shared Mac: check `uptime` and `pgrep -fl ninja` first, build with `-- -j4`, never restart a running build; several other sessions are investigating other bugs at the same time). The chats are real users' personal data: never put user ids, file names, paths or chat text into commits, GitHub or outside services. Commit to your own branch only; do not push or open a PR unless Kenneth says so. Write to Kenneth as the global CLAUDE.md asks: plain sentences, decisions as "Decision needed" questions.
+
+Task:
+Find out why some people's file opens in JusPrin 2 load nothing, and fix it if you can reproduce it.
+
+What the data shows: in the kept production chats, 131 file opens by 38 of 180 people produced a file-load report in which the app met a dialog it did not recognize (no title, no text, no buttons), answered it with Cancel automatically, and then nothing loaded: `loads` is empty, `objects` is empty, `projectOpened` false, `startedBy` "user". Every open with such a dialog loaded nothing. The AI then tells the person their file failed to open and asks what format it was; one person (transcript `264244_dbd2d43e.txt`) tried three times and never came back.
+
+The code that answers dialogs during an open is `least_change_answer` in `src/slic3r/GUI/JusPrin/Workspace/DialogListeners.cpp` (around line 160-190): a dialog with none of OK/Yes/No/Cancel gets `wxID_CANCEL` and `recognized = false`. This is fork code. My unverified guess is that the blank window is the native file picker itself (or another window in the person's open flow) being caught by the listener and cancelled; it could also be something else, or the person cancelling the picker themselves. Find out which.
+
+Evidence: `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/` — read its `README.md` first; `evidence-blank.json` lists the affected chats, `transcripts/` has them as text.
+
+Steps: 1. Work out from the code which window reaches the listener with no title, text or buttons, and through which open paths (menu Open, Home, drag and drop, the AI's import tool). 2. Reproduce it on the built app on this Mac (see the memory notes on driving the real app and AGENTS.md "Testing"). 3. If reproduced, fix it, add a test, and show the broken behavior before and the right behavior after. 4. If you cannot reproduce it, stop and report what you found; do not apply a fix (AGENTS.md / global rule: never fix a bug you cannot reproduce). Also say whether the person's chat is told something untrue in this case, and whether a cancelled open should send a file-load report at all.
+
+Done looks like: a report to Kenneth with the cause, the reproduction, and either a fix committed on your own branch (not pushed) or the reason you stopped.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<task-notification>
+<task-id>bcjmpsw1o</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/35e72592-9ca6-4ba8-841b-90b6846ef96a/tasks/bcjmpsw1o.output</output-file>
+<status>failed</status>
+<summary>Background command "Run the 2.0.0 copy in the background with output captured" failed with exit code 1</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bzlz2kw9m</task-id>
+<tool-use-id>toolu_01BZKvunP1AnEUKXHdvsqwME</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-eager-mclaren-c01ece/35e72592-9ca6-4ba8-841b-90b6846ef96a/tasks/bzlz2kw9m.output</output-file>
+<status>failed</status>
+<summary>Background command "Run the signed 2.0.0 binary in the background with output captured" failed with exit code 254</summary>
+</task-notification>
+
+---
+
+<cross-session-message from="local_a78cb791-1372-4ae7-831f-a29025b368d6" from-name="User problem discovery strategy">
+Your worktree was cut from main by mistake; base your work on jusprin-dev instead. jusprin-dev is the development branch (AGENTS.md "Branches") and is ahead of main by at least three commits, including 6b89d65924 "A second open while a project is loading does nothing", which touches how opens are handled. Before you change code, reset your branch to jusprin-dev (for example `git reset --hard jusprin-dev` while your branch has no commits of your own) and check that `src/slic3r/GUI/JusPrin/Workspace/DialogListeners.cpp` is the jusprin-dev version.
+</cross-session-message>
+
+---
+
+<cross-session-message from="local_a78cb791-1372-4ae7-831f-a29025b368d6" from-name="User problem discovery strategy">
+Kenneth keeps getting macOS pop-ups saying "JusPrin" Not Opened, Apple could not verify it is free of malware. Please quit the re-signed release copies you're running and stop launching them. These are the copies under your scratchpad's v200/ and v211/ folders, which you re-signed ad hoc; `spctl -a` rejects both, and one is running now from v200/JusPrin.app. To test an older version's behavior, use a build from the source tree at that version, or stop and tell Kenneth what you need from the old release. Confirm with `pgrep -fl "scratchpad/v2"` that nothing from those folders is still running.
+</cross-session-message>
