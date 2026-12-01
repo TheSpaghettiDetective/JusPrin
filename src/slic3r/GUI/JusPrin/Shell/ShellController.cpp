@@ -758,7 +758,10 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
             [this](const std::string& id) {
                 if (!m_autosave)
                     return std::string("the project autosave is not running");
-                return m_autosave->open_managed_project(id) ? std::string() : m_autosave->error();
+                if (m_autosave->open_managed_project(id))
+                    return std::string();
+                // error() holds no reason for an open skipped while another loads.
+                return m_autosave->opening() ? std::string("another project was still opening") : m_autosave->error();
             },
             [this](const std::string& path) {
                 if (m_autosave)
@@ -2246,6 +2249,10 @@ void get_new_version()
 
 void show_open_failure(wxWindow* parent, Workspace::ProjectAutosave& autosave)
 {
+    // An open asked for while another was loading did nothing; the one
+    // loading tells its own outcome.
+    if (autosave.opening())
+        return;
     const bool newer = autosave.open_refused_newer();
     MessageDialog dialog(parent, autosave.open_failure(), _L("Couldn't open project"),
                          wxICON_ERROR | (newer ? wxYES_NO : wxOK));

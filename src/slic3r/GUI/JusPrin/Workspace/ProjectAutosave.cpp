@@ -920,6 +920,15 @@ void ProjectAutosave::record_opened_from(const std::filesystem::path& source)
 
 bool ProjectAutosave::open_managed_project(const std::string& project_id)
 {
+    // A second open inside this one would lock the project folder a second
+    // time and be refused as open in another window, and before that it
+    // would save the project this one is halfway through replacing.
+    if (m_opening) {
+        BOOST_LOG_TRIVIAL(info) << "Open of local project " << project_id << " skipped: another open is still loading";
+        return false;
+    }
+    m_opening = true;
+    const ScopeGuard opened([this] { m_opening = false; });
     m_open_refused_newer     = false;
     m_open_refused_elsewhere = false;
     m_open_refusal.clear();

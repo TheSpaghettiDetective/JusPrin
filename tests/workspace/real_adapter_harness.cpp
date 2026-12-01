@@ -20,6 +20,9 @@
 #include "slic3r/GUI/JusPrin/Workspace/ProjectVersionStore.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/StoredFormat.hpp"
 #include "slic3r/GUI/JusPrin/Agent/AgentWebView.hpp"
+#include "slic3r/GUI/Widgets/ProgressDialog.hpp"
+#include "slic3r/GUI/JusPrin/Home/HomeWebView.hpp"
+#include "slic3r/GUI/JusPrin/Home/OrcaHomeBackend.hpp"
 #include "slic3r/GUI/JusPrin/Shell/AgentPane.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ShellController.hpp"
 #include "slic3r/GUI/JusPrin/Shell/SetupCommands.hpp"
@@ -35,6 +38,8 @@
 #include "slic3r/GUI/Selection.hpp"
 
 #include <wx/app.h>
+#include <wx/event.h>
+#include <wx/eventfilter.h>
 
 #include <boost/any.hpp>
 #include <boost/filesystem.hpp>
@@ -48,6 +53,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <set>
@@ -2606,6 +2612,7 @@ private:
         restore_dialogs.print("CHECKPOINT_RESTORE_DIALOGS");
         verify_unknown_preset_checkpoint(*autosave);
         verify_released_project_store(*autosave);
+        verify_double_click_opens_once(*autosave);
         verify_slice_failure();
     }
 
@@ -2781,6 +2788,56 @@ private:
                 stdfs::remove_all(root / id);
             }
         }
+    }
+
+    // Double-clicking a project card on Home sends open_project twice. The
+    // first open's load shows Orca's progress dialog, which lets events
+    // through, so the second click's open runs inside the first. It does
+    // nothing: no "Couldn't open project" dialog, and the first open
+    // finishes. Here the second open runs on the first event that reaches
+    // the progress dialog, which exists only while the first open loads.
+    struct SecondOpenDuringLoad : wxEventFilter
+    {
+        std::function<void()> open;
+        bool ran{false};
+        int FilterEvent(wxEvent& event) override
+        {
+            if (!ran && dynamic_cast<Slic3r::GUI::ProgressDialog*>(event.GetEventObject()) != nullptr) {
+                ran = true;
+                open();
+            }
+            return Event_Skip;
+        }
+    };
+
+    void verify_double_click_opens_once(ProjectAutosave& autosave)
+    {
+        auto* shell = Slic3r::GUI::JusPrin::installed_shell();
+        const std::string start = shell->persistence()->document().project_id();
+        std::string target;
+        for (const auto& managed : autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{}))
+            if (managed.id != start) {
+                target = managed.id;
+                break;
+            }
+        check(!target.empty(), "double_click_has_another_project");
+        if (target.empty())
+            return;
+        auto& home = shell->home_view()->backend();
+        SecondOpenDuringLoad second;
+        second.open = [&home, &target] { home.open_project(target); };
+        ShownDialogs dialogs;
+        dialogs.Register();
+        wxEvtHandler::AddFilter(&second);
+        home.open_project(target);
+        wxEvtHandler::RemoveFilter(&second);
+        dialogs.Unregister();
+        dialogs.print("DOUBLE_CLICK_DIALOGS");
+        check(second.ran, "double_click_second_open_runs_inside_first");
+        check(dialogs.titles.empty(), "double_click_shows_no_dialog");
+        check(shell->persistence()->document().project_id() == target, "double_click_opens_the_project");
+        check(autosave.error().empty(), "double_click_leaves_no_save_error");
+        check(autosave.open_managed_project(start), "double_click_back_to_start");
     }
 
     // The saved project holding `version`, or nothing.

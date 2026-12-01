@@ -107,6 +107,11 @@ public:
     // the project's file.
     void record_opened_from(const std::filesystem::path& source);
     bool open_managed_project(const std::string& project_id);
+    // An open is loading a project. Orca's load lets events through, so a
+    // second open, such as the second click of a double-click on Home, can
+    // run inside it. That one returns false and does nothing; the open
+    // already loading tells how it went, and the caller shows nothing.
+    bool opening() const { return m_opening; }
     // What to tell the person when open_managed_project failed.
     wxString open_failure() const;
     // open_managed_project failed because a newer JusPrin saved the project.
@@ -174,6 +179,7 @@ private:
     // or the system refused it (the folder and the system's reason).
     bool        m_open_refused_elsewhere{false};
     std::string m_open_refusal;
+    bool        m_opening{false};
     std::string m_warning;
     std::function<bool()> m_capture_hold;
 };
