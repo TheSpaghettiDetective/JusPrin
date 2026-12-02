@@ -1,0 +1,51 @@
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer with an AI assistant; version 2 went public on 2026-11-13. Cloud AI requests go through JusPrin's gateway in the tsd-enterprise repository, which logs each request to Langfuse and keeps chats in the bucket `gs://prod-jusprin-v2`. A session reading every kept chat (984 chats, 180 people) to find what users struggle with found this pattern, and Kenneth asked for one session per suspected bug. Rules that apply: AGENTS.md in the repo (error handling, fork stewardship, build rules on a shared Mac: check `uptime` and `pgrep -fl ninja` first, build with `-- -j4`; several other sessions are working at the same time). The chats are real users' personal data: never put user ids, file names, paths or chat text into commits, GitHub or outside services. Commit to your own branch only (in tsd-enterprise, a worktree under its `.claude/worktrees/`); do not push or open a PR unless Kenneth says so. Write to Kenneth as the global CLAUDE.md asks: plain sentences, decisions as "Decision needed" questions.
+
+Task:
+Find out why some JusPrin 2 chats stop in the middle of the AI's turn.
+
+What the data shows: the server keeps each cloud-AI chat as its newest request plus the reply to it, and overwrites it whenever a newer request arrives. In 44 kept chats from 32 of 180 people, that newest reply ends with the AI calling a tool (`stop_reason` "tool_use"), so the app should have run the tool and sent a follow-up request with its result, but no later request reached the server. From the person's side the AI started working on their question and never answered. Examples: `264561_ed2bb696.txt` (person asked to explain a warning; the AI called three tools and nothing followed), `264569_22ab6a2b.txt`, `265111_f830ed29.txt`. Possible causes, none checked: the person closed the app or the chat; the app failed to run the tool or to send the follow-up; the follow-up was sent but the gateway or the AI provider failed it; the chat capture lost it.
+
+Evidence: `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/` — read `README.md` first; `evidence-midturn.json` has each chat's `turn_id`, user and last request time; `transcripts/` has the chats.
+
+Steps: 1. For each case, look up the requests around that time in Langfuse (recipe in the memory note `gateway-incident-lookup.md` under `~/.claude/projects/-Users-kenneth-Projects-JusPrin/memory/`; keys in the `tsdws-prod` deployment's env; use the `ai-agent@tsdtechnology.iam.gserviceaccount.com` account for gcloud and kubectl) and in Sentry on sentry.obico.io (gateway project 2, desktop project `jusprin` id 16): did a follow-up arrive and fail, or did nothing arrive? Check the chat-capture code in `~/Projects/tsd-enterprise/web_ent/jusprin/v2/` for a way to lose the last request. 2. Sort the cases by cause and count them. 3. Which tools were the last calls (a tool that hangs or crashes the app would show up here)? 4. If a cause is a bug you can reproduce (in the app, the gateway or the capture), fix it with a test, before/after shown, on your own branch. If you cannot reproduce it, stop and report.
+
+Done looks like: a report to Kenneth with the causes and their counts, what you reproduced, and a fix on your own branch (not pushed) or the reason you stopped. Read only in production; change nothing there.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<task-notification>
+<task-id>bu783pjae</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-chats-end-midturn-0bb556/ae9afc2b-6c7d-4978-bc7f-8c5466759e02/tasks/bu783pjae.output</output-file>
+<status>completed</status>
+<summary>Background command "S=/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-chats-end-midturn-0bb556/ae9afc2b-6c7d-4978-bc7f-8c5466759e02/scratchpad; until grep -q "^done\|failed" $S/fetch.log; do sleep 5; done; tail -2 $S/fetch.log" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<cross-session-message from="local_a78cb791-1372-4ae7-831f-a29025b368d6" from-name="User problem discovery strategy">
+Kenneth wants the 12 chats with no trace dug into further: the ones where the app ran a tool and then sent nothing, no follow-up request ever reaching the gateway (264220, 264356, 264387 x2, 264403, 264534, 264561 x2, 264569, 265586, 265616_dcdbbd7c, 265739 in your findings-midturn.md). Find out why the app never sent the follow-up request after running the tool. Ideas to check, not conclusions: the tool never returned (a hang in the app, e.g. slice_start/slice_inspect/workspace_inspect waiting on something), the app crashed or was closed (desktop Sentry crash/exit events near those times, install ids, app versions), the Agent page dropped the turn (a page error, a reload, the composer's turn state), or the follow-up was refused locally before sending (credits/sign-in check in the app). Try to reproduce the most common pattern in the real app (isolated --datadir; never launch re-signed copies of released apps). Same rules as before: commit only to your own branch, push nothing, no PR, keep user data out of commits. Report in plain words: for each chat (or group), the cause you found with evidence, or that it is still unknown and what you ruled out; and whether there is a bug to fix. If you find a bug, reproduce it before fixing.
+</cross-session-message>
+
+---
+
+<task-notification>
+<task-id>bp1qufyzx</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-chats-end-midturn-0bb556/ae9afc2b-6c7d-4978-bc7f-8c5466759e02/tasks/bp1qufyzx.output</output-file>
+<status>completed</status>
+<summary>Background command "until ! kill -0 21853 2&gt;/dev/null; do sleep 20; done; tail -5 /private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-chats-end-midturn-0bb556/ae9afc2b-6c7d-4978-bc7f-8c5466759e02/scratchpad/build.log" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bslnyy4ue</task-id>
+<tool-use-id>toolu_01EosU8FWJmr2gKxkomGvmoi</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-chats-end-midturn-0bb556/ae9afc2b-6c7d-4978-bc7f-8c5466759e02/tasks/bslnyy4ue.output</output-file>
+<status>completed</status>
+<summary>Background command "S=/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-chats-end-midturn-0bb556/ae9afc2b-6c7d-4978-bc7f-8c5466759e02/scratchpad; W=/Users/kenneth/Projects/JusPrin/.claude/worktrees/chats-end-midturn-0bb556; mkdir -p $S/replay/sd210; cd $S/replay/sd210 &amp;&amp; for i in 1 2 3; do mkdir -p run$i; ( $W/build/arm64/tests/shell/Release/JusPrinShellHarness.app/Contents/MacOS/JusPrinShellHarness --setup-differences-capture $S/replay/sd210/run$i &gt; run$i.log 2&gt;&amp;1; echo "run$i exit $?" &gt;&gt; summary.txt ); done; cat summary.txt; grep -h "setup_differences_opened_note_and_turn\|HARNESS ERROR\|FAILED\|PASS\|timed out" run*.log | head -20" completed (exit code 0)</summary>
+</task-notification>
