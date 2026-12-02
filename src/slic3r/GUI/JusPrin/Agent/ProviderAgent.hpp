@@ -20,6 +20,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -52,6 +53,10 @@ std::string gateway_chat_id(const std::string& chat_key);
 // take the app's tools, or its context is under 32k, so they pick another.
 AgentError local_unreachable(const std::string& address_or_endpoint);
 AgentError local_cant_run();
+// A model on this computer whose reply stopped at its output limit: the
+// person raises the limit for it in the AI settings, or picks another model.
+// `output_tokens` is where the reply stopped, when the service said.
+AgentError local_output_limit(const std::string& address_or_endpoint, std::optional<std::uint64_t> output_tokens);
 // The app that runs a model on this computer refusing in its own words, after
 // its name (local_profile()). Not reported: the person can act on it.
 AgentError local_refused(const std::string& name, const std::string& words);
@@ -119,6 +124,7 @@ private:
     void parse_sse_frame(const std::string& frame);
     void handle(StreamEvent event);
     void finish_response(StreamEvent event);
+    void stop_at_output_limit(StreamEvent event);
     void next_call();
     void answer_call(const std::string& call_id, const nlohmann::json& output);
     void fail(AgentError error);

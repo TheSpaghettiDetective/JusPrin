@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <limits>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -540,6 +541,13 @@ void ProviderAgent::handle(StreamEvent event)
     case StreamEvent::Kind::TextDelta: m_events.push_back(AgentEvent::delta(std::move(event.text))); break;
     case StreamEvent::Kind::TurnComplete: finish_response(std::move(event)); break;
     case StreamEvent::Kind::Failed: fail(expected(std::move(event.error), "failed its reply", {})); break;
+    case StreamEvent::Kind::OutputLimit:
+        // Only a model on this computer has a limit the person sets here; on
+        // any other service the app sends none, so a stop is unexpected.
+        if (!m_config.profile.on_this_computer)
+            unexpected(event.text, {});
+        stop_at_output_limit(std::move(event));
+        break;
     case StreamEvent::Kind::ServiceError: {
         // An error inside a reply can name a cause a person can act on; a
         // reply cut short or unreadable names none.
@@ -584,6 +592,26 @@ void ProviderAgent::finish_response(StreamEvent event)
     for (ProviderToolCall& call : event.calls)
         m_queued_calls.push_back(std::move(call));
     next_call();
+}
+
+// A reply stopped at its output limit ends the turn with what the person can
+// do about it. What arrived of it stays in the chat, so the next message
+// carries it; a call in it is never run, and the next turn answers it as
+// ended (with_ended_turns_closed).
+void ProviderAgent::stop_at_output_limit(StreamEvent event)
+{
+    if (m_terminal_seen)
+        return;
+    if (m_config.usage_listener && event.usage)
+        m_config.usage_listener(*event.usage);
+    if (!event.assistant_turn.empty()) {
+        m_transcript.items.push_back(RecordItem{RecordItem::Kind::Assistant, {}, {}, {}, std::move(event.assistant_turn)});
+        m_settled = m_transcript.items.size();
+        record();
+    }
+    fail(expected(local_output_limit(m_config.profile.endpoint,
+                                     event.usage ? std::optional<std::uint64_t>(event.usage->output) : std::nullopt),
+                  event.text, {}));
 }
 
 // Hands out the next call of the response, or, once every call has its
@@ -826,6 +854,23 @@ AgentError local_unreachable(const std::string& address_or_endpoint)
             Slic3r::format(translated(L("Nothing is answering at %1%. Start Ollama or LM Studio, then try again.")),
                            local_address_shown(address_or_endpoint)),
             true};
+}
+
+AgentError local_output_limit(const std::string& address_or_endpoint, std::optional<std::uint64_t> output_tokens)
+{
+    const std::string address = local_address_shown(address_or_endpoint);
+    if (!output_tokens || *output_tokens == 0)
+        // TRN %1% is the address of the app that runs an AI model on this computer, such as 127.0.0.1:11434.
+        return {"output_limit", Slic3r::format(translated(L("The AI at %1% stopped the reply at its output limit. Raise this model's output limit in the AI settings, or pick a model with a larger one.")), address), false};
+    const unsigned tokens = static_cast<unsigned>(std::min<std::uint64_t>(*output_tokens, std::numeric_limits<unsigned>::max()));
+    // TRN %1% is the address of the app that runs an AI model on this computer, such as 127.0.0.1:11434.
+    // %2% is how many output tokens the reply had when it was stopped, such as 4096.
+    return {"output_limit",
+            Slic3r::format(translated_plural("The AI at %1% stopped the reply at %2% output token. Raise this model's output limit in the AI settings, or pick a model with a larger one.",
+                                             "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one.",
+                                             tokens),
+                           address, tokens),
+            false};
 }
 
 AgentError local_cant_run()

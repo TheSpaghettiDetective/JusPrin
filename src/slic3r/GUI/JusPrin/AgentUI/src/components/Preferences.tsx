@@ -84,7 +84,7 @@ export interface PreferencesActions {
   // check and store one of them, stop either, forget the stored one, and
   // open the guide's words on a model's tools and context.
   findLocalModels: (address: string) => void;
-  checkLocalModel: (model: string) => void;
+  checkLocalModel: (model: string, maxOutputTokens?: number) => void;
   cancelLocal: () => void;
   removeLocalModel: () => void;
   openLocalHelp: () => void;

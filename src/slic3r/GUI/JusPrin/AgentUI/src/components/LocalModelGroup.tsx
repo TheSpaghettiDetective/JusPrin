@@ -20,7 +20,8 @@ export interface LocalModelGroupProps {
   saved: LocalModelInfo | null;
   status: LocalStatusPayload;
   onFind: (address: string) => void;
-  onCheck: (model: string) => void;
+  // A blank output limit is none: the request then sends none.
+  onCheck: (model: string, maxOutputTokens?: number) => void;
   onCancel: () => void;
   onRemove: () => void;
   // Opens the guide's section on a model's tools and context.
@@ -74,6 +75,7 @@ export function LocalModelGroup({ saved, status, onFind, onCheck, onCancel, onRe
   const [address, setAddress] = useState(OLLAMA_ADDRESS);
   const [list, setList] = useState<FoundList | null>(null);
   const [picked, setPicked] = useState('');
+  const [limit, setLimit] = useState('');
   // Which request the host's status speaks for: the page's last one, until
   // the person changes what it was about.
   const [sent, setSent] = useState<'find' | 'check' | null>(null);
@@ -92,6 +94,7 @@ export function LocalModelGroup({ saved, status, onFind, onCheck, onCancel, onRe
       setForm('models');
       const keep = found.models.find((model) => model.id === saved?.model);
       setPicked(keep ? keep.id : found.models[0]?.id ?? '');
+      setLimit(saved?.maxOutputTokens ? String(saved.maxOutputTokens) : '');
       setSent(null);
     }
     if (sent === 'check' && status.phase === 'verified') close();
@@ -237,6 +240,22 @@ export function LocalModelGroup({ saved, status, onFind, onCheck, onCancel, onRe
               {requirementLine(list.runtime)}{' '}
               <button type="button" className="link prefs-inline-link" onClick={onHelp}>{t`How to check and change this`}</button>
             </p>
+            {list.models.length > 0 && (
+              <>
+                <label className="agent-key-label" htmlFor="agent-local-output-limit">{t`Output limit (optional)`}</label>
+                <div className={`agent-key-field${checking ? ' agent-key-field--locked' : ''}`}>
+                  <input id="agent-local-output-limit" className="agent-key-input" value={limit} inputMode="numeric"
+                    disabled={checking} readOnly={checking} spellCheck={false} aria-describedby="agent-local-output-limit-note"
+                    onChange={(event) => {
+                      setLimit(event.target.value.replace(/\D/g, '').slice(0, 7));
+                      setSent(null);
+                    }} />
+                </div>
+                <p className="agent-row-note" id="agent-local-output-limit-note">
+                  {t`The most tokens one reply may use. Leave blank to use the limit of the app that runs the model.`}
+                </p>
+              </>
+            )}
             {checkError && <p className="agent-key-error" role="alert" data-testid="local-error">{checkError}</p>}
             <div className="agent-key-actions">
               {checking ? (
@@ -247,7 +266,8 @@ export function LocalModelGroup({ saved, status, onFind, onCheck, onCancel, onRe
                 list.models.length > 0 && (
                   <button type="button" className="primary" disabled={!picked} onClick={() => {
                     setSent('check');
-                    onCheck(picked);
+                    const tokens = Number(limit);
+                    onCheck(picked, tokens > 0 ? tokens : undefined);
                   }}>{t`Use this model`}</button>
                 )
               )}

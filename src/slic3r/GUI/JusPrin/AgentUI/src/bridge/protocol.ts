@@ -418,6 +418,8 @@ export interface LocalModelInfo {
   model: string;
   runtime: string;
   images: boolean;
+  // The output limit the person set, in tokens; left out when they set none.
+  maxOutputTokens?: number;
 }
 
 export interface SetupKeysPayload {

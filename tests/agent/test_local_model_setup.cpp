@@ -260,6 +260,40 @@ TEST_CASE("a model that answers with the app's tools and a 32k context passes an
     CHECK_FALSE(fixture.setup->busy());
     REQUIRE(fixture.stored.size() == 1);
     CHECK(fixture.stored[0] == LocalModelRecord{"http://127.0.0.1:11434", "qwen3.5:9b", "Ollama", true});
+    // No output limit was set, so none is sent: the app's own applies.
+    CHECK_FALSE(body.contains("max_output_tokens"));
+    CHECK(fixture.stored[0].max_output_tokens == 0);
+}
+
+TEST_CASE("an output limit the person set is sent with the check, stored with the model, and sent by the chat agent",
+          "[LocalModelSetup]")
+{
+    Fixture fixture;
+    fixture.found_at_ollama();
+    fixture.setup->check("qwen3.5:9b", 16000);
+    CHECK_FALSE(fixture.setup->poll());
+    REQUIRE(fixture.posts.requests.size() == 1);
+    CHECK(json::parse(fixture.posts.requests[0].body).at("max_output_tokens") == 16000);
+
+    CHECK_FALSE(fixture.probe_answers());
+    const std::optional<LocalSetupOutcome> outcome = fixture.answer(200, ollama_ps("qwen3.5:9b", 32768));
+    REQUIRE(outcome);
+    REQUIRE(outcome->kind == LocalSetupOutcome::Kind::Checked);
+    REQUIRE(fixture.stored.size() == 1);
+    CHECK(fixture.stored[0] == LocalModelRecord{"http://127.0.0.1:11434", "qwen3.5:9b", "Ollama", true, 16000});
+    // A different limit is a different setup.
+    CHECK_FALSE(fixture.stored[0] == LocalModelRecord{"http://127.0.0.1:11434", "qwen3.5:9b", "Ollama", true});
+
+    // The checked agent is the one chats use: its requests carry the limit.
+    AgentRequest request;
+    request.request_id = "assistant-1-attempt-1";
+    request.source     = "m-1";
+    request.user_text  = "Hello";
+    request.on_recorded = [](const std::string&, std::vector<RecordItem>) {};
+    request.keep_blob   = [](const std::string&) -> std::string { return "chats/test/blob"; };
+    REQUIRE(outcome->service->start(request));
+    REQUIRE(fixture.posts.requests.size() == 2);
+    CHECK(json::parse(fixture.posts.requests[1].body).at("max_output_tokens") == 16000);
 }
 
 TEST_CASE("a model loaded with a context under 32k can't run the app's tools and is not stored", "[LocalModelSetup]")

@@ -73,7 +73,8 @@ export function PreferencesApp({ getTransport }: { getTransport: () => Transport
       refreshAccountBox: () => client.send('refresh_account_box', {}),
       refreshAccount: () => client.send('refresh_account', {}),
       findLocalModels: (address) => client.send('local_find', { address }),
-      checkLocalModel: (model) => client.send('local_check', { model }),
+      checkLocalModel: (model, maxOutputTokens) =>
+        client.send('local_check', maxOutputTokens === undefined ? { model } : { model, maxOutputTokens }),
       cancelLocal: () => client.send('local_cancel', {}),
       removeLocalModel: () => client.send('local_remove', {}),
       openLocalHelp: () => client.send('shell_action', { action: 'open_link', url: LOCAL_MODEL_HELP }),

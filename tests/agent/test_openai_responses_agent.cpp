@@ -1251,3 +1251,218 @@ TEST_CASE("each Responses provider offers its own web search on a reply, and a t
         CHECK_FALSE(codec.build(transcript, profile, RequestKind::ConversationTitle).body.contains("tools"));
     }
 }
+
+namespace {
+
+constexpr const char* kStoppedAddress = "http://192.168.1.132:6666";
+
+// A chat on a model on this computer, with what the agent keeps of each turn.
+struct LocalChat
+{
+    explicit LocalChat(unsigned max_output_tokens = 0, AgentRequest request = request_fixture())
+    {
+        auto transport = std::make_unique<FakeTransport>();
+        fake           = transport.get();
+        agent = make_provider_agent(local_profile("", kStoppedAddress, max_output_tokens), {}, "kimi-k3.1-pro",
+                                    local_endpoint(kStoppedAddress), std::move(transport));
+        request.on_recorded = [this](const std::string&, std::vector<RecordItem> items) {
+            for (RecordItem& item : items)
+                kept.push_back(std::move(item));
+        };
+        REQUIRE(agent->start(request));
+    }
+    // The text that streamed, and the error the turn ended with.
+    std::pair<std::string, std::optional<AgentError>> settle()
+    {
+        std::string text;
+        for (int i = 0; i < 40; ++i) {
+            auto event = agent->poll();
+            if (!event)
+                continue;
+            if (event->kind == AgentEventKind::TextDelta)
+                text += event->text;
+            if (event->kind == AgentEventKind::Failed)
+                return {text, event->error};
+            if (event->kind == AgentEventKind::Completed || event->kind == AgentEventKind::ToolCall)
+                break;
+        }
+        return {text, std::nullopt};
+    }
+    // What the chat kept of the reply: the output of its Assistant items.
+    json kept_reply() const
+    {
+        json output = json::array();
+        for (const RecordItem& item : kept)
+            if (item.kind == RecordItem::Kind::Assistant)
+                output.insert(output.end(), item.output.begin(), item.output.end());
+        return output;
+    }
+    FakeTransport*          fake{nullptr};
+    AgentServicePtr         agent;
+    std::vector<RecordItem> kept;
+};
+
+std::string partial_text()
+{
+    return sse(json{{"type", "response.output_text.delta"}, {"delta", "I'll lower the layer height "}}) +
+           sse(json{{"type", "response.output_text.delta"}, {"delta", "and slow the outer walls."}});
+}
+
+json stopped_usage() { return json{{"input_tokens", 76043}, {"output_tokens", 4096}, {"total_tokens", 80139}}; }
+
+// Production, Sentry JUSPRIN-APP-V (event 2178), trimmed: a Bifrost gateway
+// in front of a model on the person's network ended a reply its Anthropic
+// default of 4,096 output tokens cut off with a "completed" response that has
+// no output list, naming the stop the way the model's own API did.
+json bifrost_stopped()
+{
+    return json{{"type", "response.completed"},
+                {"sequence_number", 4104},
+                {"response", json{{"id", "msg_vZWl62nl7heQLgM1vgq2aIKf"}, {"object", ""}, {"completed_at", nullptr},
+                                  {"error", nullptr}, {"incomplete_details", nullptr}, {"max_output_tokens", nullptr},
+                                  {"model", "kimi-k3.1-pro"}, {"output", nullptr}, {"stop_reason", "length"},
+                                  {"usage", stopped_usage()}}}};
+}
+
+json message_item(const std::string& text, const std::string& status)
+{
+    return json{{"type", "message"}, {"id", "msg_1"}, {"role", "assistant"}, {"status", status},
+                {"content", json::array({json{{"type", "output_text"}, {"text", text}, {"annotations", json::array()}}})}};
+}
+
+// The Responses API's own way to say it: response.incomplete, reason
+// max_output_tokens, with the output so far.
+json spec_stopped(json output, json usage = stopped_usage())
+{
+    json response{{"id", "resp_1"}, {"status", "incomplete"}, {"incomplete_details", json{{"reason", "max_output_tokens"}}},
+                  {"output", std::move(output)}};
+    if (!usage.is_null())
+        response["usage"] = std::move(usage);
+    return json{{"type", "response.incomplete"}, {"response", std::move(response)}};
+}
+
+constexpr const char* kStoppedMessage =
+    "The AI at 192.168.1.132:6666 stopped the reply at 4096 output tokens. Raise this model's output limit in the AI settings, "
+    "or pick a model with a larger one.";
+
+} // namespace
+
+TEST_CASE("a reply a model on this computer stopped at its output limit says so and keeps what arrived",
+          "[agent][openai][local][output-limit]")
+{
+    const std::string kind = GENERATE(std::string("bifrost"), std::string("spec"));
+    CAPTURE(kind);
+    LocalChat chat;
+    const std::string text = "I'll lower the layer height and slow the outer walls.";
+    chat.fake->data(sse(kCreated) + partial_text() +
+                    (kind == "bifrost" ? sse(bifrost_stopped()) :
+                                         sse(json{{"type", "response.output_item.done"}, {"item", message_item(text, "incomplete")}}) +
+                                             sse(spec_stopped(json::array({message_item(text, "incomplete")})))));
+    chat.fake->complete();
+
+    const auto [streamed, error] = chat.settle();
+    CHECK(streamed == text);
+    REQUIRE(error);
+    CHECK(error->code == "output_limit");
+    CHECK(error->message == kStoppedMessage);
+    CHECK_FALSE(error->retryable);
+    CHECK_FALSE(chat.agent->busy());
+    // The person's side and what arrived of the reply stay in the chat.
+    const json reply = chat.kept_reply();
+    REQUIRE(reply.size() == 1);
+    CHECK(reply[0]["type"] == "message");
+    CHECK(reply[0]["content"][0]["text"] == text);
+}
+
+TEST_CASE("a stopped reply keeps the calls that arrived whole, which the next message answers as ended",
+          "[agent][openai][local][output-limit]")
+{
+    const json whole   = json{{"type", "function_call"}, {"id", "fc_1"}, {"call_id", "call_1"}, {"name", "settings_get"},
+                              {"arguments", R"({"scope":"process"})"}, {"status", "completed"}};
+    const json cut_off = json{{"type", "function_call"}, {"id", "fc_2"}, {"call_id", "call_2"}, {"name", "settings_apply_patch"},
+                              {"arguments", R"({"patch":{"layer_hei)"}, {"status", "incomplete"}};
+    LocalChat chat;
+    chat.fake->data(sse(kCreated) + partial_text() +
+                    sse(spec_stopped(json::array({message_item("Checking.", "completed"), whole, cut_off}))));
+    const auto [streamed, error] = chat.settle();
+    REQUIRE(error);
+    CHECK(error->code == "output_limit");
+    // No call of a stopped reply runs.
+    CHECK(chat.fake->requests.size() == 1);
+    const json reply = chat.kept_reply();
+    REQUIRE(reply.size() == 2);
+    CHECK(reply[0]["type"] == "message");
+    CHECK(reply[1] == whole);
+
+    // The next message carries the kept reply, with the call answered as ended.
+    AgentRequest next = request_fixture();
+    next.record.items.insert(next.record.items.end(), chat.kept.begin(), chat.kept.end());
+    next.source    = "m-4";
+    next.user_text = "Go on.";
+    LocalChat again(0, next);
+    const json input = json::parse(again.fake->requests.front().body)["input"];
+    bool       answered = false;
+    for (const json& item : input)
+        if (item.value("type", "") == "function_call_output" && item["call_id"] == "call_1")
+            answered = item["output"].get<std::string>().find("turn_ended") != std::string::npos;
+    CHECK(answered);
+    CHECK(std::find(input.begin(), input.end(), whole) != input.end());
+}
+
+TEST_CASE("a stopped reply that says nothing of its tokens is told without a count", "[agent][openai][local][output-limit]")
+{
+    LocalChat chat;
+    chat.fake->data(sse(kCreated) + partial_text() + sse(spec_stopped(json::array(), nullptr)));
+    const auto [streamed, error] = chat.settle();
+    REQUIRE(error);
+    CHECK(error->code == "output_limit");
+    CHECK(error->message == "The AI at 192.168.1.132:6666 stopped the reply at its output limit. Raise this model's output limit "
+                            "in the AI settings, or pick a model with a larger one.");
+    // With no output list, the streamed text is what is kept.
+    const json reply = chat.kept_reply();
+    REQUIRE(reply.size() == 1);
+    CHECK(reply[0]["content"][0]["text"] == "I'll lower the layer height and slow the outer walls.");
+}
+
+TEST_CASE("a completed response with no output list and no stop at a limit is still unexpected", "[agent][openai][local][output-limit]")
+{
+    LocalChat chat;
+    chat.fake->data(sse(kCreated) + sse(json{{"type", "response.completed"}, {"response", json{{"output", nullptr}}}}));
+    CHECK_THROWS_WITH(chat.settle(), Catch::Matchers::ContainsSubstring("without an output list"));
+}
+
+TEST_CASE("a cloud service's reply stopped at its output limit is unexpected: the app sets no limit there",
+          "[agent][openai][output-limit]")
+{
+    Responses r("openrouter");
+    r.fake->data(sse(kCreated) + sse(spec_stopped(json::array({message_item("Half", "incomplete")}))));
+    CHECK_THROWS_WITH(r.failure(), Catch::Matchers::ContainsSubstring("stopped its reply at its output limit"));
+}
+
+TEST_CASE("the output limit set for a model on this computer is sent as max_output_tokens, and nothing when blank",
+          "[agent][openai][local][output-limit]")
+{
+    const json limited = json::parse(LocalChat(16000).fake->requests.front().body);
+    CHECK(limited["max_output_tokens"] == 16000);
+    CHECK_FALSE(json::parse(LocalChat().fake->requests.front().body).contains("max_output_tokens"));
+
+    AgentRequest title = request_fixture();
+    title.purpose      = AgentRequest::Purpose::ConversationTitle;
+    CHECK(json::parse(LocalChat(16000, title).fake->requests.front().body)["max_output_tokens"] == 16000);
+
+    // The cloud rows never send one, whatever their profile's number serves:
+    // JusPrin's account row has one for the Anthropic format, and its
+    // gateway refuses a field it does not list.
+    for (const char* provider : {"openai", "openrouter"}) {
+        auto           transport = std::make_unique<FakeTransport>();
+        FakeTransport* fake      = transport.get();
+        AgentServicePtr agent    = make_provider_agent(*profile_for(provider), "k", "", "", std::move(transport));
+        REQUIRE(agent->start(request_fixture()));
+        CHECK_FALSE(json::parse(fake->requests.front().body).contains("max_output_tokens"));
+    }
+    const std::optional<ProviderProfile> gateway = account_profile(account_provider(), "", kFormatResponses);
+    REQUIRE(gateway);
+    REQUIRE(gateway->max_tokens > 0);
+    TurnTranscript transcript;
+    CHECK_FALSE(ResponsesCodec().build(transcript, *gateway, RequestKind::Reply).body.contains("max_output_tokens"));
+}

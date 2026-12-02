@@ -31,18 +31,21 @@ namespace Slic3r::GUI::JusPrin::Agent {
 
 // The model on this computer the person set up: where the app that runs it
 // answers, the model's name as that app gives it, which app it is ("Ollama",
-// "LM Studio", or empty when the app could not tell), and whether the model
-// reads pictures.
+// "LM Studio", or empty when the app could not tell), whether the model
+// reads pictures, and the output limit the person set (0 for none, which
+// sends none).
 struct LocalModelRecord
 {
     std::string address;
     std::string model;
     std::string runtime;
     bool        images{true};
+    unsigned    max_output_tokens{0};
 
     bool operator==(const LocalModelRecord& other) const
     {
-        return address == other.address && model == other.model && runtime == other.runtime && images == other.images;
+        return address == other.address && model == other.model && runtime == other.runtime && images == other.images &&
+               max_output_tokens == other.max_output_tokens;
     }
 };
 
@@ -108,9 +111,10 @@ public:
     bool busy() const { return m_step != Step::Idle; }
     // Lists the models at `address` as the person typed it. Throws when busy.
     void find(const std::string& address);
-    // Checks `model`, one of the last list's, at that list's address, and
-    // stores it when it passes. Throws when busy or for a model not listed.
-    void check(const std::string& model);
+    // Checks `model`, one of the last list's, at that list's address, with
+    // the output limit the person set (0 for none), and stores both when it
+    // passes. Throws when busy or for a model not listed.
+    void check(const std::string& model, unsigned max_output_tokens = 0);
     void cancel();
     // At most one finished outcome. Throws for an answer that names nothing
     // the person can act on, after stopping; the caller's top handler
@@ -154,6 +158,7 @@ private:
     LocalModelList                        m_list;
     std::size_t                           m_showing{0}; // the model /api/show is asked about
     std::string                           m_checking;
+    unsigned                              m_max_output_tokens{0};
     AgentServicePtr                       m_candidate;
 };
 

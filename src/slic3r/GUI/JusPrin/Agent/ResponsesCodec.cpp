@@ -2,6 +2,7 @@
 #include "RecordConversion.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -100,7 +101,75 @@ json input_items(const TurnTranscript& transcript)
     return input;
 }
 
+// The output limit the person set for a model on this computer. Nothing is
+// sent without one, so the app that runs the model applies its own; the
+// cloud rows send none (JusPrin's gateway refuses a field it does not list).
+void with_output_limit(json& body, const ProviderProfile& profile)
+{
+    if (profile.on_this_computer && profile.max_tokens > 0)
+        body["max_output_tokens"] = profile.max_tokens;
+}
+
+std::optional<AgentUsage> usage_of(const json& response)
+{
+    if (!response.contains("usage") || !response["usage"].is_object())
+        return std::nullopt;
+    const json& usage = response["usage"];
+    AgentUsage  reported;
+    reported.input  = usage.value("input_tokens", std::uint64_t{0});
+    reported.output = usage.value("output_tokens", std::uint64_t{0});
+    reported.total  = usage.value("total_tokens", std::uint64_t{0});
+    if (usage.contains("input_tokens_details") && usage["input_tokens_details"].is_object())
+        reported.cached_input = usage["input_tokens_details"].value("cached_tokens", std::uint64_t{0});
+    return reported;
+}
+
+// The response says it stopped at its output limit: the Responses API's own
+// way (response.incomplete, reason max_output_tokens), or a gateway's
+// completed response that names the stop the way the model's own API did
+// (Bifrost before maximhq/bifrost#7651: stop_reason "length" or
+// "max_tokens", with no output list).
+bool stopped_at_output_limit(const json& response)
+{
+    if (!response.is_object())
+        return false;
+    const json details = response.value("incomplete_details", json());
+    if (details.is_object() && details.value("reason", json()) == "max_output_tokens")
+        return true;
+    const json stop = response.value("stop_reason", json());
+    return stop == "length" || stop == "max_tokens";
+}
+
+// An item of a stopped reply the next request can carry: a message, cut off
+// or not, and a call whose arguments arrived whole. A call is never run from
+// a stopped reply; the next turn answers it as ended (with_ended_turns_closed).
+bool keepable(const json& item)
+{
+    if (!item.is_object())
+        return false;
+    const std::string type = item.value("type", "");
+    if (type == "message")
+        return item.value("role", "assistant") == "assistant" && item.contains("content");
+    if (type != "function_call" || item.value("status", "completed") != "completed" || !item.value("call_id", json()).is_string())
+        return false;
+    const json arguments = item.value("arguments", json());
+    return arguments.is_string() && json::parse(arguments.get<std::string>(), nullptr, false).is_object();
+}
+
 } // namespace
+
+json ResponsesCodec::kept_of_stopped(const json& output) const
+{
+    json kept = json::array();
+    for (const json& item : output.is_array() && !output.empty() ? output : m_done_items)
+        if (keepable(item))
+            kept.push_back(item);
+    if (kept.empty() && !m_text.empty())
+        kept.push_back(json{{"type", "message"},
+                            {"role", "assistant"},
+                            {"content", json::array({json{{"type", "output_text"}, {"text", m_text}, {"annotations", json::array()}}})}});
+    return kept;
+}
 
 ProviderRequest ResponsesCodec::build(const TurnTranscript& transcript, const ProviderProfile& profile, RequestKind kind) const
 {
@@ -110,6 +179,7 @@ ProviderRequest ResponsesCodec::build(const TurnTranscript& transcript, const Pr
     if (kind == RequestKind::ConversationTitle) {
         request.body = json{{"model", profile.model}, {"store", false}, {"stream", true},
                             {"instructions", kConversationTitleInstructions}, {"input", std::move(input)}};
+        with_output_limit(request.body, profile);
         return request;
     }
     // Every session's instructions are written by its page and arrive in the
@@ -131,6 +201,7 @@ ProviderRequest ResponsesCodec::build(const TurnTranscript& transcript, const Pr
     // list this one yet.
     if (!transcript.chat_key.empty() && !profile.account_sign_in)
         request.body["prompt_cache_key"] = transcript.chat_key;
+    with_output_limit(request.body, profile);
     return request;
 }
 
@@ -148,15 +219,27 @@ std::vector<StreamEvent> ResponsesCodec::parse(const std::string& payload)
         return events;
     }
     const std::string type = event.value("type", "");
+    const auto stopped = [&](const json& response) {
+        StreamEvent& stop   = push(StreamEvent::Kind::OutputLimit);
+        stop.text           = "stopped its reply at its output limit: " + payload;
+        stop.assistant_turn = kept_of_stopped(response.value("output", json()));
+        stop.usage          = usage_of(response);
+    };
     if (type == "response.output_text.delta" && event.contains("delta") && event["delta"].is_string()) {
+        m_text += event["delta"].get<std::string>();
         push(StreamEvent::Kind::TextDelta).text = event["delta"].get<std::string>();
+    } else if (type == "response.output_item.done" && event.value("item", json()).is_object()) {
+        m_done_items.push_back(event["item"]);
     } else if (type == "response.completed" && event.contains("response")) {
         if (m_completed)
             return events;
         m_completed = true;
         const json& response = event["response"];
         if (!response.is_object() || !response.contains("output") || !response["output"].is_array()) {
-            push(StreamEvent::Kind::ServiceError).text = "sent a completed response without an output list: " + payload;
+            if (stopped_at_output_limit(response))
+                stopped(response);
+            else
+                push(StreamEvent::Kind::ServiceError).text = "sent a completed response without an output list: " + payload;
             return events;
         }
         StreamEvent& complete = push(StreamEvent::Kind::TurnComplete);
@@ -164,16 +247,12 @@ std::vector<StreamEvent> ResponsesCodec::parse(const std::string& payload)
         for (const json& item : complete.assistant_turn)
             if (item.is_object() && item.value("type", "") == "function_call")
                 complete.calls.push_back({item.value("call_id", ""), item.value("name", ""), item.value("arguments", "{}")});
-        if (response.contains("usage") && response["usage"].is_object()) {
-            const json& usage = response["usage"];
-            AgentUsage   reported;
-            reported.input  = usage.value("input_tokens", std::uint64_t{0});
-            reported.output = usage.value("output_tokens", std::uint64_t{0});
-            reported.total  = usage.value("total_tokens", std::uint64_t{0});
-            if (usage.contains("input_tokens_details") && usage["input_tokens_details"].is_object())
-                reported.cached_input = usage["input_tokens_details"].value("cached_tokens", std::uint64_t{0});
-            complete.usage = reported;
-        }
+        complete.usage = usage_of(response);
+    } else if (type == "response.incomplete" && stopped_at_output_limit(event.value("response", json()))) {
+        if (m_completed)
+            return events;
+        m_completed = true;
+        stopped(event["response"]);
     } else if (type == "response.incomplete" || type == "response.failed" || type == "error") {
         // The loop stops the turn with the cause it names, or reports it.
         StreamEvent& failed = push(StreamEvent::Kind::ServiceError);

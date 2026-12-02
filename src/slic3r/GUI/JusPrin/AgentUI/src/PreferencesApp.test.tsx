@@ -562,6 +562,36 @@ describe('Preferences', () => {
     expect(host.lastOfType('local_remove')).toBeTruthy();
   });
 
+  it('sends the output limit the person set with the check, and Change shows the one saved', async () => {
+    render(<PreferencesApp getTransport={() => host.transport} />);
+    connect(host, preferences({ section: 'agent' }));
+    host.deliver('setup_keys', { keys: [], local: { address: '192.168.1.132:6666', model: 'kimi-k3.1-pro', runtime: '', images: true } });
+    const group = () => within(screen.getByRole('region', { name: 'A model on this computer' }));
+
+    await userEvent.click(group().getByRole('button', { name: 'Change' }));
+    host.deliver('local_status', { phase: 'models', address: 'http://192.168.1.132:6666', runtime: '',
+      models: [{ id: 'kimi-k3.1-pro' }] });
+    const limit = group().getByLabelText('Output limit (optional)');
+    expect(limit).toHaveValue('');
+    expect(limit).toHaveAccessibleDescription('The most tokens one reply may use. Leave blank to use the limit of the app that runs the model.');
+    // Only digits go in.
+    await userEvent.type(limit, '16,000x');
+    expect(limit).toHaveValue('16000');
+    await userEvent.click(group().getByRole('button', { name: 'Use this model' }));
+    expect(host.lastOfType('local_check')?.payload).toEqual({ model: 'kimi-k3.1-pro', maxOutputTokens: 16000 });
+    host.deliver('local_status', { phase: 'verified', model: 'kimi-k3.1-pro' });
+    host.deliver('setup_keys', { keys: [], local: { address: '192.168.1.132:6666', model: 'kimi-k3.1-pro', runtime: '', images: true, maxOutputTokens: 16000 } });
+
+    // Change starts from the saved limit; clearing it sends none.
+    await userEvent.click(group().getByRole('button', { name: 'Change' }));
+    host.deliver('local_status', { phase: 'models', address: 'http://192.168.1.132:6666', runtime: '',
+      models: [{ id: 'kimi-k3.1-pro' }] });
+    expect(group().getByLabelText('Output limit (optional)')).toHaveValue('16000');
+    await userEvent.clear(group().getByLabelText('Output limit (optional)'));
+    await userEvent.click(group().getByRole('button', { name: 'Use this model' }));
+    expect(host.lastOfType('local_check')?.payload).toEqual({ model: 'kimi-k3.1-pro' });
+  });
+
   it('shows what the app says went wrong where the person can fix it, and Change looks at the same address again', async () => {
     render(<PreferencesApp getTransport={() => host.transport} />);
     connect(host, preferences({ section: 'agent' }));

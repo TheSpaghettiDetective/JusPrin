@@ -155,7 +155,7 @@ AgentRuntime resolve_agent_runtime(const AgentSettings&                         
             runtime.unavailable_reason = "No model on this computer is set up.";
             return runtime;
         }
-        runtime.service = make_provider_agent(local_profile(settings.runtime, settings.endpoint), {}, settings.model, settings.endpoint,
+        runtime.service = make_provider_agent(local_profile(settings.runtime, settings.endpoint, settings.max_output_tokens), {}, settings.model, settings.endpoint,
                                               transport(), std::move(listeners));
         runtime.availability = runtime.service->ready() ? AgentAvailability::Ready : AgentAvailability::Unavailable;
         return runtime;

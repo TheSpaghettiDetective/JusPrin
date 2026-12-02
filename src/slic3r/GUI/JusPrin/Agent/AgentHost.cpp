@@ -2670,8 +2670,11 @@ void AgentHost::handle_local_check(const std::string& envelope_id, const std::st
     LocalModelSetup& local = local_setup();
     if (local.busy())
         throw RuntimeError("jusprin-agent-bridge: local_check while a local setup runs");
-    const std::string model = json::parse(payload_json).at("model").get<std::string>();
-    local.check(model);
+    const json        payload = json::parse(payload_json);
+    const std::string model   = payload.at("model").get<std::string>();
+    // Blank on the page sends none: no limit.
+    const unsigned limit = payload.contains("maxOutputTokens") ? payload["maxOutputTokens"].get<unsigned>() : 0;
+    local.check(model, limit);
     send_local_status("checking", envelope_id, json{{"model", model}});
 }
 
@@ -2796,8 +2799,12 @@ void AgentHost::send_setup_keys(const std::string& correlation_id)
     json payload{{"keys", std::move(keys)}};
     if (LocalModelSetup* local = m_setup->local_model())
         if (const std::optional<LocalModelRecord> saved = local->saved())
+        {
             payload["local"] = json{{"address", local_address_shown(saved->address)}, {"model", saved->model},
                                     {"runtime", saved->runtime}, {"images", saved->images}};
+            if (saved->max_output_tokens > 0)
+                payload["local"]["maxOutputTokens"] = saved->max_output_tokens;
+        }
     send_envelope(Protocol::kSetupKeys, payload.dump(), correlation_id);
 }
 

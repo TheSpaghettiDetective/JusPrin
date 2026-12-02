@@ -19,6 +19,8 @@
 
 #include <boost/log/trivial.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <memory>
 #include <optional>
@@ -110,6 +112,7 @@ constexpr const char* kLocalAddress = "local_address";
 constexpr const char* kLocalModel   = "local_model";
 constexpr const char* kLocalRuntime = "local_runtime";
 constexpr const char* kLocalImages  = "local_images";
+constexpr const char* kLocalMaxOutputTokens = "local_max_output_tokens";
 
 bool provider_set_up(const AppConfig* config, const ProviderProfile& profile)
 {
@@ -205,6 +208,10 @@ std::optional<LocalModelRecord> load_local_model(const AppConfig* config)
     record.model   = config->get(kSection, kLocalModel);
     record.runtime = config->get(kSection, kLocalRuntime);
     record.images  = config->get(kSection, kLocalImages) != "false";
+    // Only ever written from a whole number; anything else is no limit.
+    const std::string limit = config->get(kSection, kLocalMaxOutputTokens);
+    if (!limit.empty() && limit.size() <= 9 && std::all_of(limit.begin(), limit.end(), [](unsigned char c) { return std::isdigit(c); }))
+        record.max_output_tokens = static_cast<unsigned>(std::stoul(limit));
     return record;
 }
 
@@ -222,6 +229,10 @@ void store_local_model(AppConfig* config, const LocalModelRecord& record)
     config->set(kSection, kLocalModel, record.model);
     config->set(kSection, kLocalRuntime, record.runtime);
     config->set(kSection, kLocalImages, record.images ? "true" : "false");
+    if (record.max_output_tokens > 0)
+        config->set(kSection, kLocalMaxOutputTokens, std::to_string(record.max_output_tokens));
+    else
+        config->erase(kSection, kLocalMaxOutputTokens);
     config->set(kSection, "enabled", "true");
     if (!other_set_up)
         config->set(kSection, "provider", kLocalProvider);
@@ -234,7 +245,7 @@ void remove_local_model(AppConfig* config)
         throw std::logic_error("jusprin-agent-setup: removing a local model with no settings");
     if (!load_local_model(config))
         throw RuntimeError("jusprin-agent-setup: removing the local model, which is not set up");
-    for (const char* item : {kLocalAddress, kLocalModel, kLocalRuntime, kLocalImages})
+    for (const char* item : {kLocalAddress, kLocalModel, kLocalRuntime, kLocalImages, kLocalMaxOutputTokens})
         config->erase(kSection, item);
     move_default_off(config, kLocalProvider);
     save_now(*config);
@@ -273,6 +284,7 @@ AgentRuntime load_agent_runtime(AppConfig* config)
             settings.model    = local->model;
             settings.endpoint = local_endpoint(local->address);
             settings.runtime  = local->runtime;
+            settings.max_output_tokens = local->max_output_tokens;
         }
     }
     AgentRuntime runtime = resolve_agent_runtime(settings, agent_endpoint_override(), &make_openai_http_transport, logging_listeners());
@@ -429,7 +441,7 @@ public:
             const std::optional<LocalModelRecord> local = load_local_model(m_config);
             if (!local)
                 return nullptr;
-            return make_provider_agent(local_profile(local->runtime, local->address), {}, choice.model, local_endpoint(local->address),
+            return make_provider_agent(local_profile(local->runtime, local->address, local->max_output_tokens), {}, choice.model, local_endpoint(local->address),
                                        make_openai_http_transport(), logging_listeners());
         }
         const std::string key = load_provider_api_key(m_config, choice.provider);

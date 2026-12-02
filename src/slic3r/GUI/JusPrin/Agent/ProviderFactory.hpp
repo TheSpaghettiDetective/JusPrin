@@ -59,6 +59,9 @@ struct AgentSettings
     // For a model on this computer: the app that runs it, as setup found it
     // ("Ollama"); empty when setup could not tell.
     std::string runtime;
+    // For a model on this computer: the output limit the person set, 0 for
+    // none.
+    unsigned    max_output_tokens{0};
 };
 
 // The runtime those choices give: a ready service, or the reason there is

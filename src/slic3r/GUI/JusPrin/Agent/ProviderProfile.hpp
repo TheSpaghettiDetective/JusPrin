@@ -38,7 +38,10 @@ struct ProviderProfile
     // Sent on every request, after the credential.
     std::vector<AgentHttpHeader> headers;
     // The most output tokens one response may use, for a family that
-    // requires the number (Anthropic); 0 where none is sent.
+    // requires the number (Anthropic), and for a model on this computer the
+    // limit the person set, sent as max_output_tokens; 0 where none is sent.
+    // The app never picks one for a model on this computer: the app that
+    // runs it, or the gateway in front of it, applies its own.
     unsigned       max_tokens{0};
     // How hard the model thinks before a reply, chosen per chat: one of the
     // levels the provider's model list offers for this model ("low",
@@ -159,11 +162,13 @@ inline std::string local_address_shown(const std::string& address_or_endpoint)
 
 // The row of a model on this computer, named by the app that runs it as
 // setup found it ("Ollama"), or by its address when setup could not tell:
-// that app's own words are shown after this name.
-inline ProviderProfile local_profile(const std::string& runtime, const std::string& address_or_endpoint)
+// that app's own words are shown after this name. `max_output_tokens` is the
+// output limit the person set for it, 0 for none.
+inline ProviderProfile local_profile(const std::string& runtime, const std::string& address_or_endpoint, unsigned max_output_tokens = 0)
 {
     ProviderProfile profile = *profile_for(kLocalProvider);
     profile.display_name    = runtime.empty() ? local_address_shown(address_or_endpoint) : runtime;
+    profile.max_tokens      = max_output_tokens;
     return profile;
 }
 

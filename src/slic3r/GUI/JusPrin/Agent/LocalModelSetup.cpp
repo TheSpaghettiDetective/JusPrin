@@ -69,7 +69,7 @@ void LocalModelSetup::find(const std::string& address)
     request("GET", "/v1/models");
 }
 
-void LocalModelSetup::check(const std::string& model)
+void LocalModelSetup::check(const std::string& model, unsigned max_output_tokens)
 {
     if (busy())
         throw std::logic_error("jusprin-local-setup: checking a model while setup runs");
@@ -79,8 +79,9 @@ void LocalModelSetup::check(const std::string& model)
     if (listed == m_list.models.end())
         throw std::runtime_error("jusprin-local-setup: checking " + model + ", which the last list at " + m_list.address +
                                  " does not have");
-    m_checking = model;
-    m_started  = m_clock();
+    m_checking          = model;
+    m_max_output_tokens = max_output_tokens;
+    m_started           = m_clock();
     m_step     = Step::Probe;
 }
 
@@ -280,7 +281,7 @@ std::optional<LocalSetupOutcome> LocalModelSetup::start_probe()
     // The app says the model takes no tools: the check would only fail.
     if (listed->tools == false)
         return failed(local_cant_run());
-    m_candidate = make_provider_agent(local_profile(m_list.runtime, m_list.address), {}, m_checking, local_endpoint(m_list.address),
+    m_candidate = make_provider_agent(local_profile(m_list.runtime, m_list.address, m_max_output_tokens), {}, m_checking, local_endpoint(m_list.address),
                                       m_transport());
     if (!m_candidate->start(setup_probe_request()))
         throw std::logic_error("jusprin-local-setup: the check's agent would not start");
@@ -333,7 +334,7 @@ LocalSetupOutcome LocalModelSetup::checked()
     outcome.kind = LocalSetupOutcome::Kind::Checked;
     // A model the app says nothing about gets no pictures: sending one to a
     // model that cannot read it fails the turn.
-    outcome.record     = {m_list.address, m_checking, m_list.runtime, listed->images.value_or(false)};
+    outcome.record     = {m_list.address, m_checking, m_list.runtime, listed->images.value_or(false), m_max_output_tokens};
     outcome.elapsed_ms = elapsed_ms();
     m_store.store(outcome.record);
     {

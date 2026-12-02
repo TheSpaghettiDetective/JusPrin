@@ -100,16 +100,18 @@ struct StreamEvent
     // Failed: the model declined to answer. ServiceError: the service said
     // the reply failed, ended it early, or sent what cannot be read; the loop
     // stops the turn with the cause it names, or reports what it sent.
-    enum class Kind { TextDelta, TurnComplete, Failed, ServiceError };
+    // OutputLimit: the service stopped the reply at its output limit; what
+    // arrived of it is in assistant_turn, and usage says how many tokens.
+    enum class Kind { TextDelta, TurnComplete, Failed, ServiceError, OutputLimit };
     Kind                          kind{Kind::TextDelta};
     // TextDelta: the text. ServiceError: what the service said, for a report.
     std::string                   text;
     // ServiceError: the event that said the reply failed, as the service sent
     // it, when one did.
     nlohmann::json                answer;
-    nlohmann::json                assistant_turn; // TurnComplete, opaque to the loop
+    nlohmann::json                assistant_turn; // TurnComplete, OutputLimit; opaque to the loop
     std::vector<ProviderToolCall> calls;          // TurnComplete
-    std::optional<AgentUsage>     usage;          // TurnComplete, when the provider reported it
+    std::optional<AgentUsage>     usage;          // TurnComplete, OutputLimit, when the provider reported it
     // TurnComplete: the provider paused its turn and continues it when the
     // same request is sent again with this turn appended (Anthropic's
     // pause_turn). It has no calls.
