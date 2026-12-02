@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8T6Q5CJB73JY0HRCY0A1Y3V",
+  "session_id": "ae9afc2b-6c7d-4978-bc7f-8c5466759e02",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-02T01:43:21.719645Z",
+  "branch": "claude/chats-end-midturn-0bb556",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "tests/shell/midturn_replay_scenario.inc"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "304ffb004598",
+  "checkpoint_transcript_start": 2433,
+  "transcript_lines_at_start": 2433,
+  "compact_transcript_start": 255,
+  "token_usage": {
+    "input_tokens": 50,
+    "cache_creation_tokens": 27520,
+    "cache_read_tokens": 8643377,
+    "output_tokens": 14848,
+    "api_call_count": 25
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-02T01:43:20.692101Z",
+    "agent_lines": 169,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 169,
+    "total_lines_changed": 169,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
