@@ -49,7 +49,7 @@ A failure we know people will meet is part of the feature, and the feature is no
 
 - Whose a failure is depends on its cause, such as "out of credits" or "no network", both of them the person's. A status code, an exception type, or the way the failure arrives (an HTTP status, an event inside a reply) is not a cause.
 - A branch for "anything else" decides for every failure nobody listed. A failure the other side says is the person's goes to the person, and one that cannot be told comes to us. One sentence there for failures with different owners is a guess.
-- A sentence we write for the person needs Kenneth's yes; quote his words in the commit message. Each has a test, and each time it is shown is counted. Showing the other side's own words needs no sentence of ours.
+- A sentence we write for the person needs Kenneth's yes; quote his words in the commit message. Each has a test. Showing the other side's own words needs no sentence of ours.
 - A failure that is the person's, or that nobody here can fix, is handled with normal control flow, not exceptions, and is not reported.
 - A failure that is ours gets one sentence, "Something went wrong on our side", and a way to report it. Do not sort such failures into kinds for the person, and do not bring Kenneth a question about the wording of one. On 2026-11-16 the code that kept five "try again" sentences apart was deleted for this reason.
 - A failure that is ours stops the work and travels up unchanged. Do not catch it, give it a default value, retry it, or give it a sentence of its own.
