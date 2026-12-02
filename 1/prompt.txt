@@ -1,0 +1,49 @@
+Background (from the session that started this one):
+JusPrin 2 (fork of OrcaSlicer with an AI assistant that calls tools in the app) went public on 2026-11-13. A read of all 984 kept user chats ranked the problems people hit by severity and frequency; "connecting a Bambu printer stalls" was fourth: 20 people, 18 stopped outright. Nobody has investigated it yet, and Kenneth asked for a session to find out why. Other sessions already handled: Flashforge and Elegoo connection failures, file opens that load nothing (fixed in 2.1.0), the 0.4 mm nozzle refusal (fixed in 2.0.1).
+
+Task:
+Find out why connecting a Bambu Lab printer stalls for real JusPrin 2 users, and fix what is ours.
+
+Evidence: `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/evidence-bambu-connect.json` lists 43 problems in 30 chats (20 people, 18 of them stopped outright), each with the transcript file name, what an AI reader saw, the evidence line and the chat dates. Transcripts are in `transcripts/` in the same folder (see its `README.md` for the format; `PERSON:` user, `AI:` reply, `->`/`<-` tool calls and results). Readers' summaries can be wrong: check the transcript. An earlier reader grouped these as "connecting a Bambu printer stalls on the network plug-in, LAN Only mode or discovery".
+
+Steps:
+1. Sort the cases by cause (e.g. network plug-in not installed or failing to download, LAN Only mode / access code / developer mode, printer not discovered, MQTT/SSL, Bambu cloud sign-in, AI giving wrong steps), with the app version where you can tell it. Releases: 2.0.0 on 2026-11-13, 2.0.1 on 2026-11-19, 2.1.0 on 2026-11-26, 2.1.1 on 2026-12-01. Project chats on 2.1.x have the tool `object_add_shape`; on 2.0.x they have `region_annotate` instead (printer chats can't be told apart this way). Check what was already fixed in later versions (`git log` on jusprin-dev) before calling anything open.
+2. For each open cause, decide whose it is per AGENTS.md "Error handling" and check desktop Sentry (sentry.obico.io, project jusprin-app) for matching events.
+3. Reproduce what is ours before fixing anything (Bug Fix Policy). For Bambu without hardware use the in-process fake in `src/slic3r/GUI/JusPrin/Testing/README.md`. Use an isolated `--datadir`. Never launch re-signed copies of released apps.
+4. Fix what you reproduced; anything needing a product decision, a new user-facing sentence, or more than a small change goes to Kenneth as a "Decision needed" question per AGENTS.md, one at a time, before building it.
+
+Report in plain words, under 500 words: causes with counts, which are already fixed, what you fixed (commit), and any decision needed.
+
+Constraints: commit only to your own branch, push nothing, no PR. User chats are personal data: keep user ids, file names and chat text out of commits, GitHub and outside services. Shared Mac: check load and build with `-j4`.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<task-notification>
+<task-id>b5k6g6iyh</task-id>
+<tool-use-id>toolu_018QwEkhHs2ootVJRWPJiY2h</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-jovial-tesla-4f0ba9/b73e6f11-91e7-427c-9d11-40b6c66ffce8/tasks/b5k6g6iyh.output</output-file>
+<status>completed</status>
+<summary>Background command "Download the 30 raw chats from the bucket" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bnu44ts17</task-id>
+<tool-use-id>toolu_01PMnPikAtt7mKR9BNvaA7dZ</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-jovial-tesla-4f0ba9/b73e6f11-91e7-427c-9d11-40b6c66ffce8/tasks/bnu44ts17.output</output-file>
+<status>completed</status>
+<summary>Background command "Configure worktree build in background" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bkckwuwhm</task-id>
+<tool-use-id>toolu_014JydyRFdYw9po1GG4CpoPp</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-jovial-tesla-4f0ba9/b73e6f11-91e7-427c-9d11-40b6c66ffce8/tasks/bkckwuwhm.output</output-file>
+<status>completed</status>
+<summary>Background command "Build the GUI-free agent test target" completed (exit code 0)</summary>
+</task-notification>
