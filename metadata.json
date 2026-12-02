@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8T6Q5CJB73JY0HRCY0A1Y3V",
   "strategy": "manual-commit",
   "branch": "claude/chats-end-midturn-0bb556",
-  "checkpoints_count": 2,
+  "checkpoints_count": 3,
   "files_touched": [
     "tests/shell/midturn_replay_scenario.inc"
   ],
@@ -21,13 +21,20 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 50,
-    "cache_creation_tokens": 27520,
-    "cache_read_tokens": 8643377,
-    "output_tokens": 14848,
-    "api_call_count": 25
+    "input_tokens": 1370,
+    "cache_creation_tokens": 2403101,
+    "cache_read_tokens": 154442021,
+    "output_tokens": 509953,
+    "api_call_count": 685
   }
 }
