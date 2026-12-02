@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8T9SJWHZT5V2NY24MHM51A2",
+  "session_id": "b73e6f11-91e7-427c-9d11-40b6c66ffce8",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-02T02:37:05.163386Z",
+  "branch": "claude/jovial-tesla-4f0ba9",
+  "checkpoints_count": 1,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "822dd95f992b",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 164,
+    "cache_creation_tokens": 234601,
+    "cache_read_tokens": 16869919,
+    "output_tokens": 56346,
+    "api_call_count": 82
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
