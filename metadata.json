@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8T54QC9JAX0V709NN9MCPAB",
+  "strategy": "manual-commit",
+  "branch": "claude/chats-end-midturn-0bb556",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "tests/shell/shell_harness.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 132,
+    "cache_creation_tokens": 455670,
+    "cache_read_tokens": 11202042,
+    "output_tokens": 89941,
+    "api_call_count": 66
+  }
+}
