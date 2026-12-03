@@ -1,0 +1,27 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8X24STABTZ3BKJTN7QY65G2",
+  "strategy": "manual-commit",
+  "branch": "claude/app-s-repro",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Printers/NamedPrinters.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/StatusRow.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 1382,
+    "cache_creation_tokens": 2778674,
+    "cache_read_tokens": 149813686,
+    "output_tokens": 507314,
+    "api_call_count": 691
+  }
+}
