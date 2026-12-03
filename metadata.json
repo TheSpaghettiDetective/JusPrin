@@ -1,0 +1,24 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8YGTTC4BH69QSY401YFGDXB",
+  "strategy": "manual-commit",
+  "branch": "claude/wonderful-hamilton-8d75b8",
+  "checkpoints_count": 4,
+  "files_touched": null,
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 718,
+    "cache_creation_tokens": 1194130,
+    "cache_read_tokens": 77470413,
+    "output_tokens": 193583,
+    "api_call_count": 359
+  }
+}
