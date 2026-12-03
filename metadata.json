@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8Z548PY7M8F79T9FHS8P8PW",
   "strategy": "manual-commit",
   "branch": "summarise-long-chats",
-  "checkpoints_count": 1,
+  "checkpoints_count": 2,
   "files_touched": [
     "docs/HLSD/chat-summaries.md"
   ],
@@ -13,6 +13,13 @@
       "transcript": "/0/full.jsonl",
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
       "prompt": ""
     }
   ],
