@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8X24STABTZ3BKJTN7QY65G2",
+  "session_id": "e25f23ba-a88e-43c0-ad8e-8e84f77d4311",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-03T04:21:20.897088Z",
+  "branch": "claude/app-s-repro",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Printers/NamedPrinters.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/StatusRow.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "f83f084cce3f",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 128,
+    "cache_creation_tokens": 165246,
+    "cache_read_tokens": 10542262,
+    "output_tokens": 42130,
+    "api_call_count": 64
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-03T04:21:20.791924Z",
+    "agent_lines": 11,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 11,
+    "total_lines_changed": 11,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
