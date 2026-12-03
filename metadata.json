@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8Z548PY7M8F79T9FHS8P8PW",
   "strategy": "manual-commit",
   "branch": "summarise-long-chats",
-  "checkpoints_count": 3,
+  "checkpoints_count": 5,
   "files_touched": [
     "docs/HLSD/chat-summaries.md"
   ],
@@ -28,13 +28,20 @@
       "compact_transcript": "/2/transcript.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "compact_transcript": "/3/transcript.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 140,
-    "cache_creation_tokens": 114255,
-    "cache_read_tokens": 20122643,
-    "output_tokens": 33369,
-    "api_call_count": 70
+    "input_tokens": 186,
+    "cache_creation_tokens": 142631,
+    "cache_read_tokens": 27322975,
+    "output_tokens": 49160,
+    "api_call_count": 93
   }
 }
