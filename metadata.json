@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8YV6Z2KDMZMZSZ94B37KKZS",
+  "strategy": "manual-commit",
+  "branch": "claude/wonderful-hamilton-8d75b8",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "agent-docs/jusprin/mcp-tool-extension-guide.md",
+    "src/slic3r/GUI/JusPrin/Agent/ToolExecutionCoordinator.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp",
+    "tests/agent/test_agent_bridge.cpp",
+    "tests/agent/test_tool_coordinator.cpp",
+    "tests/jusprin_support/FakeWorkspace.hpp",
+    "tests/printer_prompt/printer_tools.json",
+    "tests/project_prompt/project_tools.json",
+    "tests/project_prompt/requests.json",
+    "tests/project_prompt/script.json"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 324,
+    "cache_creation_tokens": 1109012,
+    "cache_read_tokens": 33846632,
+    "output_tokens": 139910,
+    "api_call_count": 162
+  }
+}
