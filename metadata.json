@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8Z548PY7M8F79T9FHS8P8PW",
+  "strategy": "manual-commit",
+  "branch": "summarise-long-chats",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/HLSD/chat-summaries.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 140,
+    "cache_creation_tokens": 114255,
+    "cache_read_tokens": 20122643,
+    "output_tokens": 33369,
+    "api_call_count": 70
+  }
+}
