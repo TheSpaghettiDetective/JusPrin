@@ -1,0 +1,82 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8X24STABTZ3BKJTN7QY65G2",
+  "session_id": "9b139890-9bc1-4429-9cec-3b3d3d4c22eb",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-03T04:21:18.271439Z",
+  "branch": "claude/app-s-repro",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Printers/NamedPrinters.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/StatusRow.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "92f9b5197dd1",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 600,
+    "cache_creation_tokens": 1669301,
+    "cache_read_tokens": 148288357,
+    "output_tokens": 441230,
+    "api_call_count": 300
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01HhAwRz6di36fZQcfJuUQfr",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "claude-api"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "92f9b5197dd1",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 90,
+        "end": 91,
+        "entry_ids": [
+          "b0f65047-1610-429c-b32c-d9758e06401f"
+        ],
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: claude-api",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 3
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-03T04:21:17.697155Z",
+    "agent_lines": 11,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 11,
+    "total_lines_changed": 11,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
