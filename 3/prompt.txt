@@ -1,0 +1,97 @@
+Background (from the session that started this one):
+JusPrin 2 is a desktop app (this repository, branch `jusprin-dev`) whose AI chats go through a gateway on our server (repository `~/Projects/tsd-enterprise`, folder `web_ent/jusprin/v2/`) to Anthropic's Messages API, model `claude-sonnet-5-5`. The app keeps each chat as an append-only record and sends the whole chat in every request. Three users have run a chat into the model's 1,000,000-token limit since 2026-11-13; one of them then got "Something went wrong on our side" on 21 retries in a row on 2026-12-03 (Sentry issue JUSPRIN-APP-Z). The app has had no history trimming since JusPrin commit `1635438d4f`.
+
+The fix Kenneth chose is Anthropic's threshold compaction: with the beta header `compact-2026-01-12` and `context_management: {"edits": [{"type": "compact_20260112", ...}]}` on a request, Anthropic writes a summary into a `compaction` block at the start of the reply once the request reaches a token trigger, and on later requests ignores everything before that block. Anthropic's page: https://platform.claude.com/docs/en/build-with-claude/compaction-threshold.md (fetch it with curl; read "Current limitations" and "Understanding usage").
+
+What Kenneth decided on 2026-12-03, in his words. On where it is built: a gateway that repairs the reply stream for today's apps "sounds a little bit hacky. I feel like the right implementation is on the app side". On the gateway: "I do think that there are probably more things that the gateway has to change. For one, it probably has to make sure that the other tweakings that about the chat history we have done in the gateway, such as replacing the workspace copies, still need to work." The four gateway changes listed in the task below: "Sounds good. But make sure you have covered all the bases we have not considered during the implementation". On keeping a full copy of a stored chat at the moment it is summarised (one more stored copy under a second name): "Okay, let's go with this approach." On the size at which a chat is summarised, asked with 150,000 tokens (Anthropic's default) against 500,000: "let's go with the default". On testing whether a chat already over 1,000,000 tokens can still be summarised: "Why do we ever want to test this? If your code works, this will never happen, right?", so that is not to be tested or handled. On turns that are charged and then refused: "Don't worry about the overcharging part for now", so that is out of scope.
+
+A live test against Anthropic passed on 2026-12-03 (63 cents on the test key). Its results, and a list of cases found in the code, are in `~/.claude/projects/-Users-kenneth-Projects-JusPrin/cloud-usage/cost-analysis-2026-12-02-where-the-anthropic-bill-goes.md` under "What Kenneth decided, and the live test (2026-12-03)". The script is `~/.claude/projects/-Users-kenneth-Projects-JusPrin/cloud-usage/analysis-2026-12-02/compact_test.py`, and every request and raw reply stream it sent is in the `compact-test/` folder beside it; `3-summarise-default-prompt.stream.txt` is a real reply that carries a summary and is a ready test fixture. Read that report section first.
+
+Facts the test established, which the design rests on:
+- The reply stream is `content_block_start` with `{"type":"compaction","content":null}`, then one `content_block_delta` whose delta is `{"type":"compaction_delta","content":"<whole summary>"}`, then `content_block_stop`. The app's reader (`src/slic3r/GUI/JusPrin/Agent/AnthropicCodec.cpp`, `parse`) ignores delta kinds it does not know, so today it would record the block with no summary.
+- `message_start` usage is the summary step's tokens; `message_delta` usage is the answer step's, plus `usage.iterations`, a list with one entry per step. The true total is the sum over `iterations`. The gateway (`stream.py`, `EventRewriter._add_usage`) and the app both merge the two events today.
+- A request sent from the summary onward, whose first message is the assistant message holding the summary, is accepted; so are later tool rounds with their thinking blocks, a new person message, and an app note sent as a system-role message.
+- A message list that holds a summary block is refused with 400 unless the request carries the setting.
+- The trigger counts tools and system prompt too. The chat's cached messages depend on the trigger's value (a changed value writes the chat to the cache again once); the cached tools and system prompt do not.
+- A keep-alive (the gateway's `max_tokens: 0` copy of a request) of the request that got the summary is accepted, costs two reads of the old chat, and warms a prefix no later request reads.
+- A summary came back with all 34 tools defined, once with Anthropic's default prompt and once with the prompt Anthropic recommends when tools are defined: "Summarize the transcript inside <summary></summary> tags. Include relevant information in the summary for continuing the task in the next context window. Do not call any tools while writing this summary; respond with text only." Anthropic warns the block can come back with `content: null` when tools are defined.
+
+Rules that bind this work. Read `AGENTS.md` in this repository (error handling, building on a shared Mac, tests, docs) and `CLAUDE.md` in tsd-enterprise before writing code. Run `gcloud config set account ai-agent@tsdtechnology.iam.gserviceaccount.com` before any gcloud, gsutil or kubectl command. Never print keys or tokens; test keys are in `~/.config/jusprin/prompt-test.env`. Send no personal data to outside services. As test material use only Kenneth's own chats (account 263741) or the recorded project-prompt cases, never other users' chats. Any test that spends money on an API needs Kenneth's yes first, asked with a cost estimate. Temporary notes stay untracked and are never committed.
+
+Task:
+Build Anthropic's threshold compaction into JusPrin 2 so a long chat is summarised before it reaches the model's 1,000,000-token limit: in the app (this repository, your worktree, cut from `jusprin-dev`; check the branch it was cut from before you start) and in the gateway (`~/Projects/tsd-enterprise`, folder `web_ent/jusprin/v2/`; make your own worktree for it by hand under `~/Projects/tsd-enterprise/.claude/worktrees/` with an absolute path, cut from `origin/master`, and tell Kenneth its full path). Do not edit either main checkout. Start by reading the report section named in the background.
+
+The size at which a chat is summarised is decided: 150,000 tokens, Anthropic's default. Kenneth's words: "let's go with the default".
+
+What to build in the app (`src/slic3r/GUI/JusPrin/Agent/`, mainly `AnthropicCodec.cpp`; tests in `tests/agent/`, mainly `test_anthropic_codec.cpp` and `test_provider_agent.cpp`):
+1. Read the summary: handle `compaction_delta` so the recorded reply block holds the summary text. Use the real stream in `compact-test/3-summarise-default-prompt.stream.txt` as a fixture.
+2. Ask for summaries: send `context_management` with the one `compact_20260112` edit, the trigger, and as `instructions` exactly the Anthropic sentence quoted in the background. That sentence is what was tested; any other wording needs a new live test and Kenneth's yes.
+3. Send only from the newest summary onward. The chat record stays whole and append-only; only the request starts at the assistant turn that holds the newest summary block with non-empty content. A block with no content must not cut the chat. This was proposed to Kenneth with its reason (the stuck chat was 10.2 MB, three quarters pictures, and the gateway refuses bodies over 20 MB); he approved the gateway and storage changes that rest on it.
+4. Report token usage as the sum over `usage.iterations` when it is present.
+
+What to build in the gateway (`upstream.py`, `stream.py`, `gateway.py`, `capture.py`; tests in `web_ent/jusprin/v2/tests/`). Kenneth approved these four, plus the stored copy:
+1. Accept `context_management` (today `ALLOWED_FIELDS` refuses it) and add the `compact-2026-01-12` beta to the upstream headers for such a request, joined with any other beta. Accept only the shape the app sends and refuse anything else, as the gateway does for unknown fields.
+2. Workspace copies: the first workspace copy after a summary goes out whole. `_drop_repeated_workspaces` already starts from the first message, so a request that begins at the summary needs nothing; also end the comparison at a summary block found in the middle of the list.
+3. Send no keep-alive after a request whose reply carried a summary.
+4. Usage records (the log line, Langfuse, the kept chat record, and the keep-alive and keep-warm path) take the sum over `usage.iterations`, and keep the summary step's tokens visible on their own.
+5. Kept chats (`capture.py`): when a reply carries a summary with content, store that request and reply once more under a second name inside the same user folder, so the chat as it was before the summary survives the later overwrite and `forget_user` still deletes it. A chat can be summarised more than once.
+
+Proposed by the author of this brief; Kenneth was told of both on 2026-12-03 and has neither agreed nor objected, so say so when you report:
+- Let the server tell the app, per model, whether to ask for summaries and at what trigger, through the model list the gateway already serves (it already carries `format` and `images` per alias; see `aliases.py` and the app's `ModelCatalog`). The app then sends the setting to our gateway only when the list says so. This makes release order safe (an older gateway says nothing, so a newer app sends nothing it would refuse) and lets the trigger change without an app release. With a person's own Anthropic key the app uses its built-in value, 150,000.
+- No new text on screen. If you conclude the person must be told a chat was summarised, stop and ask Kenneth with the exact words.
+
+Cases already found that the build must cover; Kenneth asked that the implementation also find the ones nobody has thought of, so trace each request path and each place a recorded reply is read, and list what you find:
+- Own Anthropic key: the app sends the beta header itself, joined into the single `anthropic-beta` value it already sends (`kClearAtBeta`), and only for models that support compaction (Anthropic's list leaves out Claude Haiku 4.5, Sonnet 4.5 and Opus 4.5).
+- Once a chat holds a summary, every later request of that chat must carry the setting. Check model changes inside a chat, a chat moving to a model served in the other wire format (`responses_from_anthropic` in `RecordConversion.cpp` keeps only text and tool calls, which is right while the record stays whole), retries, an edited or reverted message, and a reply resent after `pause_turn`.
+- An off switch on the server cannot remove the setting from a chat that already holds a summary; it has to raise the trigger.
+- An older app that opens a saved chat holding a summary block sends the block without the setting and is refused. Reproduce it, then decide with Kenneth what to do; one option is that the gateway removes summary blocks from a request that lacks the setting.
+- Web search runs inside Anthropic, and Anthropic says a summary can then be written in the middle of a reply, so the summary block is not always first.
+- Title requests send only the person's first message; confirm they never hold a summary block.
+- Printer chats as well as project chats.
+- The analysis scripts in `~/.claude/projects/-Users-kenneth-Projects-JusPrin/cloud-usage/analysis-2026-12-02/` (`chain.py`, `release_check.py`) assume the newest request holds the whole chat and that top-level usage is the bill; note in your report what changes for them, do not rewrite them.
+
+Out of scope by Kenneth's decision: a chat that is already above 1,000,000 tokens (do not test or handle it), and turns that were charged and then refused.
+
+Testing, which is part of done: unit tests on both sides, written to fail first; the gateway's own test suite; and one end-to-end run of the real built app against a locally run gateway with the trigger at 50,000, in which a chat is summarised in the middle of a turn, the turn finishes, a later message is answered, the stored chat has both copies, and the usage record equals the sum of the steps. Reuse an existing app build where you can and follow the shared-Mac build rules in `AGENTS.md`. The end-to-end run spends real money (a few cents to a few tens of cents); ask Kenneth first with an estimate.
+
+Done looks like: commits on your branch in each repository, both test suites passing with their output quoted, the end-to-end run described with what you saw, docs updated where this invalidates them (`docs/HLSD/` here, and the gateway's notes), and a report that separates what was built, what was verified and how, every case you found and how it is handled, and what is still open. Do not merge, push to `master` or `jusprin-dev`, deploy, or start a release: how and when it lands is Kenneth's call, and the gateway has to be live in production before an app that sends the setting is released.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_21e5a59a-225b-43dc-93e4-b884de390adc
+
+---
+
+<task-notification>
+<task-id>byjhkt1zd</task-id>
+<tool-use-id>toolu_016rgss4dDoBep3Qv5smt1gQ</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-adoring-hugle-dc5b53/dfb37ee0-712c-4dfa-a89d-2ef1cafeb105/tasks/byjhkt1zd.output</output-file>
+<status>completed</status>
+<summary>Background command "S=/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-adoring-hugle-dc5b53/dfb37ee0-712c-4dfa-a89d-2ef1cafeb105/scratchpad &amp;&amp; export PATH=/Applications/CMake.app/Contents/bin:/Users/kenneth/.nvm/versions/node/v24.13.0/bin:$PATH &amp;&amp; uptime &amp;&amp; perl -e 'setpgrp(0,0); exec @ARGV' cmake --build /Users/kenneth/Projects/JusPrin/.claude/worktrees/adoring-hugle-dc5b53/build/arm64 --config Release --target agent_bridge_tests -- -j6 &gt; $S/build-tests-old.log 2&gt;&amp;1; echo exit $?; tail -3 $S/build-tests-old.log; grep -m5 'error:' $S/build-tests-old.log" completed (exit code 1: No matches found)</summary>
+</task-notification>
+
+---
+
+<cross-session-message from="local_21e5a59a-225b-43dc-93e4-b884de390adc" from-name="Independent audit of gateway cache cost claims">
+Two corrections to your brief, from the session that wrote it: your JusPrin worktree was cut from `main`, not `jusprin-dev`, and Kenneth has now agreed to both proposals the brief calls unconfirmed.
+
+1. Base branch. The app change must be built on `jusprin-dev`, the development branch (see "Branches" in AGENTS.md); `main` is the release branch and is 3 commits behind it. Before you write any code, check with `git merge-base --is-ancestor jusprin-dev HEAD` in your worktree. If your branch does not contain `jusprin-dev`, make a new branch in your own worktree from `jusprin-dev` (for example `git switch -c summarise-long-chats jusprin-dev`) and work there. Do this only inside your own worktree; never switch branches in the main checkout at `~/Projects/JusPrin`.
+
+2. The two proposals are agreed. I put them to Kenneth as: the server tells the app, per model, through the model list it already serves, whether to ask for summaries and at what size; and nothing new appears on screen when a chat is summarised. His answer on 2026-12-03, in his words: "Both proposals sound good, start it". Treat both as decided and quote those words in the commit messages that build them. The size stays 150,000 tokens ("let's go with the default").
+
+Everything else in the brief stands.
+</cross-session-message>
+
+---
+
+Yes, run it
+
+---
+
+Leave it as is
+
+---
+
+Based on how this is implemented, I have a few questions. 1, when compaction has happened, The user will see that the chat gets a lot shorter for no reason, right? 2. How does the project snapshot rewinding function work in that case?
+
+---
+
+Yes, run it
