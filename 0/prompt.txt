@@ -1,0 +1,255 @@
+Background (from the session that started this one):
+JusPrin 2 (fork of OrcaSlicer with an AI assistant that calls tools in the app) went public on 2026-11-13. A read of all 984 kept user chats ranked the problems people hit; "no preset exists for the person's printer or filament, so the AI repurposes a different one" affected 44 people (7 stopped outright, 27 slowed down). Kenneth assumed the app uses OrcaSlicer's comprehensive bundled presets and asked why so many are missing. The answer so far: most are in the bundle but never installed, and the AI only sees installed ones. User chat data is personal; keep user ids, file names and chat text out of commits and outside services.
+
+Task:
+Problem: in real JusPrin 2 chats, 31 of 44 people were told by the AI that no preset existed for their filament or printer (mostly PETG, TPU, ASA, ABS, silk; also some printers like Anycubic Kobra X, Flashforge Creator 5 Pro, Snapmaker U1, Ender variants), so the AI edited a PLA preset with PETG values instead. In fact those presets are in the bundled profiles (`resources/profiles/`). In one chat the AI's PETG search returned nothing, and then saving "Generic PETG @U1 0.4 nozzle" failed because the name was already taken.
+
+What an earlier read of the code found (verify it, don't trust it):
+- The AI's `presets_list` tool (`src/slic3r/GUI/JusPrin/.../OrcaWorkspaceAdapter.cpp` around line 2408) walks only installed vendors (`PresetBundle.cpp` around 3313) and skips hidden presets, even with `compatibleOnly: false`.
+- JusPrin's Add a printer form installs one filament per printer, the picked one or the profile default (`src/slic3r/GUI/JusPrin/Shell/SetupCommands.cpp` `install_and_select_printer`, around 546-567; `PrinterConversation.cpp` around 1390). The OrcaSlicer import path does the same. These are JusPrin fork commits ("Add the evidence-led Add a printer flow", "First launch and File › Import ..."). Upstream OrcaSlicer's setup wizard instead ticks every filament the printer model lists (`WebGuideDialog.cpp` around 625-654), e.g. 25 filaments for the Elegoo Centauri Carbon.
+- No AI tool installs a printer or filament. The AI isn't told about "Other filament…" in the filament menu (`FilamentMenu.cpp` around 457).
+
+Task:
+1. Reproduce in the real app (built from this worktree; isolated `--datadir`; never launch re-signed copies of released apps): add a printer, then ask the AI for PETG and see it report none.
+2. Check git history and `agent-docs/jusprin/`, `docs/` for whether installing one filament was a deliberate decision, and quote it.
+3. Then bring Kenneth one "Decision needed" question (per AGENTS.md's format) with options, such as: install every filament the printer model lists when a printer is added (as OrcaSlicer does); let `presets_list` see uninstalled bundle presets and give the AI a way to install one; or tell the AI to point the person to "Other filament…". Include the cost of each and your pick. Build nothing until he answers.
+
+Constraints: commit only to your own branch, push nothing, no PR. Follow `agent-docs/jusprin/fork-stewardship.md` for any change to OrcaSlicer-owned files. Shared Mac: check load and build with `-j4`.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<task-notification>
+<task-id>beby9uvpx</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/beby9uvpx.output</output-file>
+<status>completed</status>
+<summary>Background command "Start the app build in the background with 4 jobs" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b2oot2rlc</task-id>
+<tool-use-id>toolu_01Rc8gBAp78ki9Bsmwo4goJ6</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/b2oot2rlc.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the app build to finish" completed (exit code 1: No matches found)</summary>
+</task-notification>
+
+---
+
+Does it mean that if the users have already added or installed the target filament during the printer setup step, they won't have a problem? The problem happens only when they didn't select the target filament during the setup and in the projects they call for the target filament. If this is the case, What would be the most intuitive user experience?
+
+---
+
+I think the most intuitive experience is that we ask the user what filament they're using during the printer installation process. Probably very similar to the current process, except that we let them choose multiple filaments, and we probably need to rephrase it a little bit so that the user won't have to worry about what installed means. And then if the project chat determined that it needs a new uninstalled filament, it should have a way to do that while alerting the user that the it's using a filament that was not previously set up. Do you see any problem with this user experience?
+
+---
+
+<!-- reply 3 -->
+> JusPrin doesn't do this; it's OrcaSlicer's own matching.
+
+This sounds like a bug, right? If so, let's fix it.
+
+<!-- reply -->
+> The AI says it in its reply. The tool result tells it the preset was just added and whether it's generic. This costs no new on-screen sentence, but the wording varies and the model could leave it out.
+
+I think the AI just say it.
+
+<!-- reply -->
+> 3. Several ticks at setup. When someone ticks several filaments, one of them still has to be the selected filament in slot 1. I'd select the first one ticked and leave the other slots alone. On a printer with several slots and no AMS, filling slots 1, 2 and 3 in tick order would surprise people.
+
+Go with your pick.
+
+
+Yes, draw them.
+
+---
+
+<task-notification>
+<task-id>adbae01eeb1b779a2</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/adbae01eeb1b779a2.output</output-file>
+<status>completed</status>
+<summary>Agent "Cold-reader check on screenshots" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I read all three screens as a Prusa MK4 owner who is new to the app.
+
+## Screen 1: last step of adding a printer
+
+- **"Step 3 of 3 •••"**: this is the final page of the setup.
+- **"Which filaments do you print with?" / "Tick every filament you use. You can add others later."**: I choose the plastics I own.
+- **Search box, "Search brand or material"**: this filters the list below.
+- **"YOUR FILAMENTS"**: settings I saved before.
+  - **"PETG fast walls" · "Your preset, based on Prusa Generic PETG" · PETG (ticked)**: my own PETG settings.
+  - **"Matte PLA tuned" · ⚠ "Your preset, made for the Bambu Lab X1 Carbon. Ticking it saves a copy for the MK4." · PLA (unticked)**: these settings belong to another printer, and ticking it makes a version for this one.
+- **"SUGGESTED FOR THE MK4"**: the app's recommendation for this printer.
+  - **"Prusa Generic PLA" · "The MK4 profile's default" · PLA (ticked)**: Prusa's standard PLA.
+- **"Not in the list?" / ☐ "Show filaments made for other printers" · "17 more. Ticking one saves a copy for the MK4."**: this shows 17 more filaments.
+- **"+ Create a filament preset…"**: this makes a new filament from scratch, probably in another window.
+- **"You ticked 3. The printer starts with PETG fast walls, the first one you ticked. The other two wait in the filament menu."**: the first filament I ticked becomes the active one.
+- **Back / Cancel / Add printer**: go to the previous step, leave, or finish.
+
+Where I'd hesitate:
+1. **"You ticked 3", but I can see only two ticks.** I would hunt for the third one and wonder whether something is ticked out of sight.
+2. **"the first one you ticked"**: I don't remember what order I ticked things in, and PETG may already have been ticked when the page opened.
+3. **"The printer starts with"** sounds like my real MK4 is about to start doing something.
+4. **"Ticking one"** under the checkbox: one of what? It could mean the checkbox itself or the filaments it reveals.
+5. **"made for the Bambu Lab X1 Carbon" / "saves a copy"**: I think of filament as just filament. The page doesn't say whether that copy will print well on the MK4. The warning triangle makes ticking it feel risky.
+6. **"filament menu"**: the page doesn't say where that is.
+7. **"Create a filament preset…"**: I can't tell whether my ticks survive if I click it.
+8. **Cancel on step 3**: the page doesn't say whether this also throws away steps 1 and 2.
+9. **The window doesn't agree with itself.** The bar at the top says "Galaxy Black PLA" and the summary says "Gray PETG", and neither appears in this list.
+
+## Screen 2: the AI's reply to "printing it in ASA"
+
+- **"Worked for 6s · 2 actions ›"**: the AI did two things, and I can open this to see them.
+- **"I switched the filament to Prusa Generic ASA."**: the project now uses ASA.
+- **"You hadn't set up an ASA for the MK4, so I added Prusa Generic ASA, the MK4's own ASA profile."**: it added a filament to my list on its own.
+- **"It isn't tuned for one brand. If your spool lists a different nozzle temperature, tell me and I'll change it."**: these are generic settings, and I should check my spool's label.
+- **"It's in the filament menu now, next to the filaments you set up."**: from now on it stays in my list.
+
+Where I'd hesitate:
+1. **It added a filament permanently without asking me.** Nothing tells me how to remove it.
+2. **Only nozzle temperature is mentioned.** I'd still wonder about bed temperature. The reply also doesn't warn that ASA warps on an open printer like the MK4, which matters for something hanging in a hot garage.
+3. **The summary changed from "5 settings differ" to "2 settings differ".** I'd worry the stronger walls and the screw-hole changes were lost.
+4. **"~2h 41m · 71 g" didn't change** after switching from PETG to ASA. That makes me doubt the numbers were recalculated.
+5. **"the MK4's own ASA profile"**: it isn't clear whether that means Prusa's or the app's.
+6. **"filament menu"** again names no place on screen. I guess it's the chip at the top.
+
+## Screen 3: the same step after searching "prusament"
+
+- **"No filament for the MK4 matches "prusament". 8 filaments made for other printers do."**: nothing matches for my printer, but 8 match for other printers.
+- **"Show them"**: this reveals those 8.
+- **☐ "Show filaments made for other printers" · "8 of them match your search. Ticking one saves a copy for the MK4."**: this seems to do the same as "Show them".
+- **"+ Create a filament preset…"**: same as on the first screen.
+- **"Nothing is ticked yet. If you add the printer now, it starts with Prusa Generic PLA, the MK4 profile's default."**: finishing now gives me the default.
+- **Back / Cancel / Add printer**: same as on the first screen.
+
+Where I'd hesitate:
+1. **Prusament is Prusa's own brand, yet nothing matches for a Prusa printer.** That makes me distrust the list or the search.
+2. **Two controls look like they do the same thing**, "Show them" and the checkbox. I don't know which one to use, or whether they differ.
+3. **"Nothing is ticked yet"**: the search hides everything else, so I can't tell whether this means nothing in the results or nothing at all. I'd fear the search cleared my ticks.
+4. **"8 filaments made for other printers"**: the page doesn't name the printers, so I can't judge whether they'd suit the MK4.
+5. **"Prusa Generic PLA" is named as the fallback** but can't be seen while the search is active.</result>
+<usage><subagent_tokens>96851</subagent_tokens><tool_uses>3</tool_uses><duration_ms>41618</duration_ms></usage>
+</task-notification>
+
+---
+
+Yes, build it
+
+---
+
+<task-notification>
+<task-id>a17272a687883057b</task-id>
+<tool-use-id>toolu_01Q9e675bHT7y2pEjaEBxoyp</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/a17272a687883057b.output</output-file>
+<status>completed</status>
+<summary>Agent "Translate new page strings" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>The page catalog test passes: `npx vitest run src/catalogs.test.ts` gives 45 of 45 tests passing.
+
+**What changed:** I filled the 22 empty `msgstr` entries in each of the 22 non-English catalogs. `en.po` needed nothing, because it already copies the msgid into `msgstr` for every entry, including these 22.
+
+**Diff check:** `git diff --stat -- src/slic3r/GUI/JusPrin/Localization/pages` shows 23 files changed, all of them `.po` files in that folder. The other modified files in the worktree were already modified before I started, and I did not touch them. Nothing was committed.
+
+**How I translated:**
+- Each translated entry has `# AI Translated` directly above it, before the `#.` and `#:` lines.
+- I reused the wording of the old "Picking it saves a copy…" strings, switching to each language's own tick-box verb, such as Häkchen setzen, cocher, 勾选 or aanvinken.
+- Where a file already used the verb "select" (Italian, Korean), I kept it.
+- JusPrin is kept in every sentence. The old translations in several languages had dropped it, so those sentences are not word-for-word the old ones.
+- Every plural entry has its language's categories (one/few/many/other for Czech, Polish, Russian, Ukrainian and Lithuanian; one/many/other for Catalan, Spanish, French, Italian and Portuguese).
+
+**Flagged for human review (`# Needs human review:` on these three entries in all 22 languages):**
+- **"You ticked #…" (3 or more ticks):** check the wording for the filament button at the top of the window, and the plural forms of the number of ticked filaments.
+- **"You ticked 2…":** check the wording for the filament button at the top of the window.
+- **"The most tokens one reply may use…":** check the word for "tokens". French uses "jetons", Japanese and Thai use their transliterated word, zh_CN and zh_TW keep "token", and the rest use their languages' usual form.
+
+I found no existing term for "filament button" in any catalog, so I built that wording myself in all 22 languages.
+
+The helper scripts are in the scratchpad (`fill.py`, `langs1.py`, `langs2.py`), not in the repository.</result>
+<usage><subagent_tokens>174197</subagent_tokens><tool_uses>14</tool_uses><duration_ms>312957</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bnow9t391</task-id>
+<tool-use-id>toolu_01FwqttEkionLhjBKK4L7xNW</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/bnow9t391.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the build to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bah3runch</task-id>
+<tool-use-id>toolu_012TWJ4pB4XBzqn92DDdUWX3</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/bah3runch.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the recording run" completed (exit code 1: No matches found)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>ae1ceb57afd3b4523</task-id>
+<tool-use-id>toolu_01QechFDBaAmFrcmsQK1X8gF</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/ae1ceb57afd3b4523.output</output-file>
+<status>completed</status>
+<summary>Agent "Cold-read three screenshots" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>**Screen 1 (step 2 of 2, nothing ticked)**
+It asks which filaments I print with. The main button, "Add printer", adds the MK4. The fine print says that with nothing ticked it uses "Prusa Generic PLA", the profile default. That part is clear enough.
+
+Confusing:
+- The list appears twice. "Suggested for the MK4" shows PLA and PETG. "Every filament for the MK4 · 5" shows PLA and PETG again. The header says 5, but I see only two rows, so I can't tell whether the list scrolls. I also can't tell why the same items are repeated.
+- A checkbox in one list and the same-named checkbox in the other: are they the same item? Tick one and I don't know whether the other changes.
+- "Show filaments made for other printers... JusPrin saves a copy for the MK4." What kind of copy? Does it matter to me?
+- "Create a filament preset…": "preset" is jargon.
+- The two dots at the top right are unexplained.
+
+**Screen 2 (two ticked)**
+"You ticked 2. Prusament PETG will be the filament in use. You can switch to Prusa Generic PLA at any time with the filament button at the top of the window."
+
+- Prusament PETG is not in the list I see. I ticked two "Prusa Generic PLA" boxes, and PETG is unticked. So I can't tell which filament it will actually use. The sentence contradicts what I see, and "Prusament" and "Prusa Generic" read like different products.
+- It says "You ticked 2", but I see two PLA boxes that look like the same filament. Is that 2 filaments or 1?
+- The sentence doesn't say why PETG is chosen over PLA. First or last? I can't tell.
+- "The filament button at the top of the window" is not visible in this dialog. The screen behind it shows only "Add a printer", the close X and "Browse the full printer list". I can't find that button. I don't know where the others will live.
+
+**Screen 3 (AI chat)**
+Yes, the AI changed one thing. It "switched the filament to Generic ASA", and the footer says "Switched to Generic ASA @Prusa MK4 · AI, filament". It says the profile is now "in your filament list, under the filament button at the top of the window". I can't see that anywhere in this screenshot.
+
+Unclear:
+- "3 actions &gt;" is collapsed. What are the 3 actions? The reply names only one change.
+- "The rest stays as it was: the 0.20mm Standard print settings and the Smooth High Temp Plate." Fine, but I never chose those. "Smooth High Temp Plate" is unexplained.
+- "not one for a specific brand of spool". What's the practical difference to me?
+- "Your plate is empty right now." "Plate" could mean the build plate or the project. A first-timer may not get that.
+- The button "Generic ASA is fine" is ambiguous. Does it mean do nothing, or confirm?
+- "AI, filament · 09:51": "filament" is unexplained as a label.</result>
+<usage><subagent_tokens>85877</subagent_tokens><tool_uses>3</tool_uses><duration_ms>11294</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>ab6cf722164aa34fb</task-id>
+<tool-use-id>toolu_01N5Fconz1TWwbMJZ6g1nsuK</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/tasks/ab6cf722164aa34fb.output</output-file>
+<status>completed</status>
+<summary>Agent "Re-translate two form sentences" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>Done. The JSON is written, and the check passed for all 22 languages (placeholders, `#` counts and the "{0, plural," start all match the old strings).
+
+Languages I was less sure about:
+- **hu, ko, th, vi:** the old wording was already informal or particle-based, so I kept its register and only swapped in the "once a project is open" clause.
+- **cs and pl:** the word order is slightly freer than in the old text, but it reads naturally.
+- **zh_CN and zh_TW:** I used full-width commas after the opening clause, matching the full-width periods already in those strings.
+
+Output file: `/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-wonderful-hamilton-8d75b8/264183b8-4435-482d-bfc7-d755f4a698e5/scratchpad/new_filament_button.json`</result>
+<usage><subagent_tokens>95965</subagent_tokens><tool_uses>2</tool_uses><duration_ms>34244</duration_ms></usage>
+</task-notification>
