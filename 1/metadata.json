@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8YV6Z2KDMZMZSZ94B37KKZS",
+  "session_id": "264183b8-4435-482d-bfc7-d755f4a698e5",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-03T20:58:30.215583Z",
+  "branch": "claude/wonderful-hamilton-8d75b8",
+  "checkpoints_count": 1,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "2ca413aa2f40",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 1348,
+    "cache_creation_tokens": 1926839,
+    "cache_read_tokens": 156224811,
+    "output_tokens": 412282,
+    "api_call_count": 674
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
