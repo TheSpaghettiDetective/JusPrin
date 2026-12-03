@@ -235,6 +235,15 @@ json setup_edits_result(const std::vector<Workspace::UnsavedEdits>& edits)
     return result;
 }
 
+json added_filaments_result(const std::vector<std::string>& names)
+{
+    bool truncated = false;
+    json result = json::array();
+    for (const std::string& name : names)
+        if (result.size() < 16) result.push_back(label(name, truncated));
+    return result;
+}
+
 json printer_setup_preview_result(const Workspace::PrinterSetupPreview& preview, const json& mismatches,
                                   const Workspace::WorkspaceSnapshot& snapshot)
 {
@@ -251,6 +260,7 @@ json printer_setup_preview_result(const Workspace::PrinterSetupPreview& preview,
                            {"filamentPresets", std::move(filaments)}}},
             {"substituted", setup_substitutions_result(preview.substitutions)},
             {"unsavedEdits", setup_edits_result(preview.unsaved_edits)},
+            {"addedFilaments", added_filaments_result(preview.added_filaments)},
             {"mismatches", mismatches},
             {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}};
 }
@@ -904,7 +914,8 @@ json presets_list_result(const Workspace::PresetListResult& presets, const Works
     for (const Workspace::PresetEntry& preset : presets.items)
         items.push_back({{"name", label(preset.name, truncated)}, {"label", label(preset.label, truncated)},
                          {"vendor", label(preset.vendor, truncated)}, {"system", preset.system},
-                         {"selected", preset.selected}, {"compatible", preset.compatible}});
+                         {"selected", preset.selected}, {"compatible", preset.compatible},
+                         {"setUp", preset.set_up}});
     return {{"items", std::move(items)}, {"total", presets.total}, {"nextCursor", presets.next_cursor},
             {"truncated", truncated}, {"sessionId", std::to_string(snapshot.session.value())},
             {"revision", snapshot.revision}};

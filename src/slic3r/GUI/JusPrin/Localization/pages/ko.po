@@ -71,14 +71,14 @@ msgstr "{0, plural, other {#개가 더 일치합니다. 목록을 좁히려면 �
 # AI Translated
 #. placeholder {0}: others.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, other {#개 더 있습니다. 하나를 선택하면 {modelName}용 사본이 저장됩니다.}}"
+msgid "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, other {#개 더 있습니다. 그중 하나를 선택하면 JusPrin이 {modelName}용 사본을 저장합니다.}}"
 
 # AI Translated
 #. placeholder {0}: otherShown.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, other {그중 #개가 검색과 일치합니다. 하나를 선택하면 {modelName}용 사본이 저장됩니다.}}"
+msgid "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, other {그중 #개가 검색과 일치합니다. 그중 하나를 선택하면 JusPrin이 {modelName}용 사본을 저장합니다.}}"
 
 # AI Translated
 #. placeholder {0}: found.length
@@ -109,6 +109,13 @@ msgstr "{0, plural, other {가져온 프린터 #대가 이제 창 상단의 프�
 #: src/credits.ts
 msgid "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
 msgstr "{0, plural, other {가입 혜택으로 무료 크레딧 {granted}개를 받았습니다. {until}까지 사용할 수 있습니다.}}"
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window and the plural forms of the number of ticked filaments
+#. placeholder {0}: ticked.length
+#: src/components/AddPrinterForm.tsx
+msgid "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
+msgstr "{0, plural, other {#개를 선택했습니다. {first}이(가) 사용 중인 필라멘트가 됩니다. 프로젝트를 열면 창 상단의 필라멘트 버튼으로 다른 필라멘트로 바꿀 수 있습니다.}}"
 
 # AI Translated
 #: src/credits.ts
@@ -278,11 +285,6 @@ msgid "{days, plural, one {Last connected {days} day ago} other {Last connected 
 msgstr "{days, plural, other {{days}일 전에 마지막으로 연결됨}}"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "{defaultLabel}, until your preset is saved"
-msgstr "{defaultLabel}, 사전 설정이 저장될 때까지"
-
-# AI Translated
 #: ../HomeUI/src/history.ts
 msgid "{exports, plural, =1 {Exported once, never sent to a printer} one {Exported {exports} times, never sent to a printer} other {Exported {exports} times, never sent to a printer}}"
 msgstr "{exports, plural, =1 {한 번 내보냄, 프린터로 전송한 적 없음} other {{exports}번 내보냄, 프린터로 전송한 적 없음}}"
@@ -449,8 +451,8 @@ msgstr "{more, plural, other {{preset}, {filament} 외 필라멘트 #개.}}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, other {{first}, {second} 외 프린터 #대용입니다. 선택하면 {modelName}용 사본이 저장됩니다.}}"
+msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, other {{first}, {second} 외 프린터 #대용입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다.}}"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -474,8 +476,8 @@ msgstr "{more, plural, other {파일 외 #개를 열었습니다}}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, other {{first}, {second} 외 프린터 #대용 사전 설정입니다. 선택하면 {modelName}용 사본이 저장됩니다.}}"
+msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, other {{first}, {second} 외 프린터 #대용 사전 설정입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다.}}"
 
 # AI Translated
 #: src/components/AllSettings.tsx
@@ -721,6 +723,11 @@ msgid "{skipped, plural, =1 {When you import, JusPrin copies them with their fil
 msgstr "{skipped, plural, =1 {가져오면 JusPrin이 이 항목들을 필라멘트 및 출력 설정과 함께 복사하고 경고 표시가 있는 항목은 건너뜁니다.} other {가져오면 JusPrin이 이 항목들을 필라멘트 및 출력 설정과 함께 복사하고 경고 표시가 있는 항목 #개는 건너뜁니다.}}"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "{slotOneLabel}, until your preset is saved"
+msgstr "사전 설정이 저장될 때까지 {slotOneLabel}"
+
+# AI Translated
 #: src/components/AllSettings.tsx
 msgid "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
 msgstr "{slots, plural, other {슬롯 #개, 나란히}}"
@@ -916,6 +923,11 @@ msgstr "프린터 추가"
 #: src/components/AgentConnection.tsx
 msgid "Add key"
 msgstr "키 추가"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Add printer"
+msgstr "프린터 추가"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -2217,6 +2229,11 @@ msgid "If you skip, files are sliced for a stand-in printer with a 250 mm bed, n
 msgstr "건너뛰면 사용자의 프린터가 아니라 250 mm 베드의 임시 프린터에 맞춰 파일이 슬라이스됩니다. 출력하기 전에 프린터를 추가하세요. 나중에 홈 화면에서 추가할 수 있습니다."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "If you tick one of them, JusPrin saves a copy for the {modelName}."
+msgstr "그중 하나를 선택하면 JusPrin이 {modelName}용 사본을 저장합니다."
+
+# AI Translated
 #. The kind of an attached file
 #: src/components/AttachmentChip.tsx
 msgid "Image"
@@ -2655,18 +2672,18 @@ msgstr "다른 프린터용"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "다른 프린터용입니다. 선택하면 {modelName}용 사본이 저장됩니다."
+msgid "Made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "다른 프린터용입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "{first} 및 {second}용입니다. 선택하면 {modelName}용 사본이 저장됩니다."
+msgid "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "{first} 및 {second}용입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "{first}용입니다. 선택하면 {modelName}용 사본이 저장됩니다."
+msgid "Made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "{first}용입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다."
 
 # AI Translated
 #. {made} is the printer, filament and print settings, joined by ·
@@ -3225,6 +3242,11 @@ msgid "Others"
 msgstr "기타"
 
 # AI Translated
+#: src/components/LocalModelGroup.tsx
+msgid "Output limit (optional)"
+msgstr "출력 한도(선택 사항)"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Pan"
 msgstr "화면 이동"
@@ -3282,11 +3304,6 @@ msgstr "출력물 사진"
 #: src/components/Composer.tsx
 msgid "Photo or image"
 msgstr "사진 또는 이미지"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Picking one saves a copy for the {modelName}."
-msgstr "하나를 선택하면 {modelName}용 사본이 저장됩니다."
 
 # AI Translated
 #: src/components/BalancePanel.tsx
@@ -4108,16 +4125,6 @@ msgid "Signing you in…"
 msgstr "로그인하는 중…"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — choose a filament later"
-msgstr "건너뛰기 — 나중에 필라멘트 선택"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — start with {defaultLabel}"
-msgstr "건너뛰기 — {defaultLabel}(으)로 시작"
-
-# AI Translated
 #: ../HomeUI/src/components/Onboarding.tsx
 msgid "Skip for now"
 msgstr "지금은 건너뛰기"
@@ -4449,6 +4456,12 @@ msgid "The model must support tools, and its context length in the app that runs
 msgstr "모델이 도구를 지원해야 하며, 모델을 실행하는 앱의 컨텍스트 길이가 32k 이상이어야 합니다."
 
 # AI Translated
+# Needs human review: the word for "tokens" (the unit an AI model's reply is limited in)
+#: src/components/LocalModelGroup.tsx
+msgid "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+msgstr "응답 하나가 사용할 수 있는 최대 토큰 수입니다. 비워 두면 모델을 실행하는 앱의 한도를 사용합니다."
+
+# AI Translated
 #: src/components/OrcaImport.tsx
 msgid "The open project still uses the same printer as before. {app}’s own files were not changed."
 msgstr "열린 프로젝트는 여전히 이전과 같은 프린터를 사용합니다. {app}의 파일은 변경되지 않았습니다."
@@ -4581,6 +4594,11 @@ msgstr "이 창에서 JusPrin에 연결할 수 없습니다"
 #: src/components/ModelPickers.tsx
 msgid "Thorough"
 msgstr "꼼꼼하게"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Tick every filament you use. You can add others later."
+msgstr "사용하는 필라멘트를 모두 선택하세요. 다른 필라멘트는 나중에 추가할 수 있습니다."
 
 # AI Translated
 #: src/components/SetupCard.tsx
@@ -4853,8 +4871,8 @@ msgstr "가져오면 JusPrin이 이 항목들을 복사합니다."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Which filament do you want to start with?"
-msgstr "어떤 필라멘트로 시작하시겠습니까?"
+msgid "Which filaments do you print with?"
+msgstr "어떤 필라멘트로 출력하시나요?"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -4960,6 +4978,27 @@ msgid "You have version {running}. Your projects, printers and settings stay whe
 msgstr "현재 버전은 {running}입니다. 새 버전을 설치해도 프로젝트, 프린터, 설정은 그대로 유지됩니다. 설치는 프린터에서 이미 진행 중인 출력에 영향을 주지 않습니다."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+msgstr "선택한 필라멘트가 없습니다. 지금 프린터를 추가하면 {modelName} 프로필의 기본값인 {defaultLabel}을(를) 사용합니다."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+msgstr "선택한 필라멘트가 없습니다. 지금 프린터를 추가하면 {modelName} 프로필의 기본값을 사용합니다."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 1. {first} will be the filament in use."
+msgstr "1개를 선택했습니다. {first}이(가) 사용 중인 필라멘트가 됩니다."
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+msgstr "2개를 선택했습니다. {first}이(가) 사용 중인 필라멘트가 됩니다. 프로젝트를 열면 창 상단의 필라멘트 버튼으로 {second}(으)로 바꿀 수 있습니다."
+
+# AI Translated
 #: src/components/SetupLocalTool.tsx
 msgid "You won’t need to set this up again after a normal JusPrin restart."
 msgstr "일반적으로 JusPrin을 다시 시작한 후에는 다시 설정할 필요가 없습니다."
@@ -5013,18 +5052,18 @@ msgstr "{base} 기반의 내 사전 설정"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "다른 프린터용으로 만든 내 사전 설정입니다. 선택하면 {modelName}용 사본이 저장됩니다."
+msgid "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "다른 프린터용 사전 설정입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "{first} 및 {second}용으로 만든 내 사전 설정입니다. 선택하면 {modelName}용 사본이 저장됩니다."
+msgid "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "{first} 및 {second}용 사전 설정입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "{first}용으로 만든 내 사전 설정입니다. 선택하면 {modelName}용 사본이 저장됩니다."
+msgid "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "{first}용 사전 설정입니다. 선택하면 JusPrin이 {modelName}용 사본을 저장합니다."
 
 # AI Translated
 #: ../HomeUI/src/App.tsx

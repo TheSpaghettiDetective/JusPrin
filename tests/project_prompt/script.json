@@ -673,7 +673,8 @@
         "filamentPresets": [
          "Bambu PETG HF @BBL X1C"
         ],
-        "plateType": "Textured PEI Plate"
+        "plateType": "Textured PEI Plate",
+        "userConfirmed": true
        }
       },
       {
@@ -1254,7 +1255,8 @@
        "arguments": {
         "filamentPresets": [
          "Bambu PETG HF @BBL X1C"
-        ]
+        ],
+        "userConfirmed": true
        }
       },
       {
@@ -1291,7 +1293,8 @@
        "arguments": {
         "filamentPresets": [
          "Bambu PETG HF @BBL X1C"
-        ]
+        ],
+        "userConfirmed": true
        }
       },
       {
@@ -1303,7 +1306,8 @@
           "plateId": "{{workspace/plateId/2}}",
           "bedType": "Smooth Cool Plate"
          }
-        ]
+        ],
+        "userConfirmed": true
        }
       },
       {

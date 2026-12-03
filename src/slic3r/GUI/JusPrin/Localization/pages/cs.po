@@ -71,14 +71,14 @@ msgstr "{0, plural, one {Ještě # shoda. Zpřesněte hledání dalším psaním
 # AI Translated
 #. placeholder {0}: others.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {Ještě # další. Výběrem se uloží kopie pro {modelName}.} few {Ještě # další. Výběrem se uloží kopie pro {modelName}.} many {Ještě # dalšího. Výběrem se uloží kopie pro {modelName}.} other {Ještě # dalších. Výběrem se uloží kopie pro {modelName}.}}"
+msgid "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {Ještě # další. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.} few {Ještě # další. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.} many {Ještě # dalšího. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.} other {Ještě # dalších. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: otherShown.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {Hledání odpovídá # z nich. Výběrem se uloží kopie pro {modelName}.} few {Hledání odpovídají # z nich. Výběrem se uloží kopie pro {modelName}.} many {Hledání odpovídá # z nich. Výběrem se uloží kopie pro {modelName}.} other {Hledání odpovídá # z nich. Výběrem se uloží kopie pro {modelName}.}}"
+msgid "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {Hledání odpovídá # z nich. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.} few {Hledání odpovídají # z nich. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.} many {Hledání odpovídá # z nich. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.} other {Hledání odpovídá # z nich. Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: found.length
@@ -109,6 +109,13 @@ msgstr "{0, plural, one {Importovaná tiskárna (#) je nyní v nabídce tiskáre
 #: src/credits.ts
 msgid "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
 msgstr "{0, plural, one {Za registraci jste získali {granted} kredit zdarma, platný do {until}.} few {Za registraci jste získali {granted} kredity zdarma, platné do {until}.} many {Za registraci jste získali {granted} kreditu zdarma, platné do {until}.} other {Za registraci jste získali {granted} kreditů zdarma, platných do {until}.}}"
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window and the plural forms of the number of ticked filaments
+#. placeholder {0}: ticked.length
+#: src/components/AddPrinterForm.tsx
+msgid "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
+msgstr "{0, plural, one {Zaškrtli jste # filament. {first} bude použitý filament. Když je otevřený projekt, můžete přepnout na ostatní tlačítkem filamentu v horní části okna.} few {Zaškrtli jste # filamenty. {first} bude použitý filament. Když je otevřený projekt, můžete přepnout na ostatní tlačítkem filamentu v horní části okna.} many {Zaškrtli jste # filamentu. {first} bude použitý filament. Když je otevřený projekt, můžete přepnout na ostatní tlačítkem filamentu v horní části okna.} other {Zaškrtli jste # filamentů. {first} bude použitý filament. Když je otevřený projekt, můžete přepnout na ostatní tlačítkem filamentu v horní části okna.}}"
 
 # AI Translated
 #: src/credits.ts
@@ -278,11 +285,6 @@ msgid "{days, plural, one {Last connected {days} day ago} other {Last connected 
 msgstr "{days, plural, one {Naposledy připojeno před {days} dnem} few {Naposledy připojeno před {days} dny} many {Naposledy připojeno před {days} dne} other {Naposledy připojeno před {days} dny}}"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "{defaultLabel}, until your preset is saved"
-msgstr "{defaultLabel}, dokud nebude vaše předvolba uložena"
-
-# AI Translated
 #: ../HomeUI/src/history.ts
 msgid "{exports, plural, =1 {Exported once, never sent to a printer} one {Exported {exports} times, never sent to a printer} other {Exported {exports} times, never sent to a printer}}"
 msgstr "{exports, plural, =1 {Exportováno jednou, nikdy neodesláno do tiskárny} one {Exportováno {exports}krát, nikdy neodesláno do tiskárny} few {Exportováno {exports}krát, nikdy neodesláno do tiskárny} many {Exportováno {exports}krát, nikdy neodesláno do tiskárny} other {Exportováno {exports}krát, nikdy neodesláno do tiskárny}}"
@@ -449,8 +451,8 @@ msgstr "{more, plural, one {{preset} s filamentem {filament} a # dalším filame
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Určeno pro {first}, {second} a # další tiskárnu. Výběrem se uloží kopie pro {modelName}.} few {Určeno pro {first}, {second} a # další tiskárny. Výběrem se uloží kopie pro {modelName}.} many {Určeno pro {first}, {second} a # další tiskárny. Výběrem se uloží kopie pro {modelName}.} other {Určeno pro {first}, {second} a # dalších tiskáren. Výběrem se uloží kopie pro {modelName}.}}"
+msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Určeno pro {first}, {second} a # další tiskárnu. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.} few {Určeno pro {first}, {second} a # další tiskárny. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.} many {Určeno pro {first}, {second} a # další tiskárny. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.} other {Určeno pro {first}, {second} a # dalších tiskáren. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.}}"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -474,8 +476,8 @@ msgstr "{more, plural, one {Otevřen soubor a # další} few {Otevřen soubor a 
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Vaše předvolba, určená pro {first}, {second} a # další tiskárnu. Výběrem se uloží kopie pro {modelName}.} few {Vaše předvolba, určená pro {first}, {second} a # další tiskárny. Výběrem se uloží kopie pro {modelName}.} many {Vaše předvolba, určená pro {first}, {second} a # další tiskárny. Výběrem se uloží kopie pro {modelName}.} other {Vaše předvolba, určená pro {first}, {second} a # dalších tiskáren. Výběrem se uloží kopie pro {modelName}.}}"
+msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Vaše předvolba, určená pro {first}, {second} a # další tiskárnu. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.} few {Vaše předvolba, určená pro {first}, {second} a # další tiskárny. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.} many {Vaše předvolba, určená pro {first}, {second} a # další tiskárny. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.} other {Vaše předvolba, určená pro {first}, {second} a # dalších tiskáren. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}.}}"
 
 # AI Translated
 #: src/components/AllSettings.tsx
@@ -721,6 +723,11 @@ msgid "{skipped, plural, =1 {When you import, JusPrin copies them with their fil
 msgstr "{skipped, plural, =1 {Při importu je JusPrin zkopíruje i s jejich filamenty a nastaveními tisku a vynechá položku s výstražným symbolem.} one {Při importu je JusPrin zkopíruje i s jejich filamenty a nastaveními tisku a vynechá # položku s výstražným symbolem.} few {Při importu je JusPrin zkopíruje i s jejich filamenty a nastaveními tisku a vynechá # položky s výstražným symbolem.} many {Při importu je JusPrin zkopíruje i s jejich filamenty a nastaveními tisku a vynechá # položky s výstražným symbolem.} other {Při importu je JusPrin zkopíruje i s jejich filamenty a nastaveními tisku a vynechá # položek s výstražným symbolem.}}"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "{slotOneLabel}, until your preset is saved"
+msgstr "{slotOneLabel}, dokud nebude vaše předvolba uložena"
+
+# AI Translated
 #: src/components/AllSettings.tsx
 msgid "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
 msgstr "{slots, plural, one {# slot, vedle sebe} few {# sloty, vedle sebe} many {# slotu, vedle sebe} other {# slotů, vedle sebe}}"
@@ -916,6 +923,11 @@ msgstr "Přidat tiskárnu"
 #: src/components/AgentConnection.tsx
 msgid "Add key"
 msgstr "Přidat klíč"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Add printer"
+msgstr "Přidat tiskárnu"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -2216,6 +2228,11 @@ msgid "If you skip, files are sliced for a stand-in printer with a 250 mm bed, n
 msgstr "Pokud tento krok přeskočíte, soubory se budou slicovat pro zástupnou tiskárnu s podložkou 250 mm, ne pro tu vaši. Před jakýmkoli tiskem svou tiskárnu přidejte. Můžete to udělat později na domovské obrazovce."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "If you tick one of them, JusPrin saves a copy for the {modelName}."
+msgstr "Pokud jednu z nich zaškrtnete, JusPrin uloží kopii pro {modelName}."
+
+# AI Translated
 #. The kind of an attached file
 #: src/components/AttachmentChip.tsx
 msgid "Image"
@@ -2656,18 +2673,18 @@ msgstr "Určeno pro jiné tiskárny"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Určeno pro jiné tiskárny. Výběrem se uloží kopie pro {modelName}."
+msgid "Made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Určeno pro jiné tiskárny. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Určeno pro {first} a {second}. Výběrem se uloží kopie pro {modelName}."
+msgid "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Určeno pro {first} a {second}. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Určeno pro {first}. Výběrem se uloží kopie pro {modelName}."
+msgid "Made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Určeno pro {first}. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}."
 
 # AI Translated
 #. {made} is the printer, filament and print settings, joined by ·
@@ -3226,6 +3243,11 @@ msgid "Others"
 msgstr "Ostatní"
 
 # AI Translated
+#: src/components/LocalModelGroup.tsx
+msgid "Output limit (optional)"
+msgstr "Limit výstupu (volitelné)"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Pan"
 msgstr "Posun"
@@ -3283,11 +3305,6 @@ msgstr "Fotografie vytištěného objektu"
 #: src/components/Composer.tsx
 msgid "Photo or image"
 msgstr "Fotografie nebo obrázek"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Picking one saves a copy for the {modelName}."
-msgstr "Výběrem se uloží kopie pro {modelName}."
 
 # AI Translated
 #: src/components/BalancePanel.tsx
@@ -4111,16 +4128,6 @@ msgid "Signing you in…"
 msgstr "Přihlašování…"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — choose a filament later"
-msgstr "Přeskočit — filament zvolím později"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — start with {defaultLabel}"
-msgstr "Přeskočit — začít s {defaultLabel}"
-
-# AI Translated
 #: ../HomeUI/src/components/Onboarding.tsx
 msgid "Skip for now"
 msgstr "Prozatím přeskočit"
@@ -4452,6 +4459,12 @@ msgid "The model must support tools, and its context length in the app that runs
 msgstr "Model musí podporovat nástroje (tools) a jeho délka kontextu v aplikaci, která ho spouští, musí být alespoň 32k."
 
 # AI Translated
+# Needs human review: the word for "tokens" (the unit an AI model's reply is limited in)
+#: src/components/LocalModelGroup.tsx
+msgid "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+msgstr "Nejvyšší počet tokenů, které může odpověď využít. Nechte prázdné, aby se použil limit aplikace, která model spouští."
+
+# AI Translated
 #: src/components/OrcaImport.tsx
 msgid "The open project still uses the same printer as before. {app}’s own files were not changed."
 msgstr "Otevřený projekt stále používá stejnou tiskárnu jako předtím. Vlastní soubory aplikace {app} nebyly změněny."
@@ -4584,6 +4597,11 @@ msgstr "Toto okno se nemohlo spojit s JusPrinem"
 #: src/components/ModelPickers.tsx
 msgid "Thorough"
 msgstr "Důkladná"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Tick every filament you use. You can add others later."
+msgstr "Zaškrtněte všechny filamenty, které používáte. Další můžete přidat později."
 
 # AI Translated
 #: src/components/SetupCard.tsx
@@ -4856,8 +4874,8 @@ msgstr "Při importu je JusPrin zkopíruje."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Which filament do you want to start with?"
-msgstr "S jakým filamentem chcete začít?"
+msgid "Which filaments do you print with?"
+msgstr "Jaké filamenty používáte k tisku?"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -4963,6 +4981,27 @@ msgid "You have version {running}. Your projects, printers and settings stay whe
 msgstr "Máte verzi {running}. Vaše projekty, tiskárny a nastavení zůstanou, když nainstalujete novou. Instalace neovlivní tisk, který vaše tiskárna právě provádí."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+msgstr "Nezaškrtli jste žádný filament. Pokud tiskárnu přidáte nyní, použije se {defaultLabel}, výchozí hodnota profilu {modelName}."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+msgstr "Nezaškrtli jste žádný filament. Pokud tiskárnu přidáte nyní, použije se výchozí hodnota profilu {modelName}."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 1. {first} will be the filament in use."
+msgstr "Zaškrtli jste 1 filament. {first} bude použitý filament."
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+msgstr "Zaškrtli jste 2 filamenty. {first} bude použitý filament. Když je otevřený projekt, můžete na {second} přepnout tlačítkem filamentu v horní části okna."
+
+# AI Translated
 #: src/components/SetupLocalTool.tsx
 msgid "You won’t need to set this up again after a normal JusPrin restart."
 msgstr "Po běžném restartu JusPrinu to nebude nutné znovu nastavovat."
@@ -5016,18 +5055,18 @@ msgstr "Vaše předvolba, založená na {base}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Vaše předvolba, určená pro jiné tiskárny. Výběrem se uloží kopie pro {modelName}."
+msgid "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Vaše předvolba, určená pro jiné tiskárny. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Vaše předvolba, určená pro {first} a {second}. Výběrem se uloží kopie pro {modelName}."
+msgid "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Vaše předvolba, určená pro {first} a {second}. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Vaše předvolba, určená pro {first}. Výběrem se uloží kopie pro {modelName}."
+msgid "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Vaše předvolba, určená pro {first}. Pokud ji zaškrtnete, JusPrin uloží kopii pro {modelName}."
 
 # AI Translated
 #: ../HomeUI/src/App.tsx

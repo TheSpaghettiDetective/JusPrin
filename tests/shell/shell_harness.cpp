@@ -5260,13 +5260,24 @@ private:
         for (const auto& entry : options["plates"])
             if (entry.value("type", 0) != options.value("defaultPlate", 0))
                 plate = entry.value("type", 0);
-        std::string filament;
-        for (const auto& entry : options["filaments"])
-            if (entry.value("name", "") != options.value("defaultFilament", "") && filament.empty())
-                filament = entry.value("name", "");
+        // Two filaments that fit, neither the profile's default: the first
+        // ticked goes in slot 1, the second only into the filament list,
+        // preferably one that is not there yet.
+        std::string filament, extra;
+        for (const auto& entry : options["filaments"]) {
+            const std::string candidate = entry.value("name", "");
+            if (candidate == options.value("defaultFilament", ""))
+                continue;
+            const Preset* preset = wxGetApp().preset_bundle->filaments.find_preset(candidate, false);
+            if (filament.empty())
+                filament = candidate;
+            else if (extra.empty() || (preset != nullptr && !preset->is_visible))
+                extra = candidate;
+        }
+        check(!extra.empty(), "form_offers_a_second_filament_that_fits");
 
         send({{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", plate},
-              {"filament", filament}, {"deviceId", "FAKE001"}});
+              {"filaments", {filament, extra}}, {"deviceId", "FAKE001"}});
         const std::string name = panel.session_json().value("printerName", "");
         const Preset*     saved = printer_profile(name);
         check(!panel.session_json().contains("form") && saved != nullptr && saved->is_user() &&
@@ -5277,8 +5288,11 @@ private:
                   int(wxGetApp().preset_bundle->project_config.opt_enum<BedType>("curr_bed_type")) == plate,
               "form_starts_the_printer_on_the_chosen_plate");
         check(!wxGetApp().preset_bundle->filament_presets.empty() && wxGetApp().preset_bundle->filament_presets.front() == filament,
-              "form_starts_the_printer_with_the_chosen_filament");
-        std::cerr << "HARNESS FORM saved " << name << " plate=" << plate << " filament=" << filament << '\n';
+              "form_starts_the_printer_with_the_first_filament_ticked");
+        const Preset* listed = wxGetApp().preset_bundle->filaments.find_preset(extra, false);
+        check(listed != nullptr && listed->is_visible && wxGetApp().app_config->get(AppConfig::SECTION_FILAMENTS, extra) == "true",
+              "form_puts_the_other_filament_ticked_in_the_filament_list");
+        std::cerr << "HARNESS FORM saved " << name << " plate=" << plate << " filament=" << filament << " also=" << extra << '\n';
 
         SetupCommands::select_printer_preset(*m_plater, kSetupFixturePrinter);
         check(Printers::remove_named_printer(*m_plater, name).empty() &&
@@ -5295,7 +5309,7 @@ private:
         if (!others.empty()) {
             const std::string other = others[0].value("name", "");
             const std::string label = others[0].value("label", "");
-            send({{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", plate}, {"filament", other}});
+            send({{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", plate}, {"filaments", {other}}});
             const std::string added  = panel.session_json().value("printerName", "");
             const std::string copy   = label + " @" + added;
             const Preset*     copied = wxGetApp().preset_bundle->filaments.find_preset(copy, false);

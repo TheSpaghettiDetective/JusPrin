@@ -377,38 +377,50 @@ void OrcaPrinterBackend::prepare_setup_options()
             m_own_filaments.push_back(preset);
 }
 
+std::string OrcaPrinterBackend::copy_filament(const std::string& printer, const std::string& filament, std::string& made)
+{
+    PresetBundle* presets = wxGetApp().preset_bundle;
+    if (presets->printers.get_selected_preset_name() != printer)
+        throw std::logic_error("A filament was to be copied for " + printer + ", which is not the selected printer");
+    const Preset* source = presets->filaments.find_preset(filament, false);
+    if (source == nullptr || source->name != filament)
+        return "The filament " + filament + " is no longer there.";
+    // OrcaSlicer's own "Add preset for new printer"
+    // (CreatePresetForPrinterDialog): a copy named "<name> @<printer>",
+    // made for that printer alone, so a printer change keeps it.
+    const std::string name = source->alias.empty() ? source->name : source->alias;
+    const std::string copy = name + " @" + printer;
+    if (const Preset* existing = presets->filaments.find_preset(copy, false); existing == nullptr || existing->name != copy) {
+        const auto first = [source](const char* key) {
+            const auto* values = source->config.option<ConfigOptionStrings>(key);
+            return values != nullptr && !values->values.empty() ? values->values.front() : std::string();
+        };
+        DynamicConfig made_for;
+        made_for.set_key_value("filament_vendor", new ConfigOptionStrings({first("filament_vendor")}));
+        made_for.set_key_value("compatible_printers", new ConfigOptionStrings({printer}));
+        made_for.set_key_value("filament_type", new ConfigOptionStrings({first("filament_type")}));
+        std::vector<std::string> failures;
+        if (!presets->filaments.clone_presets_for_filament(source, failures, name, source->filament_id, made_for, printer))
+            return "A copy of " + name + " for " + printer + " could not be saved" + (failures.empty() ? "." : ": a preset named " + failures.front() + " already exists.");
+        if (wxGetApp().mainframe)
+            wxGetApp().mainframe->update_side_preset_ui();
+    }
+    made = copy;
+    return {};
+}
+
 std::string OrcaPrinterBackend::start_with_filament(const std::string& printer, const std::string& filament, bool copy,
                                                     std::string& used)
 {
     PresetBundle* presets = wxGetApp().preset_bundle;
     if (presets->printers.get_selected_preset_name() != printer)
         throw std::logic_error("A filament was chosen for " + printer + ", which is not the selected printer");
-    const Preset* source  = presets->filaments.find_preset(filament, false);
-    if (source == nullptr || source->name != filament)
-        return "The filament " + filament + " is no longer there.";
     std::string chosen = filament;
     if (copy) {
-        // OrcaSlicer's own "Add preset for new printer"
-        // (CreatePresetForPrinterDialog): a copy named "<name> @<printer>",
-        // made for that printer alone, so a printer change keeps it.
-        const std::string name = source->alias.empty() ? source->name : source->alias;
-        chosen                 = name + " @" + printer;
-        if (const Preset* existing = presets->filaments.find_preset(chosen, false); existing == nullptr || existing->name != chosen) {
-            const auto first = [source](const char* key) {
-                const auto* values = source->config.option<ConfigOptionStrings>(key);
-                return values != nullptr && !values->values.empty() ? values->values.front() : std::string();
-            };
-            DynamicConfig made_for;
-            made_for.set_key_value("filament_vendor", new ConfigOptionStrings({first("filament_vendor")}));
-            made_for.set_key_value("compatible_printers", new ConfigOptionStrings({printer}));
-            made_for.set_key_value("filament_type", new ConfigOptionStrings({first("filament_type")}));
-            std::vector<std::string> failures;
-            if (!presets->filaments.clone_presets_for_filament(source, failures, name, source->filament_id, made_for, printer))
-                return "A copy of " + name + " for " + printer + " could not be saved" + (failures.empty() ? "." : ": a preset named " + failures.front() + " already exists.");
-            if (wxGetApp().mainframe)
-                wxGetApp().mainframe->update_side_preset_ui();
-        }
-    }
+        if (const std::string problem = copy_filament(printer, filament, chosen); !problem.empty())
+            return problem;
+    } else if (const Preset* source = presets->filaments.find_preset(filament, false); source == nullptr || source->name != filament)
+        return "The filament " + filament + " is no longer there.";
     if (!SetupCommands::select_filament_preset(m_plater, 0, chosen))
         return "The filament " + chosen + " could not be put in slot 1.";
     used = chosen;
@@ -458,7 +470,7 @@ std::string OrcaPrinterBackend::add_printer(const AddPrinterRequest& request, Sa
 
     std::string error;
     if (!SetupCommands::install_and_select_printer(m_plater, request.vendor_id, request.model_id, request.variant,
-                                                  request.material, error))
+                                                  request.material, error, request.more_materials))
         return error.empty() ? std::string("This printer could not be installed.") : error;
 
     if (was_clean && no_project_file) {

@@ -33,6 +33,8 @@ Click the filament in the header. The menu has:
 
 - **COLOUR**: click a colour to set the filament's colour. The + after them (**Other colour…**) opens a colour picker.
 - **FILAMENTS FOR THIS PRINTER**: click one to print with it, or **Other filament…** to pick from all of them.
+
+When you ask the AI for a filament that isn't in the menu yet, such as ASA for a part that will sit in the sun, it can add the profile the app has for this printer and says so in its reply. From then on that filament is in the menu too.
 - **Use what's loaded on the printer…**, when the printer reports what is loaded in it.
 - **Filament settings…**, **Ask AI about filament settings…** and **Calibrate this filament…**.
 
@@ -47,7 +49,7 @@ With no printer chosen yet, **Printer settings…** starts adding a printer inst
 ## Add a printer
 
 1. On Home, click **+ Add printer** at the top of the printers, or choose **Add a printer…** in the **Printer** menu. A chat titled **Add a printer** opens.
-2. Say which printer you have, in your own words, or pick it from a list: **Browse the full printer list** at the top of the chat opens a form that asks **Which printer?** and then **Which plate is on it?**.
+2. Say which printer you have, in your own words, or pick it from a list: **Browse the full printer list** at the top of the chat opens a form that asks **Which printer?**, then **Which plate is on it?**, then **Which filaments do you print with?**. Tick every filament you use and click **Add printer**. The first one you tick is the filament in use; the others wait under the filament button at the top of the window once a project is open.
 3. The printer is saved under its own name and shows on Home. You can add two printers of the same model; each gets a name of its own.
 
 If you skipped choosing a printer the first time JusPrin started, it uses a stand-in, a generic 250 mm Klipper printer, until you add yours.

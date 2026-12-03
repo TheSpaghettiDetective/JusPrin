@@ -186,7 +186,7 @@
     "type": "function"
   },
   {
-    "description": "Apply an atomic settings patch immediately. Requires the sessionId and revision from a preview of the same scope, target, changes and persistAs; edits to the model since that preview do not matter, a settings change does. A process, filament or printer change is not undone by project Undo; an object override is. With persistAs the preset is saved as well, and savedAs names what it was saved as; without it the change is kept with the project.",
+    "description": "Apply an atomic settings patch immediately. Requires the sessionId and revision from a preview of the same scope, target, changes and persistAs; edits to the model since that preview do not matter, a settings change does. A process, filament or printer change is not undone by project Undo; an object override is. With persistAs the preset is saved as well, and savedAs names what it was saved as; without it the change is kept with the project. A change the user has to make at the printer (another spool, plate, nozzle or printer) needs userConfirmed true: the user asked for it in their own words or said yes when you asked. Without it the call is refused with needs_step and the changes it names; ask the user about those.",
     "name": "settings_apply_patch",
     "parameters": {
       "additionalProperties": false,
@@ -238,6 +238,9 @@
           },
           "required": [],
           "type": "object"
+        },
+        "userConfirmed": {
+          "type": "boolean"
         }
       },
       "required": [

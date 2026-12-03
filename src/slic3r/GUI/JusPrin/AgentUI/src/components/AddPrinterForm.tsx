@@ -1,12 +1,13 @@
 // The printer form: "Browse the full printer list" in the printer panel's
 // header opens it over the conversation, for a person who would rather pick
 // their printer than describe it. Three steps, as the canvas's Add a printer
-// boards draw them -- which printer, which plate, which filament to start
-// with -- and the plate step only where OrcaSlicer offers a plate choice.
-// The filament step lists the person's own presets, the profile's
-// suggestions and every filament that fits; under the list, the ways out:
-// filaments made for other printers (copied for this one when picked) and
-// creating a preset in OrcaSlicer's own window.
+// boards draw them -- which printer, which plate, which filaments the person
+// prints with -- and the plate step only where OrcaSlicer offers a plate
+// choice. The filament step lists the person's own presets, the profile's
+// suggestions and every filament that fits, each with a tick box; under the
+// list, the ways out: filaments made for other printers (copied for this one
+// when ticked) and creating a preset in OrcaSlicer's own window. The first
+// filament ticked goes in slot 1; the others join the filament list.
 //
 // Everything it offers comes from the app (PrinterConversation::form_json):
 // the catalogue, the Bambu Lab printers found on the network, and for the
@@ -27,7 +28,8 @@ export interface PrinterFormChoice {
   catalogId: string;
   nozzle: number;
   plate?: number;
-  filament?: string;
+  // In the order they were ticked; the first goes in slot 1.
+  filaments?: string[];
   deviceId?: string;
   // Add the printer, then open OrcaSlicer's Create filament window.
   create?: boolean;
@@ -46,20 +48,20 @@ function madeForSentence(printers: string[], yours: boolean, modelName: string):
   const [first, second] = printers;
   const more = printers.length - 2;
   if (yours) {
-    if (printers.length === 0) return t`Your preset, made for other printers. Picking it saves a copy for the ${modelName}.`;
-    if (printers.length === 1) return t`Your preset, made for the ${first}. Picking it saves a copy for the ${modelName}.`;
-    if (printers.length === 2) return t`Your preset, made for the ${first} and ${second}. Picking it saves a copy for the ${modelName}.`;
+    if (printers.length === 0) return t`Your preset, made for other printers. Ticking it saves a copy for the ${modelName}.`;
+    if (printers.length === 1) return t`Your preset, made for the ${first}. Ticking it saves a copy for the ${modelName}.`;
+    if (printers.length === 2) return t`Your preset, made for the ${first} and ${second}. Ticking it saves a copy for the ${modelName}.`;
     return plural(more, {
-      one: `Your preset, made for the ${first}, ${second} and # other printer. Picking it saves a copy for the ${modelName}.`,
-      other: `Your preset, made for the ${first}, ${second} and # other printers. Picking it saves a copy for the ${modelName}.`,
+      one: `Your preset, made for the ${first}, ${second} and # other printer. Ticking it saves a copy for the ${modelName}.`,
+      other: `Your preset, made for the ${first}, ${second} and # other printers. Ticking it saves a copy for the ${modelName}.`,
     });
   }
-  if (printers.length === 0) return t`Made for other printers. Picking it saves a copy for the ${modelName}.`;
-  if (printers.length === 1) return t`Made for the ${first}. Picking it saves a copy for the ${modelName}.`;
-  if (printers.length === 2) return t`Made for the ${first} and ${second}. Picking it saves a copy for the ${modelName}.`;
+  if (printers.length === 0) return t`Made for other printers. Ticking it saves a copy for the ${modelName}.`;
+  if (printers.length === 1) return t`Made for the ${first}. Ticking it saves a copy for the ${modelName}.`;
+  if (printers.length === 2) return t`Made for the ${first} and ${second}. Ticking it saves a copy for the ${modelName}.`;
   return plural(more, {
-    one: `Made for the ${first}, ${second} and # other printer. Picking it saves a copy for the ${modelName}.`,
-    other: `Made for the ${first}, ${second} and # other printers. Picking it saves a copy for the ${modelName}.`,
+    one: `Made for the ${first}, ${second} and # other printer. Ticking it saves a copy for the ${modelName}.`,
+    other: `Made for the ${first}, ${second} and # other printers. Ticking it saves a copy for the ${modelName}.`,
   });
 }
 
@@ -85,6 +87,7 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
   const [plate, setPlate] = useState<number>();
   const [query, setQuery] = useState('');
   const [showOthers, setShowOthers] = useState(false);
+  const [ticked, setTicked] = useState<string[]>([]);
   // The Create a filament preset sheet, which says what happens before it does.
   const [creating, setCreating] = useState(false);
   // Finishing waits for the app: it either closes the form or says why not.
@@ -114,12 +117,17 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
     setPlate(options.plates.some((entry) => entry.type === options.defaultPlate) ? options.defaultPlate : options.plates[0]?.type);
   }, [options?.catalogId, options?.nozzle]);
 
-  const finish = (filament?: string, create = false) => {
+  // Another printer or nozzle offers other filaments: the ticks start over.
+  useEffect(() => { setTicked([]); }, [catalogId, nozzle]);
+
+  const finish = (filaments: string[], create = false) => {
     if (!catalogId || nozzle === undefined || !options) return;
     setFinishing(true);
-    onFinish({ catalogId, nozzle, ...(offersPlates ? { plate } : {}), ...(filament ? { filament } : {}),
+    onFinish({ catalogId, nozzle, ...(offersPlates ? { plate } : {}), ...(filaments.length ? { filaments } : {}),
       ...(deviceId ? { deviceId } : {}), ...(create ? { create: true } : {}) });
   };
+  const toggle = (name: string) =>
+    setTicked((names) => names.includes(name) ? names.filter((entry) => entry !== name) : [...names, name]);
 
   const loadingNote = !options || form.loading
     ? <p className="printer-form-note"><Trans>Reading this printer’s profiles…</Trans></p>
@@ -169,6 +177,21 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
     .map((name) => filaments.find((entry) => entry.name === name))
     .filter((entry): entry is PrinterFormFilament => entry !== undefined);
   const defaultLabel = filaments.find((entry) => entry.name === options?.defaultFilament)?.label;
+  const labelOf = (name: string) => [...own, ...filaments, ...others].find((entry) => entry.name === name)?.label ?? name;
+  const [first, second] = ticked.map(labelOf);
+  const slotOneLabel = first ?? defaultLabel;
+  // What adding the printer now does with the ticks: the first ticked goes
+  // in slot 1, the others wait under the filament button.
+  const summary = ticked.length === 0
+    ? defaultLabel !== undefined
+      ? t`You haven’t ticked a filament. If you add the printer now, it uses ${defaultLabel}, the ${modelName} profile’s default.`
+      : t`You haven’t ticked a filament. If you add the printer now, it uses the ${modelName} profile’s default.`
+    : ticked.length === 1 ? t`You ticked 1. ${first} will be the filament in use.`
+      : ticked.length === 2
+        ? t`You ticked 2. ${first} will be the filament in use. Once a project is open, you can switch to ${second} with the filament button at the top of the window.`
+        : plural(ticked.length, {
+          other: `You ticked #. ${first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.`,
+        });
 
   const detail = (entry: PrinterFormFilament, isDefault = false) => {
     const { madeFor, base } = entry;
@@ -183,7 +206,11 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
     return null;
   };
   const row = (entry: PrinterFormFilament, key: string, isDefault = false) =>
-    <button type="button" key={key} className="printer-form-option" disabled={finishing} onClick={() => finish(entry.name)}>
+    <button type="button" key={key} role="checkbox" aria-checked={ticked.includes(entry.name)}
+      className="printer-form-option printer-form-tick" disabled={finishing} onClick={() => toggle(entry.name)}>
+      <span className="printer-form-check-box" aria-hidden="true">
+        {ticked.includes(entry.name) && <span className="jp-icon jp-icon-check" />}
+      </span>
       <span className="printer-form-option-copy">
         <span className="printer-form-option-name">{entry.label}</span>
         {detail(entry, isDefault)}
@@ -198,14 +225,14 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
     <span className="printer-form-option-name"><Trans>Create a filament preset…</Trans></span>
   </button>;
   // Its second line says what ticking it would add for what is typed.
-  const toggleDetail = showOthers ? t`Picking one saves a copy for the ${modelName}.`
+  const toggleDetail = showOthers ? t`If you tick one of them, JusPrin saves a copy for the ${modelName}.`
     : !wanted ? plural(others.length, {
-      one: `# more. Picking one saves a copy for the ${modelName}.`,
-      other: `# more. Picking one saves a copy for the ${modelName}.`,
+      one: `# more. If you tick one of them, JusPrin saves a copy for the ${modelName}.`,
+      other: `# more. If you tick one of them, JusPrin saves a copy for the ${modelName}.`,
     })
       : otherShown.length > 0 ? plural(otherShown.length, {
-        one: `# of them match your search. Picking one saves a copy for the ${modelName}.`,
-        other: `# of them match your search. Picking one saves a copy for the ${modelName}.`,
+        one: `# of them match your search. If you tick one of them, JusPrin saves a copy for the ${modelName}.`,
+        other: `# of them match your search. If you tick one of them, JusPrin saves a copy for the ${modelName}.`,
       })
         : plural(others.length, {
           one: 'None of the # match your search either.',
@@ -232,15 +259,15 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
         Create filament window opens. Tick the {modelName} there, and JusPrin puts your new preset in slot 1.</Trans></p>
       <dl className="printer-form-facts">
         <div><dt><Trans>Printer</Trans></dt><dd>{t`${printer}, ${size} mm nozzle`}</dd></div>
-        <div><dt><Trans>Slot 1</Trans></dt><dd>{defaultLabel !== undefined
-          ? t`${defaultLabel}, until your preset is saved`
+        <div><dt><Trans>Slot 1</Trans></dt><dd>{slotOneLabel !== undefined
+          ? t`${slotOneLabel}, until your preset is saved`
           : t`the printer profile’s default, until your preset is saved`}</dd></div>
         <div><dt><Trans>Then</Trans></dt><dd><Trans>The Create filament window opens</Trans></dd></div>
       </dl>
       {errorNote}
       <div className="chat-dialog-buttons">
         <button type="button" onClick={() => setCreating(false)}>{back}</button>
-        <button type="button" className="primary" disabled={finishing} onClick={() => finish(undefined, true)}>
+        <button type="button" className="primary" disabled={finishing} onClick={() => finish(ticked, true)}>
           <Trans>Add the {modelName} and continue</Trans></button>
       </div>
     </Dialog>;
@@ -283,15 +310,16 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
         : <div className="printer-form-message">
             <p className="printer-form-lead"><Trans><b>No filament matches “{search}”,</b> for the {modelName} or any other printer
               JusPrin has profiles for.</Trans></p>
-            {defaultLabel && <button type="button" className="panel-link-button" disabled={finishing} onClick={() => finish()}>
+            {defaultLabel && <button type="button" className="panel-link-button" disabled={finishing} onClick={() => finish([])}>
               <Trans>Start with {defaultLabel} instead</Trans></button>}
           </div>)}
     </>;
   }
 
-  return <Dialog key="filament" title={t`Which filament do you want to start with?`} onClose={onClose} className="printer-form"
+  return <Dialog key="filament" title={t`Which filaments do you print with?`} onClose={onClose} className="printer-form"
     eyebrow={<StepMarker step={steps} steps={steps} />}>
     {loadingNote ?? <>
+      <p className="printer-form-lead"><Trans>Tick every filament you use. You can add others later.</Trans></p>
       <label className="field-search">
         <span className="jp-icon jp-icon-search" aria-hidden="true" />
         <input type="search" placeholder={t`Search brand or material`} aria-label={t`Search brand or material`} value={query}
@@ -306,14 +334,13 @@ export function AddPrinterForm({ form, onAsk, onFinish, onClose }: {
         {others.length > 0 && othersToggle}
         {createRow}
       </div>
-      <button type="button" className="panel-link-button printer-form-skip" disabled={finishing} onClick={() => finish()}>
-        {defaultLabel ? t`Skip — start with ${defaultLabel}` : t`Skip — choose a filament later`}
-      </button>
+      <p className="printer-form-note">{summary}</p>
     </>}
     {errorNote}
     <div className="chat-dialog-buttons">
       <button type="button" onClick={() => setStep(offersPlates ? 'plate' : 'printer')}>{back}</button>
       <button type="button" onClick={onClose}>{t`Cancel`}</button>
+      <button type="button" className="primary" disabled={!ready || finishing} onClick={() => finish(ticked)}>{t`Add printer`}</button>
     </div>
   </Dialog>;
 }

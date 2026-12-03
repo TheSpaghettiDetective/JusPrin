@@ -4,6 +4,7 @@
 #include "slic3r/GUI/JusPrin/Printers/NamedPrinters.hpp"
 #include "slic3r/GUI/JusPrin/PrinterSetup/PrinterDiscovery.hpp"
 
+#include "libslic3r/AppConfig.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/PrintConfig.hpp"
 #include "slic3r/GUI/DeviceCore/DevManager.h"
@@ -27,6 +28,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 
 namespace Slic3r::GUI::JusPrin::SetupCommands {
@@ -406,6 +408,16 @@ bool select_filament_preset(Plater& plater, std::size_t slot, const std::string&
     return true;
 }
 
+void add_filament_to_list(const std::string& preset_name)
+{
+    PresetBundle* presets = wxGetApp().preset_bundle;
+    Preset* preset = presets != nullptr ? presets->filaments.find_preset(preset_name, false, true) : nullptr;
+    if (preset == nullptr || !preset->is_system)
+        throw std::logic_error("\"" + preset_name + "\" is not a filament the app ships");
+    preset->is_visible = true;
+    wxGetApp().app_config->set(AppConfig::SECTION_FILAMENTS, preset->name, "true");
+}
+
 void set_filament_colour(Plater& plater, std::size_t slot, const wxColour& colour)
 {
     PresetBundle* presets = wxGetApp().preset_bundle;
@@ -545,7 +557,8 @@ std::string restore_profiles(Plater& plater, const ProfileSnapshot& before)
 
 bool install_and_select_printer(Plater& plater, const std::string& vendor_id,
                                 const std::string& model_id, const std::string& variant,
-                                const std::string& default_filament, std::string& error)
+                                const std::string& default_filament, std::string& error,
+                                const std::vector<std::string>& more_filaments)
 {
     PresetBundle* presets = wxGetApp().preset_bundle;
     AppConfig* config = wxGetApp().app_config;
@@ -560,6 +573,7 @@ bool install_and_select_printer(Plater& plater, const std::string& vendor_id,
         vendors[vendor_id][model_id].insert(variant);
         std::map<std::string, std::string> filaments;
         if (!default_filament.empty()) filaments[default_filament] = "true";
+        for (const std::string& filament : more_filaments) filaments[filament] = "true";
         bool applied = false;
         bool selected = false;
         plater.update_objects_position_when_select_preset([&] {

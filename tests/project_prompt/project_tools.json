@@ -744,7 +744,7 @@
     "type": "function"
   },
   {
-    "description": "Lay out the job in one undo step: objects, up to 64 rows of {objectId, enabled (whether it prints), quantity (copies, 1 to 64), plateId (move it to that plate), name, extruder}; plates, up to 16 rows of {plateId?, name?, bedType?}, where a row without plateId adds a plate; arrange ({} for every unlocked plate, or {plateId}, with optional spacingMm and allowRotation), which runs as the app's arrange job: its state, and the objects no plate could hold, are read from workspace_inspect's slicing section under the returned handle. Arranging every plate also removes empty plates at the end, as the app does. Copies are placed next to the original; arrange them to spread them out.",
+    "description": "Lay out the job in one undo step: objects, up to 64 rows of {objectId, enabled (whether it prints), quantity (copies, 1 to 64), plateId (move it to that plate), name, extruder}; plates, up to 16 rows of {plateId?, name?, bedType?}, where a row without plateId adds a plate; arrange ({} for every unlocked plate, or {plateId}, with optional spacingMm and allowRotation), which runs as the app's arrange job: its state, and the objects no plate could hold, are read from workspace_inspect's slicing section under the returned handle. Arranging every plate also removes empty plates at the end, as the app does. Copies are placed next to the original; arrange them to spread them out. A change the user has to make at the printer (another spool, plate, nozzle or printer) needs userConfirmed true: the user asked for it in their own words or said yes when you asked. Without it the call is refused with needs_step and the changes it names; ask the user about those.",
     "name": "plate_layout",
     "parameters": {
       "additionalProperties": false,
@@ -822,6 +822,9 @@
         },
         "sessionId": {
           "type": "string"
+        },
+        "userConfirmed": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -833,7 +836,7 @@
     "type": "function"
   },
   {
-    "description": "List the presets of one kind this installation offers, newest compatibility verdict included. Compatible ones only unless you ask for all; a page is not the whole list, so follow nextCursor. Names are what a selection takes; labels are what the user sees. A material and its saved filament preset are separate choices.",
+    "description": "List the presets of one kind this installation offers, newest compatibility verdict included. Compatible ones only unless you ask for all; a page is not the whole list, so follow nextCursor. Names are what a selection takes; labels are what the user sees. A material and its saved filament preset are separate choices. Filaments come in two groups: first the user's filament list, then, with setUp false, the filaments the app ships for this printer that are not in that list yet. printer_setup can select either kind.",
     "name": "presets_list",
     "parameters": {
       "additionalProperties": false,
@@ -902,7 +905,7 @@
     "type": "function"
   },
   {
-    "description": "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices.",
+    "description": "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices. A filament presets_list marks setUp false is added to the user's filament list, under the filament button at the top of the window, and named in addedFilaments; say so in your reply, and when it is a generic profile rather than one from the spool's maker, say that too. A change the user has to make at the printer (another spool, plate, nozzle or printer) needs userConfirmed true: the user asked for it in their own words or said yes when you asked. Without it the call is refused with needs_step and the changes it names; ask the user about those.",
     "name": "printer_setup",
     "parameters": {
       "additionalProperties": false,
@@ -948,6 +951,9 @@
         },
         "processPreset": {
           "type": "string"
+        },
+        "userConfirmed": {
+          "type": "boolean"
         }
       },
       "required": [],
@@ -957,7 +963,7 @@
     "type": "function"
   },
   {
-    "description": "Dry run of printer_setup with the same preset and plate inputs: whether it is valid and why not, the resulting printer, plate, process and filaments, what the app would replace on its own because it no longer fits, unsaved preset edits the switch would drop, and the mismatches that would remain against the connected printer and the user's confirmed facts. Changes nothing.",
+    "description": "Dry run of printer_setup with the same preset and plate inputs: whether it is valid and why not, the resulting printer, plate, process and filaments, what the app would replace on its own because it no longer fits, unsaved preset edits the switch would drop, the filaments it would add to the user's filament list, the changes the user would have to make at the printer (needsUserConfirmation; printer_setup makes them only with userConfirmed), and the mismatches that would remain against the connected printer and the user's confirmed facts. Changes nothing.",
     "name": "printer_setup_preview",
     "parameters": {
       "additionalProperties": false,
@@ -1096,7 +1102,7 @@
     "type": "function"
   },
   {
-    "description": "Apply an atomic settings patch immediately. Requires the sessionId and revision from a preview of the same scope, target, changes and persistAs; edits to the model since that preview do not matter, a settings change does. A process, filament or printer change is not undone by project Undo; an object override is. With persistAs the preset is saved as well, and savedAs names what it was saved as; without it the change is kept with the project.",
+    "description": "Apply an atomic settings patch immediately. Requires the sessionId and revision from a preview of the same scope, target, changes and persistAs; edits to the model since that preview do not matter, a settings change does. A process, filament or printer change is not undone by project Undo; an object override is. With persistAs the preset is saved as well, and savedAs names what it was saved as; without it the change is kept with the project. A change the user has to make at the printer (another spool, plate, nozzle or printer) needs userConfirmed true: the user asked for it in their own words or said yes when you asked. Without it the call is refused with needs_step and the changes it names; ask the user about those.",
     "name": "settings_apply_patch",
     "parameters": {
       "additionalProperties": false,
@@ -1148,6 +1154,9 @@
           },
           "required": [],
           "type": "object"
+        },
+        "userConfirmed": {
+          "type": "boolean"
         }
       },
       "required": [

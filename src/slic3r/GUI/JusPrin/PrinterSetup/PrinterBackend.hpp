@@ -90,6 +90,8 @@ struct AddPrinterRequest
     // The plate to start projects on, as OrcaSlicer's BedType value; absent
     // leaves the plate OrcaSlicer picks for the profile.
     std::optional<int> plate;
+    // Other filaments that fit, added to the filament list beside `material`.
+    std::vector<std::string> more_materials;
 };
 
 // One build plate OrcaSlicer offers for a printer: its BedType value and the
@@ -248,6 +250,13 @@ public:
     virtual std::string start_with_filament(const std::string& printer, const std::string& filament, bool copy, std::string& used)
     {
         return "Choosing a filament is unavailable.";
+    }
+    // Saves a copy of `filament` for the printer just added and selected, as
+    // start_with_filament does, without putting it in a slot; `made` names
+    // the copy. Returns a message for the person when it could not.
+    virtual std::string copy_filament(const std::string& printer, const std::string& filament, std::string& made)
+    {
+        return "Copying a filament is unavailable.";
     }
     // Opens OrcaSlicer's Create filament window for the printer just added
     // and selected, and puts a preset made there for it in slot 1. Returns

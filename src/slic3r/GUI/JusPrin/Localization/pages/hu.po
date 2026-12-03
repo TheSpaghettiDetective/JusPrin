@@ -73,14 +73,14 @@ msgstr "{0, plural, one {Még # találat. Írj be többet a lista szűkítéséh
 # AI Translated
 #. placeholder {0}: others.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {Még #. Ha egyet választasz, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {Még #. Ha egyet választasz, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
+msgid "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {Még #. Ha bejelölsz egyet közülük, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {Még #. Ha bejelölsz egyet közülük, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: otherShown.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {Ezek közül # egyezik a kereséseddel. Ha egyet választasz, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {Ezek közül # egyezik a kereséseddel. Ha egyet választasz, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
+msgid "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {Ezek közül # egyezik a kereséseddel. Ha bejelölsz egyet közülük, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {Ezek közül # egyezik a kereséseddel. Ha bejelölsz egyet közülük, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: found.length
@@ -111,6 +111,13 @@ msgstr "{0, plural, one {Az importált nyomtató mostantól az ablak tetején l�
 #: src/credits.ts
 msgid "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
 msgstr "{0, plural, one {Regisztrációért {granted} ingyenes kreditet kaptál, amely eddig érvényes: {until}.} other {Regisztrációért {granted} ingyenes kreditet kaptál, amelyek eddig érvényesek: {until}.}}"
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window and the plural forms of the number of ticked filaments
+#. placeholder {0}: ticked.length
+#: src/components/AddPrinterForm.tsx
+msgid "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
+msgstr "{0, plural, one {# filamentet jelöltél be. A használt filament ez lesz: {first}. Ha egy projekt meg van nyitva, átválthatsz a többire az ablak tetején lévő filament gombbal.} other {# filamentet jelöltél be. A használt filament ez lesz: {first}. Ha egy projekt meg van nyitva, átválthatsz a többire az ablak tetején lévő filament gombbal.}}"
 
 # AI Translated
 #: src/credits.ts
@@ -281,11 +288,6 @@ msgid "{days, plural, one {Last connected {days} day ago} other {Last connected 
 msgstr "{days, plural, one {Utoljára {days} napja csatlakozott} other {Utoljára {days} napja csatlakozott}}"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "{defaultLabel}, until your preset is saved"
-msgstr "{defaultLabel}, amíg a beállításod nincs mentve"
-
-# AI Translated
 #: ../HomeUI/src/history.ts
 msgid "{exports, plural, =1 {Exported once, never sent to a printer} one {Exported {exports} times, never sent to a printer} other {Exported {exports} times, never sent to a printer}}"
 msgstr "{exports, plural, =1 {Egyszer exportálva, még nem került nyomtatóra} one {{exports} alkalommal exportálva, még nem került nyomtatóra} other {{exports} alkalommal exportálva, még nem került nyomtatóra}}"
@@ -452,8 +454,8 @@ msgstr "{more, plural, one {{preset}, {filament} és # további filament.} other
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Ezekhez készült: {first}, {second} és # további nyomtató. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {Ezekhez készült: {first}, {second} és # további nyomtató. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
+msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Ezekhez készült: {first}, {second} és # további nyomtató. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {Ezekhez készült: {first}, {second} és # további nyomtató. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -477,8 +479,8 @@ msgstr "{more, plural, one {Egy fájl és # további megnyitva} other {Egy fájl
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {A te beállításod, ezekhez készült: {first}, {second} és # további nyomtató. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {A te beállításod, ezekhez készült: {first}, {second} és # további nyomtató. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
+msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {A te beállításod, ezekhez készült: {first}, {second} és # további nyomtató. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}.} other {A te beállításod, ezekhez készült: {first}, {second} és # további nyomtató. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}.}}"
 
 # AI Translated
 #: src/components/AllSettings.tsx
@@ -724,6 +726,11 @@ msgid "{skipped, plural, =1 {When you import, JusPrin copies them with their fil
 msgstr "{skipped, plural, =1 {Importáláskor a JusPrin átmásolja őket a filamentjeikkel és nyomtatási beállításaikkal együtt, és kihagyja a figyelmeztető jellel megjelölt elemet.} one {Importáláskor a JusPrin átmásolja őket a filamentjeikkel és nyomtatási beállításaikkal együtt, és kihagyja a figyelmeztető jellel megjelölt # elemet.} other {Importáláskor a JusPrin átmásolja őket a filamentjeikkel és nyomtatási beállításaikkal együtt, és kihagyja a figyelmeztető jellel megjelölt # elemet.}}"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "{slotOneLabel}, until your preset is saved"
+msgstr "{slotOneLabel}, amíg a beállításod nincs mentve"
+
+# AI Translated
 #: src/components/AllSettings.tsx
 msgid "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
 msgstr "{slots, plural, one {# férőhely, egymás mellett} other {# férőhely, egymás mellett}}"
@@ -919,6 +926,11 @@ msgstr "Nyomtató hozzáadása"
 #: src/components/AgentConnection.tsx
 msgid "Add key"
 msgstr "Kulcs hozzáadása"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Add printer"
+msgstr "Nyomtató hozzáadása"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -2219,6 +2231,11 @@ msgid "If you skip, files are sliced for a stand-in printer with a 250 mm bed, n
 msgstr "Ha kihagyod, a fájlok egy 250 mm-es asztalú helyettesítő nyomtatóra lesznek szeletelve, nem a tiédre. Bármi kinyomtatása előtt add hozzá a nyomtatódat. Ezt később is megteheted a kezdőképernyőn."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "If you tick one of them, JusPrin saves a copy for the {modelName}."
+msgstr "Ha bejelölsz egyet közülük, a JusPrin másolatot ment belőle ehhez: {modelName}."
+
+# AI Translated
 #. The kind of an attached file
 #: src/components/AttachmentChip.tsx
 msgid "Image"
@@ -2657,18 +2674,18 @@ msgstr "Más nyomtatókhoz készült"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Más nyomtatókhoz készült. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}."
+msgid "Made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Más nyomtatókhoz készült. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Ezekhez készült: {first} és {second}. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}."
+msgid "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Ezekhez készült: {first} és {second}. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Ehhez készült: {first}. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}."
+msgid "Made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Ehhez készült: {first}. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}."
 
 # AI Translated
 #. {made} is the printer, filament and print settings, joined by ·
@@ -3227,6 +3244,11 @@ msgid "Others"
 msgstr "Egyéb"
 
 # AI Translated
+#: src/components/LocalModelGroup.tsx
+msgid "Output limit (optional)"
+msgstr "Kimeneti korlát (nem kötelező)"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Pan"
 msgstr "Pásztázás"
@@ -3284,11 +3306,6 @@ msgstr "A kinyomtatott tárgy fényképe"
 #: src/components/Composer.tsx
 msgid "Photo or image"
 msgstr "Fénykép vagy kép"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Picking one saves a copy for the {modelName}."
-msgstr "Ha egyet választasz, a JusPrin másolatot ment belőle ehhez: {modelName}."
 
 # AI Translated
 #: src/components/BalancePanel.tsx
@@ -4111,16 +4128,6 @@ msgid "Signing you in…"
 msgstr "Bejelentkeztetés…"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — choose a filament later"
-msgstr "Kihagyás – filament kiválasztása később"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — start with {defaultLabel}"
-msgstr "Kihagyás – kezdés ezzel: {defaultLabel}"
-
-# AI Translated
 #: ../HomeUI/src/components/Onboarding.tsx
 msgid "Skip for now"
 msgstr "Kihagyás most"
@@ -4452,6 +4459,12 @@ msgid "The model must support tools, and its context length in the app that runs
 msgstr "A modellnek támogatnia kell az eszközöket, és a modellt futtató alkalmazásban beállított kontextushossz legalább 32k legyen."
 
 # AI Translated
+# Needs human review: the word for "tokens" (the unit an AI model's reply is limited in)
+#: src/components/LocalModelGroup.tsx
+msgid "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+msgstr "Egy válasz legfeljebb ennyi tokent használhat. Hagyd üresen, hogy a modellt futtató alkalmazás korlátja érvényesüljön."
+
+# AI Translated
 #: src/components/OrcaImport.tsx
 msgid "The open project still uses the same printer as before. {app}’s own files were not changed."
 msgstr "A megnyitott projekt továbbra is ugyanazt a nyomtatót használja, mint korábban. A(z) {app} saját fájljai nem változtak."
@@ -4584,6 +4597,11 @@ msgstr "Ez az ablak nem érte el a JusPrint"
 #: src/components/ModelPickers.tsx
 msgid "Thorough"
 msgstr "Alapos"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Tick every filament you use. You can add others later."
+msgstr "Jelöld be az összes filamentet, amellyel nyomtatsz. Továbbiakat később is hozzáadhatsz."
 
 # AI Translated
 #: src/components/SetupCard.tsx
@@ -4856,8 +4874,8 @@ msgstr "Importáláskor a JusPrin átmásolja őket."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Which filament do you want to start with?"
-msgstr "Melyik filamenttel szeretnél kezdeni?"
+msgid "Which filaments do you print with?"
+msgstr "Milyen filamentekkel nyomtatsz?"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -4963,6 +4981,27 @@ msgid "You have version {running}. Your projects, printers and settings stay whe
 msgstr "A(z) {running} verzió van telepítve. A projektjeid, nyomtatóid és beállításaid megmaradnak, amikor az újat telepíted. A telepítés nem érinti a nyomtató által már folyamatban lévő nyomtatást."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+msgstr "Nem jelöltél be filamentet. Ha most adod hozzá a nyomtatót, ezt fogja használni: {defaultLabel}, a(z) {modelName} profil alapértéke."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+msgstr "Nem jelöltél be filamentet. Ha most adod hozzá a nyomtatót, a(z) {modelName} profil alapértékét fogja használni."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 1. {first} will be the filament in use."
+msgstr "1 filamentet jelöltél be. A használt filament ez lesz: {first}."
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+msgstr "2 filamentet jelöltél be. A használt filament ez lesz: {first}. Ha egy projekt meg van nyitva, átválthatsz erre: {second}, az ablak tetején lévő filament gombbal."
+
+# AI Translated
 #: src/components/SetupLocalTool.tsx
 msgid "You won’t need to set this up again after a normal JusPrin restart."
 msgstr "A JusPrin normál újraindítása után ezt nem kell újra beállítanod."
@@ -5016,18 +5055,18 @@ msgstr "A te beállításod, alapja: {base}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "A te beállításod, más nyomtatókhoz készült. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}."
+msgid "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "A te beállításod, más nyomtatókhoz készült. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "A te beállításod, ezekhez készült: {first} és {second}. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}."
+msgid "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "A te beállításod, ezekhez készült: {first} és {second}. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "A te beállításod, ehhez készült: {first}. Ha ezt választod, a JusPrin másolatot ment belőle ehhez: {modelName}."
+msgid "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "A te beállításod, ehhez készült: {first}. Ha bejelölöd, a JusPrin másolatot ment belőle ehhez: {modelName}."
 
 # AI Translated
 #: ../HomeUI/src/App.tsx

@@ -60,13 +60,13 @@ msgstr "{0, plural, one {# more match. Type more to narrow the list.} other {# m
 
 #. placeholder {0}: others.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
+msgid "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
 
 #. placeholder {0}: otherShown.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
+msgid "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
 
 #. placeholder {0}: found.length
 #: src/components/Guide.tsx
@@ -92,6 +92,11 @@ msgstr "{0, plural, one {The # imported printers are now in the printer menu at 
 #: src/credits.ts
 msgid "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
 msgstr "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
+
+#. placeholder {0}: ticked.length
+#: src/components/AddPrinterForm.tsx
+msgid "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
+msgstr "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
 
 #: src/credits.ts
 msgid "{about, plural, one {About # credit left} other {About # credits left}}"
@@ -226,10 +231,6 @@ msgstr "{days, plural, one {# day ago} other {# days ago}}"
 #: ../HomeUI/src/components/PrinterCard.tsx
 msgid "{days, plural, one {Last connected {days} day ago} other {Last connected {days} days ago}}"
 msgstr "{days, plural, one {Last connected {days} day ago} other {Last connected {days} days ago}}"
-
-#: src/components/AddPrinterForm.tsx
-msgid "{defaultLabel}, until your preset is saved"
-msgstr "{defaultLabel}, until your preset is saved"
 
 #: ../HomeUI/src/history.ts
 msgid "{exports, plural, =1 {Exported once, never sent to a printer} one {Exported {exports} times, never sent to a printer} other {Exported {exports} times, never sent to a printer}}"
@@ -366,8 +367,8 @@ msgid "{more, plural, one {{preset} with {filament} and # other filament.} other
 msgstr "{more, plural, one {{preset} with {filament} and # other filament.} other {{preset} with {filament} and # other filaments.}}"
 
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
+msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
 
 #: src/components/MessageList.tsx
 msgid "{more, plural, one {Opened {name} and # more as a new project} other {Opened {name} and # more as a new project}}"
@@ -386,8 +387,8 @@ msgid "{more, plural, one {Opened a file and # more} other {Opened a file and # 
 msgstr "{more, plural, one {Opened a file and # more} other {Opened a file and # more}}"
 
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
+msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
 
 #: src/components/AllSettings.tsx
 msgid "{morePlate, plural, one {Bed type set on this plate · # more plate setting} other {Bed type set on this plate · # more plate settings}}"
@@ -584,6 +585,10 @@ msgstr "{skipped, plural, =1 {When you import, JusPrin copies them and skips the
 msgid "{skipped, plural, =1 {When you import, JusPrin copies them with their filaments and print settings and skips the item with the warning sign.} other {When you import, JusPrin copies them with their filaments and print settings and skips the # items with the warning sign.}}"
 msgstr "{skipped, plural, =1 {When you import, JusPrin copies them with their filaments and print settings and skips the item with the warning sign.} other {When you import, JusPrin copies them with their filaments and print settings and skips the # items with the warning sign.}}"
 
+#: src/components/AddPrinterForm.tsx
+msgid "{slotOneLabel}, until your preset is saved"
+msgstr "{slotOneLabel}, until your preset is saved"
+
 #: src/components/AllSettings.tsx
 msgid "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
 msgstr "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
@@ -742,6 +747,10 @@ msgstr "Add a printer"
 #: src/components/AgentConnection.tsx
 msgid "Add key"
 msgstr "Add key"
+
+#: src/components/AddPrinterForm.tsx
+msgid "Add printer"
+msgstr "Add printer"
 
 #: src/components/AddPrinterForm.tsx
 msgid "Add the {modelName} and continue"
@@ -1801,6 +1810,10 @@ msgstr "If {app} keeps its settings somewhere else, choose that folder."
 msgid "If you skip, files are sliced for a stand-in printer with a 250 mm bed, not for yours. Add your printer before you print anything. You can do that later on the home screen."
 msgstr "If you skip, files are sliced for a stand-in printer with a 250 mm bed, not for yours. Add your printer before you print anything. You can do that later on the home screen."
 
+#: src/components/AddPrinterForm.tsx
+msgid "If you tick one of them, JusPrin saves a copy for the {modelName}."
+msgstr "If you tick one of them, JusPrin saves a copy for the {modelName}."
+
 #. The kind of an attached file
 #: src/components/AttachmentChip.tsx
 msgid "Image"
@@ -2155,16 +2168,16 @@ msgid "Made for other printers"
 msgstr "Made for other printers"
 
 #: src/components/AddPrinterForm.tsx
-msgid "Made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Made for other printers. Picking it saves a copy for the {modelName}."
+msgid "Made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Made for other printers. Ticking it saves a copy for the {modelName}."
 
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
+msgid "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
 
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Made for the {first}. Picking it saves a copy for the {modelName}."
+msgid "Made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Made for the {first}. Ticking it saves a copy for the {modelName}."
 
 #. {made} is the printer, filament and print settings, joined by ·
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2615,6 +2628,10 @@ msgstr "Other ways:"
 msgid "Others"
 msgstr "Others"
 
+#: src/components/LocalModelGroup.tsx
+msgid "Output limit (optional)"
+msgstr "Output limit (optional)"
+
 #: src/components/Preferences.tsx
 msgid "Pan"
 msgstr "Pan"
@@ -2662,10 +2679,6 @@ msgstr "Photo of the printed object"
 #: src/components/Composer.tsx
 msgid "Photo or image"
 msgstr "Photo or image"
-
-#: src/components/AddPrinterForm.tsx
-msgid "Picking one saves a copy for the {modelName}."
-msgstr "Picking one saves a copy for the {modelName}."
 
 #: src/components/BalancePanel.tsx
 msgid "Plan credits"
@@ -3332,14 +3345,6 @@ msgstr "Signing out keeps your projects, printers and API keys on this computer.
 msgid "Signing you in…"
 msgstr "Signing you in…"
 
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — choose a filament later"
-msgstr "Skip — choose a filament later"
-
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — start with {defaultLabel}"
-msgstr "Skip — start with {defaultLabel}"
-
 #: ../HomeUI/src/components/Onboarding.tsx
 msgid "Skip for now"
 msgstr "Skip for now"
@@ -3606,6 +3611,10 @@ msgstr "The model must support tools, and its context length in Ollama must be a
 msgid "The model must support tools, and its context length in the app that runs it must be at least 32k."
 msgstr "The model must support tools, and its context length in the app that runs it must be at least 32k."
 
+#: src/components/LocalModelGroup.tsx
+msgid "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+msgstr "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+
 #: src/components/OrcaImport.tsx
 msgid "The open project still uses the same printer as before. {app}’s own files were not changed."
 msgstr "The open project still uses the same printer as before. {app}’s own files were not changed."
@@ -3713,6 +3722,10 @@ msgstr "This window could not reach JusPrin"
 #: src/components/ModelPickers.tsx
 msgid "Thorough"
 msgstr "Thorough"
+
+#: src/components/AddPrinterForm.tsx
+msgid "Tick every filament you use. You can add others later."
+msgstr "Tick every filament you use. You can add others later."
 
 #: src/components/SetupCard.tsx
 msgid "Time & material estimates recomputing…"
@@ -3932,8 +3945,8 @@ msgid "When you import, JusPrin copies them."
 msgstr "When you import, JusPrin copies them."
 
 #: src/components/AddPrinterForm.tsx
-msgid "Which filament do you want to start with?"
-msgstr "Which filament do you want to start with?"
+msgid "Which filaments do you print with?"
+msgstr "Which filaments do you print with?"
 
 #: src/components/AddPrinterForm.tsx
 msgid "Which plate is on it?"
@@ -4019,6 +4032,22 @@ msgstr "You have {current}"
 msgid "You have version {running}. Your projects, printers and settings stay when you install the new one. Installing doesn’t affect a print your printer is already running."
 msgstr "You have version {running}. Your projects, printers and settings stay when you install the new one. Installing doesn’t affect a print your printer is already running."
 
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+msgstr "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+msgstr "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 1. {first} will be the filament in use."
+msgstr "You ticked 1. {first} will be the filament in use."
+
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+msgstr "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+
 #: src/components/SetupLocalTool.tsx
 msgid "You won’t need to set this up again after a normal JusPrin restart."
 msgstr "You won’t need to set this up again after a normal JusPrin restart."
@@ -4062,16 +4091,16 @@ msgid "Your preset, based on {base}"
 msgstr "Your preset, based on {base}"
 
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
+msgid "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
 
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
+msgid "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
 
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
+msgid "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
 
 #: ../HomeUI/src/App.tsx
 msgid "Your projects will appear here, most recent first."

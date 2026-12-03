@@ -71,14 +71,14 @@ msgstr "{0, plural, one {Dar # atitikmuo. Įveskite daugiau, kad susiaurintumėt
 # AI Translated
 #. placeholder {0}: others.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {Dar #. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.} few {Dar #. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.} many {Dar #. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.} other {Dar #. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.}}"
+msgid "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {Dar #. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.} few {Dar #. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.} many {Dar #. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.} other {Dar #. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: otherShown.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {# iš jų atitinka jūsų paiešką. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.} few {# iš jų atitinka jūsų paiešką. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.} many {# iš jų atitinka jūsų paiešką. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.} other {# iš jų atitinka jūsų paiešką. Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}.}}"
+msgid "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {# iš jų atitinka jūsų paiešką. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.} few {# iš jų atitinka jūsų paiešką. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.} many {# iš jų atitinka jūsų paiešką. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.} other {# iš jų atitinka jūsų paiešką. Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: found.length
@@ -109,6 +109,13 @@ msgstr "{0, plural, one {# importuotas spausdintuvas dabar yra spausdintuvų men
 #: src/credits.ts
 msgid "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
 msgstr "{0, plural, one {Už registraciją gavote {granted} nemokamą kreditą, galiojantį iki {until}.} few {Už registraciją gavote {granted} nemokamus kreditus, galiojančius iki {until}.} many {Už registraciją gavote {granted} nemokamo kredito, galiojančio iki {until}.} other {Už registraciją gavote {granted} nemokamų kreditų, galiojančių iki {until}.}}"
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window and the plural forms of the number of ticked filaments
+#. placeholder {0}: ticked.length
+#: src/components/AddPrinterForm.tsx
+msgid "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
+msgstr "{0, plural, one {Pažymėjote # giją. Naudojama gija bus {first}. Atidarę projektą, galite perjungti į kitas gijų mygtuku lango viršuje.} few {Pažymėjote # gijas. Naudojama gija bus {first}. Atidarę projektą, galite perjungti į kitas gijų mygtuku lango viršuje.} many {Pažymėjote # gijos. Naudojama gija bus {first}. Atidarę projektą, galite perjungti į kitas gijų mygtuku lango viršuje.} other {Pažymėjote # gijų. Naudojama gija bus {first}. Atidarę projektą, galite perjungti į kitas gijų mygtuku lango viršuje.}}"
 
 # AI Translated
 #: src/credits.ts
@@ -279,11 +286,6 @@ msgid "{days, plural, one {Last connected {days} day ago} other {Last connected 
 msgstr "{days, plural, one {Paskutinį kartą prisijungta prieš {days} dieną} few {Paskutinį kartą prisijungta prieš {days} dienas} many {Paskutinį kartą prisijungta prieš {days} dienos} other {Paskutinį kartą prisijungta prieš {days} dienų}}"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "{defaultLabel}, until your preset is saved"
-msgstr "{defaultLabel}, kol bus išsaugotas jūsų profilis"
-
-# AI Translated
 #: ../HomeUI/src/history.ts
 msgid "{exports, plural, =1 {Exported once, never sent to a printer} one {Exported {exports} times, never sent to a printer} other {Exported {exports} times, never sent to a printer}}"
 msgstr "{exports, plural, =1 {Eksportuota kartą, niekada nesiųsta į spausdintuvą} one {Eksportuota {exports} kartą, niekada nesiųsta į spausdintuvą} few {Eksportuota {exports} kartus, niekada nesiųsta į spausdintuvą} many {Eksportuota {exports} karto, niekada nesiųsta į spausdintuvą} other {Eksportuota {exports} kartų, niekada nesiųsta į spausdintuvą}}"
@@ -450,8 +452,8 @@ msgstr "{more, plural, one {{preset} su {filament} ir dar # gija.} few {{preset}
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Skirta {first}, {second} ir dar # spausdintuvui. Pasirinkus, išsaugoma kopija spausdintuvui {modelName}.} few {Skirta {first}, {second} ir dar # spausdintuvams. Pasirinkus, išsaugoma kopija spausdintuvui {modelName}.} many {Skirta {first}, {second} ir dar # spausdintuvo. Pasirinkus, išsaugoma kopija spausdintuvui {modelName}.} other {Skirta {first}, {second} ir dar # spausdintuvų. Pasirinkus, išsaugoma kopija spausdintuvui {modelName}.}}"
+msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Skirta {first}, {second} ir dar # spausdintuvui. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.} few {Skirta {first}, {second} ir dar # spausdintuvams. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.} many {Skirta {first}, {second} ir dar # spausdintuvo. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.} other {Skirta {first}, {second} ir dar # spausdintuvų. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.}}"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -475,8 +477,8 @@ msgstr "{more, plural, one {Atvertas failas ir dar #} few {Atvertas failas ir da
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvui. Pasirinkus jį, išsaugoma kopija spausdintuvui {modelName}.} few {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvams. Pasirinkus jį, išsaugoma kopija spausdintuvui {modelName}.} many {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvo. Pasirinkus jį, išsaugoma kopija spausdintuvui {modelName}.} other {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvų. Pasirinkus jį, išsaugoma kopija spausdintuvui {modelName}.}}"
+msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvui. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.} few {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvams. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.} many {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvo. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.} other {Jūsų profilis, skirtas {first}, {second} ir dar # spausdintuvų. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}.}}"
 
 # AI Translated
 #: src/components/AllSettings.tsx
@@ -722,6 +724,11 @@ msgid "{skipped, plural, =1 {When you import, JusPrin copies them with their fil
 msgstr "{skipped, plural, =1 {Importuojant JusPrin juos nukopijuos kartu su jų gijomis ir spausdinimo nustatymais ir praleis elementą su įspėjimo ženklu.} one {Importuojant JusPrin juos nukopijuos kartu su jų gijomis ir spausdinimo nustatymais ir praleis # elementą su įspėjimo ženklu.} few {Importuojant JusPrin juos nukopijuos kartu su jų gijomis ir spausdinimo nustatymais ir praleis # elementus su įspėjimo ženklu.} many {Importuojant JusPrin juos nukopijuos kartu su jų gijomis ir spausdinimo nustatymais ir praleis # elemento su įspėjimo ženklu.} other {Importuojant JusPrin juos nukopijuos kartu su jų gijomis ir spausdinimo nustatymais ir praleis # elementų su įspėjimo ženklu.}}"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "{slotOneLabel}, until your preset is saved"
+msgstr "{slotOneLabel}, kol bus išsaugotas jūsų profilis"
+
+# AI Translated
 #: src/components/AllSettings.tsx
 msgid "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
 msgstr "{slots, plural, one {# lizdas, greta vienas kito} few {# lizdai, greta vienas kito} many {# lizdo, greta vienas kito} other {# lizdų, greta vienas kito}}"
@@ -918,6 +925,11 @@ msgstr "Pridėti spausdintuvą"
 #: src/components/AgentConnection.tsx
 msgid "Add key"
 msgstr "Pridėti raktą"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Add printer"
+msgstr "Pridėti spausdintuvą"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -2220,6 +2232,11 @@ msgid "If you skip, files are sliced for a stand-in printer with a 250 mm bed, n
 msgstr "Jei praleisite, failai bus sluoksniuojami pakaitiniam spausdintuvui su 250 mm pagrindu, o ne jūsiškiam. Prieš ką nors spausdindami, pridėkite savo spausdintuvą. Tai galėsite padaryti vėliau pradžios ekrane."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "If you tick one of them, JusPrin saves a copy for the {modelName}."
+msgstr "Pažymėjus vieną iš jų, JusPrin išsaugo kopiją spausdintuvui {modelName}."
+
+# AI Translated
 #. The kind of an attached file
 #: src/components/AttachmentChip.tsx
 msgid "Image"
@@ -2658,18 +2675,18 @@ msgstr "Skirta kitiems spausdintuvams"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Skirta kitiems spausdintuvams. Pasirinkus, išsaugoma kopija spausdintuvui {modelName}."
+msgid "Made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Skirta kitiems spausdintuvams. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Skirta {first} ir {second}. Pasirinkus, išsaugoma kopija spausdintuvui {modelName}."
+msgid "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Skirta {first} ir {second}. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Skirta {first}. Pasirinkus, išsaugoma kopija spausdintuvui {modelName}."
+msgid "Made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Skirta {first}. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}."
 
 # AI Translated
 #. {made} is the printer, filament and print settings, joined by ·
@@ -3228,6 +3245,11 @@ msgid "Others"
 msgstr "Kita"
 
 # AI Translated
+#: src/components/LocalModelGroup.tsx
+msgid "Output limit (optional)"
+msgstr "Išvesties riba (nebūtina)"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Pan"
 msgstr "Slinkti"
@@ -3285,11 +3307,6 @@ msgstr "Išspausdinto objekto nuotrauka"
 #: src/components/Composer.tsx
 msgid "Photo or image"
 msgstr "Nuotrauka arba paveikslėlis"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Picking one saves a copy for the {modelName}."
-msgstr "Pasirinkus vieną, išsaugoma kopija spausdintuvui {modelName}."
 
 # AI Translated
 #: src/components/BalancePanel.tsx
@@ -4112,16 +4129,6 @@ msgid "Signing you in…"
 msgstr "Prisijungiama…"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — choose a filament later"
-msgstr "Praleisti – giją pasirinkti vėliau"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — start with {defaultLabel}"
-msgstr "Praleisti – pradėti su {defaultLabel}"
-
-# AI Translated
 #: ../HomeUI/src/components/Onboarding.tsx
 msgid "Skip for now"
 msgstr "Kol kas praleisti"
@@ -4454,6 +4461,12 @@ msgid "The model must support tools, and its context length in the app that runs
 msgstr "Modelis turi palaikyti įrankius, o jo konteksto ilgis programoje, kuri jį vykdo, turi būti bent 32k."
 
 # AI Translated
+# Needs human review: the word for "tokens" (the unit an AI model's reply is limited in)
+#: src/components/LocalModelGroup.tsx
+msgid "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+msgstr "Didžiausias žetonų skaičius, kurį gali sunaudoti vienas atsakymas. Palikite tuščią, kad būtų naudojama modelį vykdančios programos riba."
+
+# AI Translated
 #: src/components/OrcaImport.tsx
 msgid "The open project still uses the same printer as before. {app}’s own files were not changed."
 msgstr "Atvertas projektas vis dar naudoja tą patį spausdintuvą kaip anksčiau. Programos {app} failai nebuvo pakeisti."
@@ -4586,6 +4599,11 @@ msgstr "Šiam langui nepavyko pasiekti JusPrin"
 #: src/components/ModelPickers.tsx
 msgid "Thorough"
 msgstr "Kruopštus"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Tick every filament you use. You can add others later."
+msgstr "Pažymėkite visas naudojamas gijas. Kitas galėsite pridėti vėliau."
 
 # AI Translated
 #: src/components/SetupCard.tsx
@@ -4858,8 +4876,8 @@ msgstr "Importuojant JusPrin juos nukopijuos."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Which filament do you want to start with?"
-msgstr "Su kokia gija norite pradėti?"
+msgid "Which filaments do you print with?"
+msgstr "Kokiomis gijomis spausdinate?"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -4966,6 +4984,27 @@ msgid "You have version {running}. Your projects, printers and settings stay whe
 msgstr "Turite {running} versiją. Įdiegus naująją, jūsų projektai, spausdintuvai ir nustatymai išliks. Diegimas neturi įtakos spaudiniui, kurį jūsų spausdintuvas jau spausdina."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+msgstr "Nepažymėjote jokios gijos. Jei dabar pridėsite spausdintuvą, bus naudojama {defaultLabel} – numatytoji {modelName} profilio reikšmė."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+msgstr "Nepažymėjote jokios gijos. Jei dabar pridėsite spausdintuvą, bus naudojama numatytoji {modelName} profilio reikšmė."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 1. {first} will be the filament in use."
+msgstr "Pažymėjote 1 giją. Naudojama gija bus {first}."
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+msgstr "Pažymėjote 2 gijas. Naudojama gija bus {first}. Atidarę projektą, galite perjungti į {second} gijų mygtuku lango viršuje."
+
+# AI Translated
 #: src/components/SetupLocalTool.tsx
 msgid "You won’t need to set this up again after a normal JusPrin restart."
 msgstr "Po įprasto JusPrin paleidimo iš naujo šito nustatyti nebereikės."
@@ -5019,18 +5058,18 @@ msgstr "Jūsų profilis, sukurtas pagal {base}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Jūsų profilis, skirtas kitiems spausdintuvams. Pasirinkus jį, išsaugoma kopija spausdintuvui {modelName}."
+msgid "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Jūsų profilis, skirtas kitiems spausdintuvams. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Jūsų profilis, skirtas {first} ir {second}. Pasirinkus jį, išsaugoma kopija spausdintuvui {modelName}."
+msgid "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Jūsų profilis, skirtas {first} ir {second}. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Jūsų profilis, skirtas {first}. Pasirinkus jį, išsaugoma kopija spausdintuvui {modelName}."
+msgid "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Jūsų profilis, skirtas {first}. Pažymėjus jį, JusPrin išsaugo kopiją spausdintuvui {modelName}."
 
 # AI Translated
 #: ../HomeUI/src/App.tsx

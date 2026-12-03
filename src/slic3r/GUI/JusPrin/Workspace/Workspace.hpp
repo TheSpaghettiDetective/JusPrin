@@ -760,6 +760,9 @@ struct PrinterSetupPreview
     // preset there, because which one Orca picks is its own scoring.
     std::vector<SetupSubstitution> substitutions;
     std::vector<UnsavedEdits>      unsaved_edits;
+    // Filament presets the setup selects that are not in the person's
+    // filament list yet; applying it adds them there.
+    std::vector<std::string>       added_filaments;
 };
 
 // What the project file says about itself, as OrcaSlicer's Project panel
@@ -1232,6 +1235,9 @@ struct PresetEntry
     bool        system{false};
     bool        selected{false};
     bool        compatible{true};
+    // False for a filament the app ships for this printer that is not in the
+    // person's filament list yet; choosing it in a setup adds it there.
+    bool        set_up{true};
 };
 
 struct PresetQuery

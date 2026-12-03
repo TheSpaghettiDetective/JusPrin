@@ -72,14 +72,14 @@ msgstr "{0, plural, one {Nog # overeenkomst. Typ meer om de lijst te verkleinen.
 # AI Translated
 #. placeholder {0}: others.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {Nog #. Als u er een kiest, wordt een kopie voor de {modelName} opgeslagen.} other {Nog #. Als u er een kiest, wordt een kopie voor de {modelName} opgeslagen.}}"
+msgid "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {Nog #. Als u er een aanvinkt, slaat JusPrin een kopie op voor de {modelName}.} other {Nog #. Als u er een aanvinkt, slaat JusPrin een kopie op voor de {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: otherShown.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, one {# daarvan komt overeen met uw zoekopdracht. Als u er een kiest, wordt een kopie voor de {modelName} opgeslagen.} other {# daarvan komen overeen met uw zoekopdracht. Als u er een kiest, wordt een kopie voor de {modelName} opgeslagen.}}"
+msgid "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, one {# daarvan komt overeen met uw zoekopdracht. Als u er een aanvinkt, slaat JusPrin een kopie op voor de {modelName}.} other {# daarvan komen overeen met uw zoekopdracht. Als u er een aanvinkt, slaat JusPrin een kopie op voor de {modelName}.}}"
 
 # AI Translated
 #. placeholder {0}: found.length
@@ -111,6 +111,13 @@ msgstr "{0, plural, one {De geïmporteerde printer staat nu in het printermenu b
 #: src/credits.ts
 msgid "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
 msgstr "{0, plural, one {U hebt {granted} gratis credit gekregen voor het registreren, geldig tot {until}.} other {U hebt {granted} gratis credits gekregen voor het registreren, geldig tot {until}.}}"
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window and the plural forms of the number of ticked filaments
+#. placeholder {0}: ticked.length
+#: src/components/AddPrinterForm.tsx
+msgid "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
+msgstr "{0, plural, one {U hebt # filament aangevinkt. {first} wordt het filament in gebruik. Zodra een project is geopend, kunt u met de filamentknop boven in het venster naar de andere overschakelen.} other {U hebt # filamenten aangevinkt. {first} wordt het filament in gebruik. Zodra een project is geopend, kunt u met de filamentknop boven in het venster naar de andere overschakelen.}}"
 
 # AI Translated
 #: src/credits.ts
@@ -280,11 +287,6 @@ msgid "{days, plural, one {Last connected {days} day ago} other {Last connected 
 msgstr "{days, plural, one {Laatst verbonden {days} dag geleden} other {Laatst verbonden {days} dagen geleden}}"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "{defaultLabel}, until your preset is saved"
-msgstr "{defaultLabel}, totdat uw voorinstelling is opgeslagen"
-
-# AI Translated
 #: ../HomeUI/src/history.ts
 msgid "{exports, plural, =1 {Exported once, never sent to a printer} one {Exported {exports} times, never sent to a printer} other {Exported {exports} times, never sent to a printer}}"
 msgstr "{exports, plural, =1 {Eén keer geëxporteerd, nooit naar een printer verzonden} one {{exports} keer geëxporteerd, nooit naar een printer verzonden} other {{exports} keer geëxporteerd, nooit naar een printer verzonden}}"
@@ -452,8 +454,8 @@ msgstr "{more, plural, one {{preset} met {filament} en # ander filament.} other 
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Gemaakt voor de {first}, {second} en # andere printer. Als u deze kiest, wordt een kopie voor de {modelName} opgeslagen.} other {Gemaakt voor de {first}, {second} en # andere printers. Als u deze kiest, wordt een kopie voor de {modelName} opgeslagen.}}"
+msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Gemaakt voor de {first}, {second} en # andere printer. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}.} other {Gemaakt voor de {first}, {second} en # andere printers. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}.}}"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -478,8 +480,8 @@ msgstr "{more, plural, one {Een bestand en # ander geopend} other {Een bestand e
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, one {Uw voorinstelling, gemaakt voor de {first}, {second} en # andere printer. Als u deze kiest, wordt een kopie voor de {modelName} opgeslagen.} other {Uw voorinstelling, gemaakt voor de {first}, {second} en # andere printers. Als u deze kiest, wordt een kopie voor de {modelName} opgeslagen.}}"
+msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, one {Uw voorinstelling, gemaakt voor de {first}, {second} en # andere printer. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}.} other {Uw voorinstelling, gemaakt voor de {first}, {second} en # andere printers. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}.}}"
 
 # AI Translated
 #: src/components/AllSettings.tsx
@@ -725,6 +727,11 @@ msgid "{skipped, plural, =1 {When you import, JusPrin copies them with their fil
 msgstr "{skipped, plural, =1 {Bij het importeren kopieert JusPrin ze met de bijbehorende filamenten en printinstellingen en slaat het het item met het waarschuwingsteken over.} one {Bij het importeren kopieert JusPrin ze met de bijbehorende filamenten en printinstellingen en slaat het het item met het waarschuwingsteken over.} other {Bij het importeren kopieert JusPrin ze met de bijbehorende filamenten en printinstellingen en slaat het de # items met het waarschuwingsteken over.}}"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "{slotOneLabel}, until your preset is saved"
+msgstr "{slotOneLabel}, totdat uw voorinstelling is opgeslagen"
+
+# AI Translated
 #: src/components/AllSettings.tsx
 msgid "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
 msgstr "{slots, plural, one {# slot, naast elkaar} other {# slots, naast elkaar}}"
@@ -920,6 +927,11 @@ msgstr "Een printer toevoegen"
 #: src/components/AgentConnection.tsx
 msgid "Add key"
 msgstr "Sleutel toevoegen"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Add printer"
+msgstr "Printer toevoegen"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -2232,6 +2244,11 @@ msgid "If you skip, files are sliced for a stand-in printer with a 250 mm bed, n
 msgstr "Als u dit overslaat, worden bestanden gesliced voor een vervangende printer met een printbed van 250 mm, niet voor die van u. Voeg uw printer toe voordat u iets print. Dat kan later op het startscherm."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "If you tick one of them, JusPrin saves a copy for the {modelName}."
+msgstr "Als u er een aanvinkt, slaat JusPrin een kopie op voor de {modelName}."
+
+# AI Translated
 #. The kind of an attached file
 #: src/components/AttachmentChip.tsx
 msgid "Image"
@@ -2674,18 +2691,18 @@ msgstr "Gemaakt voor andere printers"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Gemaakt voor andere printers. Als u het kiest, wordt een kopie voor de {modelName} opgeslagen."
+msgid "Made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Gemaakt voor andere printers. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Gemaakt voor de {first} en {second}. Als u het kiest, wordt een kopie voor de {modelName} opgeslagen."
+msgid "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Gemaakt voor de {first} en {second}. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Gemaakt voor de {first}. Als u het kiest, wordt een kopie voor de {modelName} opgeslagen."
+msgid "Made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Gemaakt voor de {first}. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}."
 
 # AI Translated
 #. {made} is the printer, filament and print settings, joined by ·
@@ -3246,6 +3263,11 @@ msgid "Others"
 msgstr "Overige"
 
 # AI Translated
+#: src/components/LocalModelGroup.tsx
+msgid "Output limit (optional)"
+msgstr "Uitvoerlimiet (optioneel)"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Pan"
 msgstr "Verschuiven"
@@ -3303,11 +3325,6 @@ msgstr "Foto van het geprinte object"
 #: src/components/Composer.tsx
 msgid "Photo or image"
 msgstr "Foto of afbeelding"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Picking one saves a copy for the {modelName}."
-msgstr "Als u er een kiest, wordt een kopie voor de {modelName} opgeslagen."
 
 # AI Translated
 #: src/components/BalancePanel.tsx
@@ -4136,16 +4153,6 @@ msgid "Signing you in…"
 msgstr "U wordt ingelogd…"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — choose a filament later"
-msgstr "Overslaan — later een filament kiezen"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — start with {defaultLabel}"
-msgstr "Overslaan — beginnen met {defaultLabel}"
-
-# AI Translated
 #: ../HomeUI/src/components/Onboarding.tsx
 msgid "Skip for now"
 msgstr "Voorlopig overslaan"
@@ -4478,6 +4485,12 @@ msgid "The model must support tools, and its context length in the app that runs
 msgstr "Het model moet tools ondersteunen en de contextlengte in de app die het draait moet minstens 32k zijn."
 
 # AI Translated
+# Needs human review: the word for "tokens" (the unit an AI model's reply is limited in)
+#: src/components/LocalModelGroup.tsx
+msgid "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+msgstr "Het maximale aantal tokens dat één antwoord mag gebruiken. Laat leeg om de limiet te gebruiken van de app die het model draait."
+
+# AI Translated
 #: src/components/OrcaImport.tsx
 msgid "The open project still uses the same printer as before. {app}’s own files were not changed."
 msgstr "Het geopende project gebruikt nog dezelfde printer als voorheen. De eigen bestanden van {app} zijn niet gewijzigd."
@@ -4611,6 +4624,11 @@ msgstr "Dit venster kon JusPrin niet bereiken"
 #: src/components/ModelPickers.tsx
 msgid "Thorough"
 msgstr "Grondig"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Tick every filament you use. You can add others later."
+msgstr "Vink alle filamenten aan waarmee u print. U kunt later andere toevoegen."
 
 # AI Translated
 #: src/components/SetupCard.tsx
@@ -4885,8 +4903,8 @@ msgstr "Bij het importeren kopieert JusPrin ze."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Which filament do you want to start with?"
-msgstr "Met welk filament wilt u beginnen?"
+msgid "Which filaments do you print with?"
+msgstr "Met welke filamenten print u?"
 
 # AI Translated
 # Needs human review: Asks which build plate (e.g. Textured PEI) is on the printer; 'plaat' used for the physical plate, 'printbed' elsewhere — check
@@ -4994,6 +5012,27 @@ msgid "You have version {running}. Your projects, printers and settings stay whe
 msgstr "Je hebt versie {running}. Je projecten, printers en instellingen blijven behouden als je de nieuwe installeert. Installeren heeft geen invloed op een print die je printer al aan het maken is."
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+msgstr "U hebt geen filament aangevinkt. Als u de printer nu toevoegt, gebruikt deze {defaultLabel}, de standaard van het {modelName}-profiel."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+msgstr "U hebt geen filament aangevinkt. Als u de printer nu toevoegt, gebruikt deze de standaard van het {modelName}-profiel."
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 1. {first} will be the filament in use."
+msgstr "U hebt 1 filament aangevinkt. {first} wordt het filament in gebruik."
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+msgstr "U hebt 2 filamenten aangevinkt. {first} wordt het filament in gebruik. Zodra een project is geopend, kunt u met de filamentknop boven in het venster overschakelen naar {second}."
+
+# AI Translated
 #: src/components/SetupLocalTool.tsx
 msgid "You won’t need to set this up again after a normal JusPrin restart."
 msgstr "U hoeft dit na een normale herstart van JusPrin niet opnieuw in te stellen."
@@ -5047,18 +5086,18 @@ msgstr "Uw voorinstelling, gebaseerd op {base}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "Uw voorinstelling, gemaakt voor andere printers. Als u deze kiest, wordt een kopie voor de {modelName} opgeslagen."
+msgid "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "Uw voorinstelling, gemaakt voor andere printers. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "Uw voorinstelling, gemaakt voor de {first} en {second}. Als u deze kiest, wordt een kopie voor de {modelName} opgeslagen."
+msgid "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "Uw voorinstelling, gemaakt voor de {first} en {second}. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}."
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "Uw voorinstelling, gemaakt voor de {first}. Als u deze kiest, wordt een kopie voor de {modelName} opgeslagen."
+msgid "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "Uw voorinstelling, gemaakt voor de {first}. Als u het aanvinkt, slaat JusPrin een kopie op voor de {modelName}."
 
 # AI Translated
 #: ../HomeUI/src/App.tsx

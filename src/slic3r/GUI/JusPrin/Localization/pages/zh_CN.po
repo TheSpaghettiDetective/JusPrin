@@ -71,14 +71,14 @@ msgstr "{0, plural, other {还有 # 个匹配项。输入更多内容以缩小�
 # AI Translated
 #. placeholder {0}: others.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# more. Picking one saves a copy for the {modelName}.} other {# more. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, other {另有 # 种。选择其中一种会为 {modelName} 保存一份副本。}}"
+msgid "{0, plural, one {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# more. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, other {另有 # 种。勾选其中一种，JusPrin 会为 {modelName} 保存一份副本。}}"
 
 # AI Translated
 #. placeholder {0}: otherShown.length
 #: src/components/AddPrinterForm.tsx
-msgid "{0, plural, one {# of them match your search. Picking one saves a copy for the {modelName}.} other {# of them match your search. Picking one saves a copy for the {modelName}.}}"
-msgstr "{0, plural, other {其中 # 种符合您的搜索。选择其中一种会为 {modelName} 保存一份副本。}}"
+msgid "{0, plural, one {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.} other {# of them match your search. If you tick one of them, JusPrin saves a copy for the {modelName}.}}"
+msgstr "{0, plural, other {其中 # 种符合您的搜索。勾选其中一种，JusPrin 会为 {modelName} 保存一份副本。}}"
 
 # AI Translated
 #. placeholder {0}: found.length
@@ -109,6 +109,13 @@ msgstr "{0, plural, other {导入的 # 台打印机现已在窗口顶部的打�
 #: src/credits.ts
 msgid "{0, plural, one {You got {granted} free credit for signing up, good until {until}.} other {You got {granted} free credits for signing up, good until {until}.}}"
 msgstr "{0, plural, other {您因注册获得了 {granted} 个免费积分，有效期至 {until}。}}"
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window and the plural forms of the number of ticked filaments
+#. placeholder {0}: ticked.length
+#: src/components/AddPrinterForm.tsx
+msgid "{0, plural, other {You ticked #. {first} will be the filament in use. Once a project is open, you can switch to the others with the filament button at the top of the window.}}"
+msgstr "{0, plural, other {您勾选了 # 种耗材丝。{first} 将作为当前使用的耗材丝。打开项目后，您可以通过窗口顶部的耗材丝按钮切换到其他耗材丝。}}"
 
 # AI Translated
 #: src/credits.ts
@@ -278,11 +285,6 @@ msgid "{days, plural, one {Last connected {days} day ago} other {Last connected 
 msgstr "{days, plural, other {上次连接于 {days} 天前}}"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "{defaultLabel}, until your preset is saved"
-msgstr "{defaultLabel}（直到您的预设保存为止）"
-
-# AI Translated
 #: ../HomeUI/src/history.ts
 msgid "{exports, plural, =1 {Exported once, never sent to a printer} one {Exported {exports} times, never sent to a printer} other {Exported {exports} times, never sent to a printer}}"
 msgstr "{exports, plural, =1 {已导出一次，从未发送到打印机} other {已导出 {exports} 次，从未发送到打印机}}"
@@ -449,8 +451,8 @@ msgstr "{more, plural, other {{preset}，使用 {filament} 和另外 # 种耗材
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, other {适用于 {first}、{second} 及另外 # 台打印机。选择它会为 {modelName} 保存一份副本。}}"
+msgid "{more, plural, one {Made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, other {适用于 {first}、{second} 及另外 # 台打印机。勾选它，JusPrin 会为 {modelName} 保存一份副本。}}"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -474,8 +476,8 @@ msgstr "{more, plural, other {已打开一个文件及另外 # 个文件}}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Picking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Picking it saves a copy for the {modelName}.}}"
-msgstr "{more, plural, other {您的预设，适用于 {first}、{second} 及另外 # 台打印机。选择它会为 {modelName} 保存一份副本。}}"
+msgid "{more, plural, one {Your preset, made for the {first}, {second} and # other printer. Ticking it saves a copy for the {modelName}.} other {Your preset, made for the {first}, {second} and # other printers. Ticking it saves a copy for the {modelName}.}}"
+msgstr "{more, plural, other {您的预设，适用于 {first}、{second} 及另外 # 台打印机。勾选它，JusPrin 会为 {modelName} 保存一份副本。}}"
 
 # AI Translated
 #: src/components/AllSettings.tsx
@@ -721,6 +723,11 @@ msgid "{skipped, plural, =1 {When you import, JusPrin copies them with their fil
 msgstr "{skipped, plural, =1 {导入时，JusPrin 会连同其耗材丝和打印设置一起复制它们，并跳过带警告标志的那一项。} other {导入时，JusPrin 会连同其耗材丝和打印设置一起复制它们，并跳过带警告标志的 # 项。}}"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "{slotOneLabel}, until your preset is saved"
+msgstr "{slotOneLabel}（直到您的预设保存为止）"
+
+# AI Translated
 #: src/components/AllSettings.tsx
 msgid "{slots, plural, one {# slot, side by side} other {# slots, side by side}}"
 msgstr "{slots, plural, other {# 个槽位，并排}}"
@@ -916,6 +923,11 @@ msgstr "添加打印机"
 #: src/components/AgentConnection.tsx
 msgid "Add key"
 msgstr "添加密钥"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Add printer"
+msgstr "添加打印机"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -2216,6 +2228,11 @@ msgid "If you skip, files are sliced for a stand-in printer with a 250 mm bed, n
 msgstr "如果跳过，文件将针对一台热床为 250 mm 的替代打印机进行切片，而不是您的打印机。请在打印任何内容之前添加您的打印机。您可以稍后在主页上添加。"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "If you tick one of them, JusPrin saves a copy for the {modelName}."
+msgstr "勾选其中一种，JusPrin 会为 {modelName} 保存一份副本。"
+
+# AI Translated
 #. The kind of an attached file
 #: src/components/AttachmentChip.tsx
 msgid "Image"
@@ -2654,18 +2671,18 @@ msgstr "为其他打印机制作"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "为其他打印机制作。选择它会为 {modelName} 保存一份副本。"
+msgid "Made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "为其他打印机制作。勾选它，JusPrin 会为 {modelName} 保存一份副本。"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "为 {first} 和 {second} 制作。选择它会为 {modelName} 保存一份副本。"
+msgid "Made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "为 {first} 和 {second} 制作。勾选它，JusPrin 会为 {modelName} 保存一份副本。"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "为 {first} 制作。选择它会为 {modelName} 保存一份副本。"
+msgid "Made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "为 {first} 制作。勾选它，JusPrin 会为 {modelName} 保存一份副本。"
 
 # AI Translated
 #. {made} is the printer, filament and print settings, joined by ·
@@ -3224,6 +3241,11 @@ msgid "Others"
 msgstr "其他"
 
 # AI Translated
+#: src/components/LocalModelGroup.tsx
+msgid "Output limit (optional)"
+msgstr "输出上限（可选）"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Pan"
 msgstr "平移"
@@ -3281,11 +3303,6 @@ msgstr "打印成品的照片"
 #: src/components/Composer.tsx
 msgid "Photo or image"
 msgstr "照片或图像"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Picking one saves a copy for the {modelName}."
-msgstr "选择其中一种会为 {modelName} 保存一份副本。"
 
 # AI Translated
 #: src/components/BalancePanel.tsx
@@ -4107,16 +4124,6 @@ msgid "Signing you in…"
 msgstr "正在为您登录…"
 
 # AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — choose a filament later"
-msgstr "跳过——稍后选择耗材丝"
-
-# AI Translated
-#: src/components/AddPrinterForm.tsx
-msgid "Skip — start with {defaultLabel}"
-msgstr "跳过——从 {defaultLabel} 开始"
-
-# AI Translated
 #: ../HomeUI/src/components/Onboarding.tsx
 msgid "Skip for now"
 msgstr "暂时跳过"
@@ -4448,6 +4455,12 @@ msgid "The model must support tools, and its context length in the app that runs
 msgstr "模型必须支持工具（tools），并且它在运行它的应用中的上下文长度至少为 32k。"
 
 # AI Translated
+# Needs human review: the word for "tokens" (the unit an AI model's reply is limited in)
+#: src/components/LocalModelGroup.tsx
+msgid "The most tokens one reply may use. Leave blank to use the limit of the app that runs the model."
+msgstr "一条回复最多可使用的 token 数。留空则使用运行该模型的应用的上限。"
+
+# AI Translated
 #: src/components/OrcaImport.tsx
 msgid "The open project still uses the same printer as before. {app}’s own files were not changed."
 msgstr "已打开的项目仍使用之前的打印机。{app} 自己的文件未被更改。"
@@ -4580,6 +4593,11 @@ msgstr "此窗口无法连接到 JusPrin"
 #: src/components/ModelPickers.tsx
 msgid "Thorough"
 msgstr "深入"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "Tick every filament you use. You can add others later."
+msgstr "勾选您使用的所有耗材丝。以后还可以添加其他耗材丝。"
 
 # AI Translated
 #: src/components/SetupCard.tsx
@@ -4852,8 +4870,8 @@ msgstr "导入时，JusPrin 会复制它们。"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Which filament do you want to start with?"
-msgstr "您想从哪种耗材丝开始？"
+msgid "Which filaments do you print with?"
+msgstr "您使用哪些耗材丝打印？"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
@@ -4959,6 +4977,27 @@ msgid "You have version {running}. Your projects, printers and settings stay whe
 msgstr "你当前的版本是 {running}。安装新版本后，你的项目、打印机和设置都会保留。安装不会影响打印机正在进行的打印。"
 
 # AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses {defaultLabel}, the {modelName} profile’s default."
+msgstr "您没有勾选耗材丝。如果现在添加打印机，它将使用 {defaultLabel}，即 {modelName} 配置文件的默认值。"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You haven’t ticked a filament. If you add the printer now, it uses the {modelName} profile’s default."
+msgstr "您没有勾选耗材丝。如果现在添加打印机，它将使用 {modelName} 配置文件的默认值。"
+
+# AI Translated
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 1. {first} will be the filament in use."
+msgstr "您勾选了 1 种耗材丝。{first} 将作为当前使用的耗材丝。"
+
+# AI Translated
+# Needs human review: the wording for the filament button at the top of the window
+#: src/components/AddPrinterForm.tsx
+msgid "You ticked 2. {first} will be the filament in use. Once a project is open, you can switch to {second} with the filament button at the top of the window."
+msgstr "您勾选了 2 种耗材丝。{first} 将作为当前使用的耗材丝。打开项目后，您可以通过窗口顶部的耗材丝按钮切换到 {second}。"
+
+# AI Translated
 #: src/components/SetupLocalTool.tsx
 msgid "You won’t need to set this up again after a normal JusPrin restart."
 msgstr "正常重启 JusPrin 后，您无需再次设置。"
@@ -5012,18 +5051,18 @@ msgstr "您的预设，基于 {base}"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for other printers. Picking it saves a copy for the {modelName}."
-msgstr "您的预设，为其他打印机制作。选择它会为 {modelName} 保存一份副本。"
+msgid "Your preset, made for other printers. Ticking it saves a copy for the {modelName}."
+msgstr "您的预设，为其他打印机制作。勾选它，JusPrin 会为 {modelName} 保存一份副本。"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first} and {second}. Picking it saves a copy for the {modelName}."
-msgstr "您的预设，为 {first} 和 {second} 制作。选择它会为 {modelName} 保存一份副本。"
+msgid "Your preset, made for the {first} and {second}. Ticking it saves a copy for the {modelName}."
+msgstr "您的预设，为 {first} 和 {second} 制作。勾选它，JusPrin 会为 {modelName} 保存一份副本。"
 
 # AI Translated
 #: src/components/AddPrinterForm.tsx
-msgid "Your preset, made for the {first}. Picking it saves a copy for the {modelName}."
-msgstr "您的预设，为 {first} 制作。选择它会为 {modelName} 保存一份副本。"
+msgid "Your preset, made for the {first}. Ticking it saves a copy for the {modelName}."
+msgstr "您的预设，为 {first} 制作。勾选它，JusPrin 会为 {modelName} 保存一份副本。"
 
 # AI Translated
 #: ../HomeUI/src/App.tsx

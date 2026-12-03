@@ -233,11 +233,13 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
     }
     if (definition.handler == ToolHandler::SettingsPreviewPatch || definition.handler == ToolHandler::SettingsApplyPatch) {
         const bool apply = definition.handler == ToolHandler::SettingsApplyPatch;
-        if (!(apply ? has_only(arguments, {"scope", "target", "changes", "persistAs", "expectedSessionId", "expectedRevision"}) :
+        if (!(apply ? has_only(arguments, {"scope", "target", "changes", "persistAs", "expectedSessionId", "expectedRevision", "userConfirmed"}) :
                       has_only(arguments, {"scope", "target", "changes", "persistAs"})) ||
             !valid_settings_scope(arguments) || !valid_persist_as(arguments) ||
             !arguments.contains("changes") || !arguments["changes"].is_object() || arguments["changes"].empty() ||
             arguments["changes"].size() > 32)
+            return false;
+        if (apply && arguments.contains("userConfirmed") && !arguments["userConfirmed"].is_boolean())
             return false;
         if (apply && (!arguments.contains("expectedSessionId") || !is_unsigned_string(arguments["expectedSessionId"]) ||
                       !arguments.contains("expectedRevision") || !arguments["expectedRevision"].is_number_unsigned()))
@@ -310,8 +312,9 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
     }
 
     if (definition.handler == ToolHandler::PlateLayout) {
-        if (!has_only(arguments, {"sessionId", "objects", "plates", "arrange"}) || !arguments.contains("sessionId") ||
-            !is_unsigned_string(arguments["sessionId"]) || arguments.size() < 2)
+        if (!has_only(arguments, {"sessionId", "objects", "plates", "arrange", "userConfirmed"}) || !arguments.contains("sessionId") ||
+            !is_unsigned_string(arguments["sessionId"]) || arguments.size() - arguments.count("userConfirmed") < 2 ||
+            (arguments.contains("userConfirmed") && !arguments["userConfirmed"].is_boolean()))
             return false;
         const auto text = [](const json& value) {
             return value.is_string() && !value.get_ref<const std::string&>().empty() && value.get_ref<const std::string&>().size() <= kToolLabelLimit;
@@ -667,7 +670,7 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
 
     if (definition.handler == ToolHandler::PrinterSetupPreview || definition.handler == ToolHandler::PrinterSetup) {
         const bool apply = definition.handler == ToolHandler::PrinterSetup;
-        if (!(apply ? has_only(arguments, {"printerPreset", "plateType", "processPreset", "filamentPresets", "confirmFacts"}) :
+        if (!(apply ? has_only(arguments, {"printerPreset", "plateType", "processPreset", "filamentPresets", "confirmFacts", "userConfirmed"}) :
                       has_only(arguments, {"printerPreset", "plateType", "processPreset", "filamentPresets"})) ||
             arguments.empty())
             return false;
@@ -684,6 +687,8 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
                 }))
                 return false;
         }
+        if (arguments.contains("userConfirmed") && !arguments["userConfirmed"].is_boolean())
+            return false;
         if (arguments.contains("confirmFacts")) {
             const json& facts = arguments["confirmFacts"];
             if (!facts.is_array() || facts.empty() || facts.size() > 16)
@@ -1015,6 +1020,17 @@ std::vector<ToolDefinition> make_definitions()
     const json setup_edits = {{"type", "array"}, {"maxItems", 3},
                               {"items", object_schema({{"kind", string_schema()}, {"preset", string_schema()}, {"count", integer_schema()}},
                                                       {"kind", "preset", "count"})}};
+    const json added_filaments = {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}};
+    // A change the user makes at the printer: another spool, plate, nozzle or printer.
+    const json changes_at_printer = {{"type", "array"}, {"maxItems", 32},
+                                     {"items", object_schema({{"kind", {{"type", "string"}, {"enum", {"printer", "nozzle", "plate", "filament"}}}},
+                                                              {"slot", {{"type", "integer"}, {"minimum", 1}}}, {"plateId", id},
+                                                              {"from", string_schema()}, {"to", string_schema()}},
+                                                             {"kind", "from", "to"})}};
+    const std::string confirm_rule =
+        " A change the user has to make at the printer (another spool, plate, nozzle or printer) needs userConfirmed true: the "
+        "user asked for it in their own words or said yes when you asked. Without it the call is refused with needs_step and the "
+        "changes it names; ask the user about those.";
     // The summary's two undo flags.
     const json history_section = object_schema({{"canUndo", boolean_schema()}, {"canRedo", boolean_schema()}}, {"canUndo", "canRedo"});
     const json object_summary = object_schema({{"objectId", id}, {"name", string_schema()}, {"instanceCount", revision}},
@@ -1159,9 +1175,9 @@ std::vector<ToolDefinition> make_definitions()
          patch_output,
          ActionClass::ReadOnly, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::SettingsPreviewPatch},
         {"settings_apply_patch", L("Change settings"),
-         "Apply an atomic settings patch immediately. Requires the sessionId and revision from a preview of the same scope, target, changes and persistAs; edits to the model since that preview do not matter, a settings change does. A process, filament or printer change is not undone by project Undo; an object override is. With persistAs the preset is saved as well, and savedAs names what it was saved as; without it the change is kept with the project.",
+         "Apply an atomic settings patch immediately. Requires the sessionId and revision from a preview of the same scope, target, changes and persistAs; edits to the model since that preview do not matter, a settings change does. A process, filament or printer change is not undone by project Undo; an object override is. With persistAs the preset is saved as well, and savedAs names what it was saved as; without it the change is kept with the project." + confirm_rule,
          object_schema({{"scope", settings_scope}, {"target", settings_target}, {"changes", changes_input}, {"persistAs", persist_as},
-                        {"expectedSessionId", id}, {"expectedRevision", revision}},
+                        {"expectedSessionId", id}, {"expectedRevision", revision}, {"userConfirmed", boolean_schema()}},
                        {"scope", "changes", "expectedSessionId", "expectedRevision"}),
          settings_output({{"applied", boolean_schema()}, {"changes", array_schema(change)}, {"normalized", array_schema(id)},
              {"savedAs", string_schema()}, {"projectUndo", boolean_schema()}},
@@ -1240,20 +1256,21 @@ std::vector<ToolDefinition> make_definitions()
                        {"projectName", "test", "plateId", "objects", "applied", "messages", "summary", "sessionId", "revision"}),
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::CalibrationGenerate},
         {"printer_setup", L("Set up the printer"),
-         "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices.",
+         "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices. A filament presets_list marks setUp false is added to the user's filament list, under the filament button at the top of the window, and named in addedFilaments; say so in your reply, and when it is a generic profile rather than one from the spool's maker, say that too." + confirm_rule,
          object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
                         {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"minItems", 1}, {"maxItems", 16}}},
                         {"confirmFacts", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16},
                                           {"items", object_schema({{"fact", string_schema()}, {"value", string_schema()},
                                                                    {"hours", {{"type", "integer"}, {"minimum", 1}}}},
-                                                                  {"fact", "value"})}}}}),
+                                                                  {"fact", "value"})}}},
+                        {"userConfirmed", boolean_schema()}}),
          object_schema({{"printer", printer_section}, {"processPreset", string_schema()},
-                        {"substituted", setup_changes}, {"discarded", setup_edits},
+                        {"substituted", setup_changes}, {"discarded", setup_edits}, {"addedFilaments", added_filaments},
                         {"sessionId", id}, {"revision", revision}},
-                       {"printer", "processPreset", "substituted", "discarded", "sessionId", "revision"}),
+                       {"printer", "processPreset", "substituted", "discarded", "addedFilaments", "sessionId", "revision"}),
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::PrinterSetup},
         {"printer_setup_preview", L("Preview a printer setup"),
-         "Dry run of printer_setup with the same preset and plate inputs: whether it is valid and why not, the resulting printer, plate, process and filaments, what the app would replace on its own because it no longer fits, unsaved preset edits the switch would drop, and the mismatches that would remain against the connected printer and the user's confirmed facts. Changes nothing.",
+         "Dry run of printer_setup with the same preset and plate inputs: whether it is valid and why not, the resulting printer, plate, process and filaments, what the app would replace on its own because it no longer fits, unsaved preset edits the switch would drop, the filaments it would add to the user's filament list, the changes the user would have to make at the printer (needsUserConfirmation; printer_setup makes them only with userConfirmed), and the mismatches that would remain against the connected printer and the user's confirmed facts. Changes nothing.",
          object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
                         {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"minItems", 1}, {"maxItems", 16}}}}),
          object_schema({{"valid", boolean_schema()},
@@ -1263,10 +1280,11 @@ std::vector<ToolDefinition> make_definitions()
                                                      {"processPreset", string_schema()},
                                                      {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}}},
                                                     {"printerPreset", "plateType", "processPreset", "filamentPresets"})},
-                        {"substituted", setup_changes}, {"unsavedEdits", setup_edits},
+                        {"substituted", setup_changes}, {"unsavedEdits", setup_edits}, {"addedFilaments", added_filaments},
+                        {"needsUserConfirmation", changes_at_printer},
                         {"mismatches", printer_section["properties"]["mismatches"]},
                         {"sessionId", id}, {"revision", revision}},
-                       {"valid", "issues", "resulting", "substituted", "unsavedEdits", "mismatches", "sessionId", "revision"}),
+                       {"valid", "issues", "resulting", "substituted", "unsavedEdits", "addedFilaments", "needsUserConfirmation", "mismatches", "sessionId", "revision"}),
          ActionClass::ReadOnly, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::PrinterSetupPreview},
         {"object_import", L("Import an attached model"),
          // In-app only: the file reaches the app as a chat attachment.
@@ -1297,7 +1315,7 @@ std::vector<ToolDefinition> make_definitions()
                        {"objects", "plateCount", "sessionId", "revision"}),
          ActionClass::Destructive, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::ProjectDeleteItems},
         {"plate_layout", L("Lay out the plates"),
-         "Lay out the job in one undo step: objects, up to 64 rows of {objectId, enabled (whether it prints), quantity (copies, 1 to 64), plateId (move it to that plate), name, extruder}; plates, up to 16 rows of {plateId?, name?, bedType?}, where a row without plateId adds a plate; arrange ({} for every unlocked plate, or {plateId}, with optional spacingMm and allowRotation), which runs as the app's arrange job: its state, and the objects no plate could hold, are read from workspace_inspect's slicing section under the returned handle. Arranging every plate also removes empty plates at the end, as the app does. Copies are placed next to the original; arrange them to spread them out.",
+         "Lay out the job in one undo step: objects, up to 64 rows of {objectId, enabled (whether it prints), quantity (copies, 1 to 64), plateId (move it to that plate), name, extruder}; plates, up to 16 rows of {plateId?, name?, bedType?}, where a row without plateId adds a plate; arrange ({} for every unlocked plate, or {plateId}, with optional spacingMm and allowRotation), which runs as the app's arrange job: its state, and the objects no plate could hold, are read from workspace_inspect's slicing section under the returned handle. Arranging every plate also removes empty plates at the end, as the app does. Copies are placed next to the original; arrange them to spread them out." + confirm_rule,
          object_schema({{"sessionId", id},
                         {"objects", {{"type", "array"}, {"minItems", 1}, {"maxItems", 64},
                                      {"items", object_schema({{"objectId", id}, {"enabled", boolean_schema()},
@@ -1307,7 +1325,8 @@ std::vector<ToolDefinition> make_definitions()
                                                              {"objectId"})}}},
                         {"plates", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16},
                                     {"items", object_schema({{"plateId", id}, {"name", string_schema()}, {"bedType", string_schema()}})}}},
-                        {"arrange", object_schema({{"plateId", id}, {"spacingMm", number_schema()}, {"allowRotation", boolean_schema()}})}},
+                        {"arrange", object_schema({{"plateId", id}, {"spacingMm", number_schema()}, {"allowRotation", boolean_schema()}})},
+                        {"userConfirmed", boolean_schema()}},
                        {"sessionId"}),
          object_schema({{"objects", objects_section}, {"addedPlateIds", {{"type", "array"}, {"items", id}, {"maxItems", 16}}},
                         {"handle", id}, {"sessionId", id}, {"revision", revision}},
@@ -1543,15 +1562,15 @@ std::vector<ToolDefinition> make_definitions()
                        {"objectId", "sessionId", "revision"}),
          ActionClass::ReadOnly, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::ObjectAnalyze},
         {"presets_list", L("List printer, filament, or process presets"),
-         "List the presets of one kind this installation offers, newest compatibility verdict included. Compatible ones only unless you ask for all; a page is not the whole list, so follow nextCursor. Names are what a selection takes; labels are what the user sees. A material and its saved filament preset are separate choices.",
+         "List the presets of one kind this installation offers, newest compatibility verdict included. Compatible ones only unless you ask for all; a page is not the whole list, so follow nextCursor. Names are what a selection takes; labels are what the user sees. A material and its saved filament preset are separate choices. Filaments come in two groups: first the user's filament list, then, with setUp false, the filaments the app ships for this printer that are not in that list yet. printer_setup can select either kind.",
          object_schema({{"kind", {{"type", "string"}, {"enum", json::array({"printer", "filament", "process"})}}},
                         {"query", id}, {"compatibleOnly", boolean_schema()},
                         {"limit", {{"type", "integer"}, {"minimum", 1}, {"maximum", 25}}}, {"cursor", id}},
                        {"kind"}),
          object_schema({{"items", array_schema(object_schema({{"name", id}, {"label", id}, {"vendor", string_schema()},
                                                               {"system", boolean_schema()}, {"selected", boolean_schema()},
-                                                              {"compatible", boolean_schema()}},
-                                                             {"name", "label", "vendor", "system", "selected", "compatible"}), 25)},
+                                                              {"compatible", boolean_schema()}, {"setUp", boolean_schema()}},
+                                                             {"name", "label", "vendor", "system", "selected", "compatible", "setUp"}), 25)},
                         {"total", revision}, {"nextCursor", id}, {"truncated", boolean_schema()},
                         {"sessionId", id}, {"revision", revision}},
                        {"items", "total", "nextCursor", "truncated", "sessionId", "revision"}),

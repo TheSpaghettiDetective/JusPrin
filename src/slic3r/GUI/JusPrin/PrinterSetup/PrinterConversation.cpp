@@ -1364,21 +1364,33 @@ void PrinterConversation::finish_form(const json& payload)
         plate_label = found->label;
     }
 
-    // The filament to start with: one that fits, which is installed with
-    // the printer; one of the person's own; one made for other printers,
-    // which is copied for this one; or a preset the person makes in
-    // OrcaSlicer's Create filament window once the printer is added.
-    const bool        create   = payload.value("create", false);
-    const std::string filament = create ? std::string() : payload.value("filament", std::string());
-    const auto        in       = [&filament](const std::vector<FilamentOption>& list) -> const FilamentOption* {
-        const auto found = std::find_if(list.begin(), list.end(), [&filament](const FilamentOption& option) { return option.name == filament; });
-        return found == list.end() ? nullptr : &*found;
+    // The filaments the person prints with, in the order ticked: ones that
+    // fit, installed with the printer; their own; ones made for other
+    // printers, copied for this one. The first goes in slot 1, the rest into
+    // the filament list. With create, a preset the person makes in
+    // OrcaSlicer's Create filament window then takes slot 1.
+    const bool create = payload.value("create", false);
+    struct Ticked
+    {
+        const FilamentOption* option;
+        bool                  fits;
     };
-    const FilamentOption* fitting = filament.empty() ? nullptr : in(options->filaments);
-    const FilamentOption* other   = filament.empty() ? nullptr : in(options->others);
-    const FilamentOption* own     = filament.empty() ? nullptr : in(options->own);
-    if (!filament.empty() && fitting == nullptr && other == nullptr && own == nullptr)
-        return refuse_form(translated(L("That filament is no longer on the list. Choose another.")));
+    std::vector<Ticked> ticked;
+    for (const json& value : payload.value("filaments", json::array())) {
+        const std::string name = value.get<std::string>();
+        const auto        in   = [&name](const std::vector<FilamentOption>& list) -> const FilamentOption* {
+            const auto found = std::find_if(list.begin(), list.end(), [&name](const FilamentOption& option) { return option.name == name; });
+            return found == list.end() ? nullptr : &*found;
+        };
+        if (const FilamentOption* fitting = in(options->filaments))
+            ticked.push_back({fitting, true});
+        else if (const FilamentOption* own = in(options->own))
+            ticked.push_back({own, false});
+        else if (const FilamentOption* other = in(options->others))
+            ticked.push_back({other, false});
+        else
+            return refuse_form(translated(L("That filament is no longer on the list. Choose another.")));
+    }
 
     const std::string device = payload.value("deviceId", std::string());
     const auto        found  = std::find_if(m_form->nearby.begin(), m_form->nearby.end(),
@@ -1386,10 +1398,15 @@ void PrinterConversation::finish_form(const json& payload)
     if (!device.empty() && (found == m_form->nearby.end() || found->second != id))
         return refuse_form(translated(L("That printer is no longer on the list. Choose it again.")));
 
-    // The printer is installed with a filament that fits: the chosen one, or
-    // the profile's default until the chosen one is in place.
+    // The printer is installed with the filaments ticked that fit: the first
+    // in slot 1, or the profile's default until the first is in place.
+    const Ticked* first = ticked.empty() ? nullptr : &ticked.front();
     AddPrinterRequest request{printer->vendor_id, printer->model_id, number_text(nozzle),
-                              fitting != nullptr ? fitting->name : options->default_filament, printer->display_name(), device, plate};
+                              first != nullptr && first->fits ? first->option->name : options->default_filament,
+                              printer->display_name(), device, plate};
+    for (const Ticked& entry : ticked)
+        if (entry.fits && &entry != first)
+            request.more_materials.push_back(entry.option->name);
     SavedPrinter      added;
     // A profile bundled with the app that cannot be installed is nothing the
     // person can act on: the handler around the page's messages reports it.
@@ -1406,33 +1423,57 @@ void PrinterConversation::finish_form(const json& payload)
                     return option.label;
         return name;
     };
-    std::string starting = fitting != nullptr ? fitting->label : label_of(options->default_filament);
+    std::string starting = label_of(request.material);
     std::string filament_note;
-    if (own != nullptr || other != nullptr) {
-        const FilamentOption& chosen = own != nullptr ? *own : *other;
+    bool        started = true;
+    if (first != nullptr && !first->fits) {
+        const FilamentOption& chosen = *first->option;
         const bool            copy   = chosen.made_for.has_value();
         std::string           used;
-        if (const std::string problem = m_backend.start_with_filament(now.name, chosen.name, copy, used); !problem.empty())
+        if (const std::string problem = m_backend.start_with_filament(now.name, chosen.name, copy, used); !problem.empty()) {
             filament_note = " " + chosen.label + " could not be used: " + problem + " It starts with " + starting + ".";
-        else if (copy)
+            started       = false;
+        } else if (copy)
             starting = "a copy of " + chosen.label + " saved for this printer as " + used;
         else
             starting = "their own preset " + used;
     }
+    // The other filaments ticked: the ones that fit came with the printer,
+    // the person's own fit already, and the rest are copied for it.
+    std::vector<std::string> also;
+    for (const Ticked& entry : ticked) {
+        if (&entry == first)
+            continue;
+        const FilamentOption& option = *entry.option;
+        if (entry.fits)
+            also.push_back(option.label);
+        else if (!option.made_for)
+            also.push_back("their own preset " + option.name);
+        else {
+            std::string made;
+            if (const std::string problem = m_backend.copy_filament(now.name, option.name, made); !problem.empty())
+                filament_note += " " + option.label + " is not in their filament list: " + problem;
+            else
+                also.push_back("a copy of " + option.label + " saved for this printer as " + made);
+        }
+    }
     if (create) {
         const std::string made = m_backend.create_filament_preset(now.name);
-        filament_note = made.empty() ? " The person opened the Create filament window and no new preset for this printer is in slot 1, so it starts with " +
-                                           starting + "."
-                                     : " The person made the filament preset " + made + " in the Create filament window; it is in slot 1.";
+        filament_note += made.empty() ? " The person opened the Create filament window and no new preset for this printer is in slot 1, so it starts with " +
+                                            starting + "."
+                                      : " The person made the filament preset " + made + " in the Create filament window; it is in slot 1.";
     }
 
     std::string note = "The person added " + now.name + " themselves with the printer form: " + printer->display_name() + ", " +
                        number_text(nozzle) + " mm nozzle";
     if (!plate_label.empty())
         note += ", " + plate_label;
-    if (!create && filament_note.empty() && !starting.empty())
+    if (!create && started && !starting.empty())
         note += ", starting with " + starting;
-    note += "." + filament_note;
+    note += ".";
+    for (std::size_t index = 0; index < also.size(); ++index)
+        note += (index == 0 ? " Also in their filament list: " : ", ") + also[index] + (index + 1 == also.size() ? "." : "");
+    note += filament_note;
     if (!device.empty())
         note += " It is linked to the printer " + found->first.name + ", which is not connected yet.";
 

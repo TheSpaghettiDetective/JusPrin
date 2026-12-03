@@ -631,11 +631,17 @@ private:
             same.filament_presets = std::vector<std::string>{project_filament};
             const auto same_preview = m_workspace->preview_printer_setup(same);
             check(same_preview.valid && same_preview.issues.empty(), "printer_setup_hidden_presets_in_use_valid");
+            // A hidden filament of the person's own is unknown; one the app
+            // ships is offered, and adding it puts it in the list.
             PrinterSetupRequest other;
             other.filament_presets = std::vector<std::string>{unused->name};
             const auto other_preview = m_workspace->preview_printer_setup(other);
-            check(!other_preview.valid && !other_preview.issues.empty() && other_preview.issues.front().code == "unknown_preset",
-                  "printer_setup_hidden_unused_filament_unknown");
+            if (unused->is_system)
+                check(other_preview.valid && other_preview.added_filaments == std::vector<std::string>{unused->name},
+                      "printer_setup_hidden_shipped_filament_added");
+            else
+                check(!other_preview.valid && !other_preview.issues.empty() && other_preview.issues.front().code == "unknown_preset",
+                      "printer_setup_hidden_unused_filament_unknown");
             const auto filament_read = m_workspace->read_settings({"nozzle_temperature"}, {SettingsScope::Filament, {}, project_filament});
             check(!filament_read.error && filament_read.preset == project_filament && filament_read.items.size() == 1,
                   "preset_settings_hidden_project_filament_read");
@@ -647,6 +653,48 @@ private:
                   "preset_settings_hidden_unused_filament_unknown");
             for (Preset* preset : hidden)
                 preset->is_visible = true;
+        }
+
+        // A filament OrcaSlicer ships for this printer that is not in the
+        // person's filament list: presets_list offers it after their own,
+        // and printer_setup adds it to the list and selects it.
+        {
+            const auto shipped = std::find_if(filaments.begin(), filaments.end(), [](const Preset& preset) {
+                return preset.is_system && !preset.is_default && !preset.is_visible && preset.is_compatible;
+            });
+            check(shipped != filaments.end(), "printer_setup_fixture_has_a_shipped_filament_not_set_up");
+            if (shipped != filaments.end()) {
+                const std::string name = shipped->name;
+                const auto        found = m_workspace->list_presets({PresetKind::Filament, name, true, 25, {}});
+                check(std::any_of(found.items.begin(), found.items.end(),
+                                  [&name](const PresetEntry& entry) { return entry.name == name && !entry.set_up; }),
+                      "presets_list_offers_a_shipped_filament_not_set_up");
+                const auto all = m_workspace->list_presets({PresetKind::Filament, {}, true, 25, {}});
+                check(!all.items.empty() && all.items.front().set_up &&
+                          std::is_partitioned(all.items.begin(), all.items.end(), [](const PresetEntry& entry) { return entry.set_up; }),
+                      "presets_list_lists_the_persons_filaments_first");
+
+                const std::string   before = bundle.filament_presets.front();
+                PrinterSetupRequest add;
+                add.filament_presets = std::vector<std::string>{name};
+                const auto preview   = m_workspace->preview_printer_setup(add);
+                check(preview.valid && preview.added_filaments == std::vector<std::string>{name}, "printer_setup_preview_adds_a_shipped_filament");
+                PrinterSetupPreview added;
+                const bool          applied_ok = m_workspace->apply_printer_setup(add, added).succeeded();
+                check(applied_ok && bundle.filament_presets.front() == name && added.added_filaments == std::vector<std::string>{name} &&
+                          filaments.find_preset(name, false)->is_visible &&
+                          m_app.app_config->get(AppConfig::SECTION_FILAMENTS, name) == "true",
+                      "printer_setup_adds_a_shipped_filament_to_the_list");
+                const auto again = m_workspace->preview_printer_setup(add);
+                check(again.valid && again.added_filaments.empty(), "printer_setup_adds_a_filament_once");
+
+                PrinterSetupRequest back;
+                back.filament_presets = std::vector<std::string>{before};
+                check(m_workspace->apply_printer_setup(back, added).succeeded() && bundle.filament_presets.front() == before,
+                      "printer_setup_shipped_filament_fixture_restored");
+                filaments.find_preset(name, false)->is_visible = false;
+                m_app.app_config->erase(AppConfig::SECTION_FILAMENTS, name);
+            }
         }
 
         // Where the print host is and its credentials: listed, never read and

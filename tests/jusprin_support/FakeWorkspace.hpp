@@ -1202,6 +1202,8 @@ public:
             if (find(PresetKind::Printer, *request.printer_preset) == nullptr)
                 result.issues.push_back({"unknown_preset", "No printer preset " + *request.printer_preset});
             result.resulting.preset = *request.printer_preset;
+            if (const auto nozzles = m_printer_nozzles.find(*request.printer_preset); nozzles != m_printer_nozzles.end())
+                result.resulting.nozzle_diameters = nozzles->second;
         }
         if (request.process_preset) {
             const PresetEntry* entry = find(PresetKind::Process, *request.process_preset);
@@ -1214,10 +1216,15 @@ public:
         if (request.filament_presets)
             for (std::size_t slot = 0; slot < request.filament_presets->size(); ++slot) {
                 const std::string& name = (*request.filament_presets)[slot];
-                if (find(PresetKind::Filament, name) == nullptr) {
+                const PresetEntry* entry = find(PresetKind::Filament, name);
+                if (entry == nullptr) {
                     result.issues.push_back({"unknown_preset", "No filament preset " + name});
                     continue;
                 }
+                // One not in the person's filament list yet is added there.
+                if (!entry->set_up &&
+                    std::find(result.added_filaments.begin(), result.added_filaments.end(), name) == result.added_filaments.end())
+                    result.added_filaments.push_back(name);
                 if (slot >= result.resulting.filaments.size()) {
                     result.issues.push_back({"invalid_arguments", "Too many filament slots"});
                     break;
@@ -1244,6 +1251,9 @@ public:
             return CommandResult::failure(WorkspaceError::InvalidArgument, applied.issues.front().message);
         ++setup_applies;
         m_process_dirty = false;
+        for (PresetEntry& entry : m_presets[PresetKind::Filament])
+            if (std::find(applied.added_filaments.begin(), applied.added_filaments.end(), entry.name) != applied.added_filaments.end())
+                entry.set_up = true;
         m_configured_printer = applied.resulting;
         m_process_preset     = applied.substitutions.empty() ? applied.process_preset : "substitute process";
         m_snapshot.setup.printer_preset = m_configured_printer.preset;
@@ -1269,6 +1279,8 @@ public:
     std::map<std::string, std::string> m_filament_materials;
     bool m_process_dirty{false};
     bool m_process_incompatible_after_printer{false};
+    // A printer preset's nozzle sizes, when they differ from the one in use.
+    std::map<std::string, std::vector<double>> m_printer_nozzles;
     std::uint32_t setup_applies{0};
     void set_configured_printer_for_testing(ConfiguredPrinter printer) { m_configured_printer = std::move(printer); }
     ConfiguredPrinter m_configured_printer;

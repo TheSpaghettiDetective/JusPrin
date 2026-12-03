@@ -684,7 +684,7 @@ describe('the printer form', () => {
     expect(screen.getByText('Default for the P1S')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Textured PEI Plate' }));
 
-    expect(screen.getByRole('dialog', { name: 'Which filament do you want to start with?' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Which filaments do you print with?' })).toBeInTheDocument();
     expect(screen.getByText('Step 3 of 3')).toBeInTheDocument();
     expect(screen.getByText('Suggested for the P1S')).toBeInTheDocument();
     // Every filament that fits follows the suggestions, without a search.
@@ -694,12 +694,13 @@ describe('the printer form', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search brand or material' }), 'esun');
     expect(screen.getByText('eSUN PLA+')).toBeInTheDocument();
     expect(screen.queryByText('Bambu PLA Basic')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /eSUN PLA\+/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /eSUN PLA\+/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add printer' }));
     expect(sentActions(host).at(-1)).toEqual({ action: 'form_finish', catalogId: 'BBL/Bambu Lab P1S', nozzle: 0.4, plate: 4,
-      filament: 'eSUN PLA+ @System', deviceId: '01P00A3B' });
+      filaments: ['eSUN PLA+ @System'], deviceId: '01P00A3B' });
   });
 
-  it('skips the plate where OrcaSlicer offers none, and Skip keeps the profile’s filament', async () => {
+  it('skips the plate where OrcaSlicer offers none, and with nothing ticked keeps the profile’s filament', async () => {
     const host = open(state({ session: withForm(form()) }));
     await pick('Brand', 'Prusa');
     await pick('Model', 'MK4');
@@ -707,9 +708,11 @@ describe('the printer form', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Reading this printer’s profiles…')).toBeInTheDocument();
     host.deliver('printer_session', withForm(form({ options: mk4Options })));
-    expect(screen.getByRole('dialog', { name: 'Which filament do you want to start with?' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Which filaments do you print with?' })).toBeInTheDocument();
     expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Skip — start with Prusa Generic PLA @MK4' }));
+    expect(screen.getByText('You haven’t ticked a filament. If you add the printer now, it uses Prusa Generic PLA @MK4, the MK4 profile’s default.'))
+      .toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add printer' }));
     expect(sentActions(host).at(-1)).toEqual({ action: 'form_finish', catalogId: 'Prusa/Prusa MK4', nozzle: 0.4 });
     // Back returns past the plate step that was never asked.
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }));
@@ -722,12 +725,11 @@ describe('the printer form', () => {
     await pick('Model', 'MK4');
     host.deliver('printer_session', withForm(form({ options: mk4Options })));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    // The default is both suggested and in the full list; the suggestion is first.
-    await userEvent.click(screen.getAllByRole('button', { name: /^Prusa Generic PLA @MK4/ })[0]);
-    expect(screen.getAllByRole('button', { name: /^Prusa Generic PLA @MK4/ })[0]).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Add printer' }));
+    expect(screen.getByRole('button', { name: 'Add printer' })).toBeDisabled();
     host.deliver('printer_session', withForm(form({ options: mk4Options, error: 'This printer could not be installed.' })));
     expect(screen.getByRole('alert')).toHaveTextContent('This printer could not be installed.');
-    expect(screen.getAllByRole('button', { name: /^Prusa Generic PLA @MK4/ })[0]).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Add printer' })).toBeEnabled();
     expect(sentActions(host).filter((payload) => (payload as { action: string }).action === 'form_finish')).toHaveLength(1);
   });
 
@@ -759,20 +761,41 @@ describe('the printer form', () => {
     const host = await openOnMk4();
     expect(headings()).toEqual(['Your filaments', 'Suggested for the MK4', 'Every filament for the MK4 · 1']);
     expect(screen.getByText('Your preset, based on Prusa Generic PETG')).toBeInTheDocument();
-    expect(screen.getByText(/Your preset, made for the Bambu Lab X1 Carbon\. Picking it saves a copy for the MK4\./)).toBeInTheDocument();
+    expect(screen.getByText(/Your preset, made for the Bambu Lab X1 Carbon\. Ticking it saves a copy for the MK4\./)).toBeInTheDocument();
     expect(screen.getByText('The MK4 profile’s default')).toBeInTheDocument();
     // Filaments made for other printers wait behind the tick box at the end.
     expect(screen.queryByText('Prusament PLA')).toBeNull();
     expect(screen.getByText(/Not in the list\?/)).toBeInTheDocument();
     const toggle = screen.getByRole('checkbox', { name: /Show filaments made for other printers/ });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
-    expect(toggle).toHaveTextContent('2 more. Picking one saves a copy for the MK4.');
+    expect(toggle).toHaveTextContent('2 more. If you tick one of them, JusPrin saves a copy for the MK4.');
     await userEvent.click(toggle);
     expect(headings()).toContain('Made for other printers · 2');
-    expect(screen.getAllByText(/Made for the Prusa CORE One and Prusa XL\. Picking it saves a copy for the MK4\./)).toHaveLength(2);
-    await userEvent.click(screen.getByRole('button', { name: /^Prusament PLA/ }));
+    expect(screen.getAllByText(/Made for the Prusa CORE One and Prusa XL\. Ticking it saves a copy for the MK4\./)).toHaveLength(2);
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Prusament PLA/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add printer' }));
     expect(sentActions(host).at(-1)).toEqual({ action: 'form_finish', catalogId: 'Prusa/Prusa MK4', nozzle: 0.4,
-      filament: 'Prusament PLA @CORE One' });
+      filaments: ['Prusament PLA @CORE One'] });
+  });
+
+  it('sends every ticked filament in the order ticked, and says which one will be in use', async () => {
+    const host = await openOnMk4();
+    await userEvent.click(screen.getByRole('checkbox', { name: /^PETG fast walls/ }));
+    expect(screen.getByText('You ticked 1. PETG fast walls will be the filament in use.')).toBeInTheDocument();
+    // The default is both suggested and in the full list: one tick shows on both rows.
+    await userEvent.click(screen.getAllByRole('checkbox', { name: /^Prusa Generic PLA @MK4/ })[0]);
+    for (const box of screen.getAllByRole('checkbox', { name: /^Prusa Generic PLA @MK4/ }))
+      expect(box).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('You ticked 2. PETG fast walls will be the filament in use. Once a project is open, you can switch '
+      + 'to Prusa Generic PLA @MK4 with the filament button at the top of the window.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Matte PLA tuned/ }));
+    expect(screen.getByText('You ticked 3. PETG fast walls will be the filament in use. Once a project is open, you can switch '
+      + 'to the others with the filament button at the top of the window.')).toBeInTheDocument();
+    // Unticking the first moves the next one up.
+    await userEvent.click(screen.getByRole('checkbox', { name: /^PETG fast walls/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add printer' }));
+    expect(sentActions(host).at(-1)).toEqual({ action: 'form_finish', catalogId: 'Prusa/Prusa MK4', nozzle: 0.4,
+      filaments: ['Prusa Generic PLA @MK4', 'Matte PLA tuned'] });
   });
 
   it('says when only filaments made for other printers match a search, and offers them', async () => {
@@ -791,7 +814,7 @@ describe('the printer form', () => {
     expect(headings()).toEqual(['Your filaments', 'For the MK4 · 1']);
     // The tick box under the list says what it would add for this search.
     expect(screen.getByRole('checkbox', { name: /Show filaments made for other printers/ }))
-      .toHaveTextContent('1 of them match your search. Picking one saves a copy for the MK4.');
+      .toHaveTextContent('1 of them match your search. If you tick one of them, JusPrin saves a copy for the MK4.');
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search brand or material' }), 'zzz');
     expect(screen.getByRole('checkbox', { name: /Show filaments made for other printers/ }))
       .toHaveTextContent('None of the 2 match your search either.');
@@ -818,9 +841,13 @@ describe('the printer form', () => {
     expect(sentActions(host).some((payload) => (payload as { action: string }).action === 'form_finish')).toBe(false);
     // Back returns to the list with nothing done.
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Back' }));
-    expect(screen.getByRole('dialog', { name: 'Which filament do you want to start with?' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Which filaments do you print with?' })).toBeInTheDocument();
+    // What is ticked is added with the printer, and holds slot 1 meanwhile.
+    await userEvent.click(screen.getByRole('checkbox', { name: /^PETG fast walls/ }));
     await userEvent.click(screen.getByRole('button', { name: /Create a filament preset/ }));
+    expect(screen.getByText('PETG fast walls, until your preset is saved')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Add the MK4 and continue' }));
-    expect(sentActions(host).at(-1)).toEqual({ action: 'form_finish', catalogId: 'Prusa/Prusa MK4', nozzle: 0.4, create: true });
+    expect(sentActions(host).at(-1)).toEqual({ action: 'form_finish', catalogId: 'Prusa/Prusa MK4', nozzle: 0.4,
+      filaments: ['PETG fast walls'], create: true });
   });
 });

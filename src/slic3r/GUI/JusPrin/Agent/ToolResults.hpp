@@ -44,6 +44,7 @@ nlohmann::json printer_setup_preview_result(const Workspace::PrinterSetupPreview
                                             const Workspace::WorkspaceSnapshot& snapshot);
 nlohmann::json setup_substitutions_result(const std::vector<Workspace::SetupSubstitution>& substitutions);
 nlohmann::json setup_edits_result(const std::vector<Workspace::UnsavedEdits>& edits);
+nlohmann::json added_filaments_result(const std::vector<std::string>& names);
 nlohmann::json printer_device_result(const Workspace::PrinterDevice& device);
 
 // Identity, saved state, the file's own description with its provenance,

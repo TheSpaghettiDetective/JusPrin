@@ -1456,12 +1456,24 @@ PrinterSetupPreview OrcaWorkspaceAdapter::preview_printer_setup(const PrinterSet
         for (std::size_t slot = 0; slot < request.filament_presets->size() && slot < filament_names.size(); ++slot) {
             const std::string& name  = (*request.filament_presets)[slot];
             const Preset*      found = Printers::preset_by_name(*bundle, Preset::TYPE_FILAMENT, name);
+            // One OrcaSlicer ships that is not in the person's list yet,
+            // which presets_list offers: applying the setup adds it there.
+            bool adds = false;
             if (found == nullptr)
-                issue("unknown_preset", "No installed filament preset is named \"" + name + "\".");
+                if (const Preset* shipped = filaments.find_preset(name, false);
+                    shipped != nullptr && shipped->name == name && shipped->is_system && !shipped->is_default) {
+                    found = shipped;
+                    adds  = true;
+                }
+            if (found == nullptr)
+                issue("unknown_preset", "No filament preset is named \"" + name + "\".");
             else if (!compatible(filaments, *found))
                 issue("incompatible_preset", "\"" + name + "\" is not made for " + printer_name + ".");
-            else
+            else {
                 filament_names[slot] = name;
+                if (adds && std::find(result.added_filaments.begin(), result.added_filaments.end(), name) == result.added_filaments.end())
+                    result.added_filaments.push_back(name);
+            }
         }
     }
     if (printer_changes)
@@ -1557,6 +1569,9 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
         for (std::size_t slot = 0; slot < previous_filaments.size() && slot < bundle->filament_presets.size(); ++slot)
             if (bundle->filament_presets[slot] != previous_filaments[slot])
                 done.push_back("filament " + std::to_string(slot + 1) + " is now \"" + bundle->filament_presets[slot] + "\"");
+        for (const std::string& name : preview.added_filaments)
+            if (const Preset* added = bundle->filaments.find_preset(name, false); added != nullptr && added->is_visible)
+                done.push_back("\"" + name + "\" is in the filament list");
         for (std::size_t index = 0; index < done.size(); ++index)
             message += (index == 0 ? " Already changed by this call, and not undone: " : "; ") + done[index];
         if (!done.empty())
@@ -1587,6 +1602,8 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
                 const std::string& name = (*request.filament_presets)[slot];
                 if (slot < bundle->filament_presets.size() && bundle->filament_presets[slot] == name)
                     continue;
+                if (std::find(preview.added_filaments.begin(), preview.added_filaments.end(), name) != preview.added_filaments.end())
+                    SetupCommands::add_filament_to_list(name);
                 // The same path the header's filament menu takes, so a slot
                 // changed by the agent gets Orca's colour rule too.
                 if (!SetupCommands::select_filament_preset(m_plater, slot, name))
@@ -2429,27 +2446,38 @@ PresetListResult OrcaWorkspaceAdapter::list_presets(const PresetQuery& query) co
     std::size_t       skipped = 0, offset = 0;
     if (!query.cursor.empty())
         std::from_chars(query.cursor.data(), query.cursor.data() + query.cursor.size(), offset);
-    for (const Preset& preset : collection) {
-        // A hidden preset is one this installation does not offer; a default
-        // is Orca's placeholder, not something anyone prints with.
-        if (!preset.is_visible || preset.is_default)
-            continue;
-        if (query.compatible_only && !preset.is_compatible)
-            continue;
-        const std::string label = preset.alias.empty() ? preset.name : preset.alias;
-        if (!needle.empty() && ascii_lower(preset.name).find(needle) == std::string::npos &&
-            ascii_lower(label).find(needle) == std::string::npos)
-            continue;
-        ++result.total;
-        if (skipped++ < offset)
-            continue;
-        if (result.items.size() >= query.limit) {
-            result.truncated = true;
-            continue; // keep counting, so the total is the whole answer
+    // The person's list first. Then, for filaments, the ones OrcaSlicer ships
+    // for this printer that are not in that list yet: they are loaded with the
+    // printer's vendor and the shared filament library but hidden, and a
+    // setup that chooses one adds it to the list. Other hidden presets are
+    // ones this installation does not offer; a default is Orca's placeholder,
+    // not something anyone prints with.
+    const auto list = [&](bool set_up) {
+        for (const Preset& preset : collection) {
+            if (preset.is_default)
+                continue;
+            const bool in_list = preset.is_visible || preset.name == selected;
+            if (set_up ? !in_list : in_list || query.kind != PresetKind::Filament || !preset.is_system || !preset.is_compatible)
+                continue;
+            if (query.compatible_only && !preset.is_compatible)
+                continue;
+            const std::string label = preset.alias.empty() ? preset.name : preset.alias;
+            if (!needle.empty() && ascii_lower(preset.name).find(needle) == std::string::npos &&
+                ascii_lower(label).find(needle) == std::string::npos)
+                continue;
+            ++result.total;
+            if (skipped++ < offset)
+                continue;
+            if (result.items.size() >= query.limit) {
+                result.truncated = true;
+                continue; // keep counting, so the total is the whole answer
+            }
+            result.items.push_back({preset.name, label, preset.vendor != nullptr ? preset.vendor->name : std::string(),
+                                    preset.is_system, preset.name == selected, preset.is_compatible, set_up});
         }
-        result.items.push_back({preset.name, label, preset.vendor != nullptr ? preset.vendor->name : std::string(),
-                                preset.is_system, preset.name == selected, preset.is_compatible});
-    }
+    };
+    list(true);
+    list(false);
     if (result.truncated)
         result.next_cursor = std::to_string(offset + result.items.size());
     return result;

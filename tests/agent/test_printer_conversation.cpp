@@ -216,6 +216,17 @@ public:
         used = copy ? filament + " @" + printer : filament;
         return {};
     }
+    // What each copy_filament was handed, and what it answers.
+    std::vector<std::pair<std::string, std::string>> copies;
+    std::string                                      copy_problem;
+    std::string copy_filament(const std::string& printer, const std::string& filament, std::string& made) override
+    {
+        copies.emplace_back(printer, filament);
+        if (!copy_problem.empty())
+            return copy_problem;
+        made = filament + " @" + printer;
+        return {};
+    }
     // The printers a preset was made for, and the name of the one made.
     std::vector<std::string> creates;
     std::string              created;
@@ -2314,7 +2325,7 @@ TEST_CASE("finishing the printer form saves the printer it describes, and the mo
     open_on_mini(backend, conversation);
 
     action(conversation, json{{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", 4},
-                              {"filament", "Generic PETG"}, {"deviceId", "01P00A3B"}});
+                              {"filaments", json::array({"Generic PETG"})}, {"deviceId", "01P00A3B"}});
     REQUIRE(backend.added.size() == 1);
     const AddPrinterRequest& request = backend.added.front();
     CHECK(request.vendor_id == "BBL");
@@ -2384,7 +2395,7 @@ TEST_CASE("the person's own preset that fits goes in slot 1 as it is", "[printer
     PrinterConversation conversation(backend, panel);
     open_on_mini(backend, conversation);
     action(conversation, json{{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", 4},
-                              {"filament", "PETG fast walls"}});
+                              {"filaments", json::array({"PETG fast walls"})}});
     REQUIRE(backend.added.size() == 1);
     // Installed with a filament that fits; the person's own goes in after.
     CHECK(backend.added.front().material == "Bambu PLA Basic @BBL A1M");
@@ -2400,7 +2411,7 @@ TEST_CASE("a filament made for other printers is copied for the new one", "[prin
     PrinterConversation conversation(backend, panel);
     open_on_mini(backend, conversation);
     action(conversation, json{{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", 4},
-                              {"filament", "Bambu PLA Basic @BBL H2D"}});
+                              {"filaments", json::array({"Bambu PLA Basic @BBL H2D"})}});
     CHECK(backend.added.front().material == "Bambu PLA Basic @BBL A1M");
     CHECK(backend.starts ==
           std::vector<std::tuple<std::string, std::string, bool>>{{"Bambu Lab A1 mini", "Bambu PLA Basic @BBL H2D", true}});
@@ -2417,11 +2428,53 @@ TEST_CASE("a filament made for other printers is copied for the new one", "[prin
     PrinterConversation second(failing, told);
     open_on_mini(failing, second);
     action(second, json{{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", 4},
-                        {"filament", "Matte PLA tuned"}});
+                        {"filaments", json::array({"Matte PLA tuned"})}});
     REQUIRE(failing.added.size() == 1);
     REQUIRE(told.notes.size() == 1);
     CHECK_THAT(told.notes.front(), ContainsSubstring("Textured PEI Plate. Matte PLA tuned could not be used: A copy of Matte PLA tuned "
                                                      "for Bambu Lab A1 mini could not be saved. It starts with Bambu PLA Basic."));
+}
+
+TEST_CASE("every filament ticked on the printer form is set up, and the first one ticked goes in slot 1", "[printer-conversation]")
+{
+    FakeBackend    backend;
+    RecordingPanel panel;
+    PrinterConversation conversation(backend, panel);
+    open_on_mini(backend, conversation);
+    action(conversation, json{{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", 4},
+                              {"filaments", json::array({"Generic PETG", "Bambu PLA Basic @BBL A1M", "PETG fast walls",
+                                                         "Matte PLA tuned"})}});
+    REQUIRE(backend.added.size() == 1);
+    // The ones that fit are installed with the printer, the first in slot 1.
+    CHECK(backend.added.front().material == "Generic PETG");
+    CHECK(backend.added.front().more_materials == std::vector<std::string>{"Bambu PLA Basic @BBL A1M"});
+    CHECK(backend.starts.empty());
+    // The person's own preset made for another printer is copied; the one that fits needs nothing.
+    CHECK(backend.copies == std::vector<std::pair<std::string, std::string>>{{"Bambu Lab A1 mini", "Matte PLA tuned"}});
+    REQUIRE(panel.notes.size() == 1);
+    CHECK(panel.notes.front() == "The person added Bambu Lab A1 mini themselves with the printer form: Bambu Lab A1 mini, 0.4 mm "
+                                 "nozzle, Textured PEI Plate, starting with Generic PETG. Also in their filament list: Bambu PLA "
+                                 "Basic, their own preset PETG fast walls, a copy of Matte PLA tuned saved for this printer as "
+                                 "Matte PLA tuned @Bambu Lab A1 mini.");
+    check_is_a_statement(panel.notes.front());
+
+    // A first filament that needs a copy goes in slot 1 after the install;
+    // one that cannot be copied later on is named, and the rest still holds.
+    FakeBackend    failing;
+    RecordingPanel told;
+    failing.copy_problem = "A copy of Bambu PLA Silk for Bambu Lab A1 mini could not be saved.";
+    PrinterConversation second(failing, told);
+    open_on_mini(failing, second);
+    action(second, json{{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4}, {"plate", 4},
+                        {"filaments", json::array({"PETG fast walls", "Generic PETG", "Bambu PLA Basic @BBL H2D"})}});
+    REQUIRE(failing.added.size() == 1);
+    CHECK(failing.added.front().material == "Bambu PLA Basic @BBL A1M");
+    CHECK(failing.added.front().more_materials == std::vector<std::string>{"Generic PETG"});
+    CHECK(failing.starts == std::vector<std::tuple<std::string, std::string, bool>>{{"Bambu Lab A1 mini", "PETG fast walls", false}});
+    REQUIRE(told.notes.size() == 1);
+    CHECK_THAT(told.notes.front(), ContainsSubstring("starting with their own preset PETG fast walls. Also in their filament list: "
+                                                     "Generic PETG. Bambu PLA Silk is not in their filament list: A copy of Bambu "
+                                                     "PLA Silk for Bambu Lab A1 mini could not be saved."));
 }
 
 TEST_CASE("creating a filament preset adds the printer first, then puts what was made in slot 1", "[printer-conversation]")
@@ -2475,7 +2528,7 @@ TEST_CASE("the printer form saves nothing it did not offer, and says why", "[pri
     other_plate["plate"] = 1;
     refused_with(other_plate, "Choose the plate on this printer.");
     json other_filament = finish;
-    other_filament["filament"] = "Prusa Generic PLA";
+    other_filament["filaments"] = json::array({"Prusa Generic PLA"});
     refused_with(other_filament, "That filament is no longer on the list. Choose another.");
     json other_device = finish;
     other_device["deviceId"] = "ELSEWHERE";
@@ -3493,7 +3546,7 @@ TEST_CASE("the connection skill is in force once the chat has a saved printer, c
         open_on_mini(backend, conversation);
         CHECK_FALSE(trigger(conversation));
         action(conversation, json{{"action", "form_finish"}, {"catalogId", "BBL/Bambu Lab A1 mini"}, {"nozzle", 0.4},
-                                  {"plate", 4}, {"filament", "Generic PETG"}});
+                                  {"plate", 4}, {"filaments", json::array({"Generic PETG"})}});
         REQUIRE(backend.added.size() == 1);
         CHECK(trigger(conversation) == bambu);
     }

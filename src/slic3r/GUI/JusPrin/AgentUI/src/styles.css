@@ -3952,10 +3952,6 @@ p.agent-row-note {
   text-align: center;
 }
 
-.printer-form-skip {
-  align-self: center;
-}
-
 /* The filament step: one list to scroll or search, its rows the design
    system's Menu/Row with an optional second line of detail. */
 .printer-form-filaments {
@@ -4041,6 +4037,12 @@ p.agent-row-note {
   color: var(--text-secondary);
 }
 
+/* A filament row with its tick box at the top, beside the name, as the
+   tick box under the list has it. */
+.printer-form-tick {
+  align-items: flex-start;
+}
+
 .printer-form-create .printer-form-option-name {
   font: var(--font-label-bold);
   color: var(--action-primary);
@@ -4111,7 +4113,8 @@ p.agent-row-note {
   background: var(--surface-canvas);
 }
 
-.printer-form-check[aria-checked='true'] .printer-form-check-box {
+.printer-form-check[aria-checked='true'] .printer-form-check-box,
+.printer-form-tick[aria-checked='true'] .printer-form-check-box {
   background: var(--action-primary);
   box-shadow: inset 0 0 0 1px var(--action-primary);
 }

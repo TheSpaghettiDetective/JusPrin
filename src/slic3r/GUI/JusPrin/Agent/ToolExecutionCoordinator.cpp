@@ -344,7 +344,84 @@ json setup_outcome(const Workspace::PrinterSetupPreview& preview)
     return {{"printer", preview.resulting.preset}, {"plate", preview.resulting.plate_type},
             {"process", preview.process_preset}, {"filaments", std::move(filaments)},
             {"substituted", setup_substitutions_result(preview.substitutions)},
-            {"discarded", setup_edits_result(preview.unsaved_edits)}};
+            {"discarded", setup_edits_result(preview.unsaved_edits)},
+            {"addedFilaments", added_filaments_result(preview.added_filaments)}};
+}
+
+// A change the user has to make at the printer for the print to come out as
+// set up: load another spool, put in another plate, fit another nozzle, or use
+// another printer. The app cannot see the machine, so a tool makes such a
+// change only with userConfirmed, the caller's word that the user asked for it
+// or agreed to it (Kenneth, 2026-12-03: "these fields require the user's
+// specific explicit confirmation because it requires users' physical action").
+json change_at_printer(const char* kind, const std::string& from, const std::string& to)
+{
+    return {{"kind", kind}, {"from", from}, {"to", to}};
+}
+
+std::string nozzles_text(const std::vector<double>& diameters)
+{
+    std::ostringstream text;
+    for (std::size_t index = 0; index < diameters.size(); ++index)
+        text << (index == 0 ? "" : ", ") << diameters[index] << " mm";
+    return text.str();
+}
+
+bool same_plate(const std::string& a, const std::string& b) { return Workspace::ascii_lower(a) == Workspace::ascii_lower(b); }
+
+json setup_changes_at_printer(const Workspace::ConfiguredPrinter& current, const Workspace::PrinterSetupPreview& preview)
+{
+    const Workspace::ConfiguredPrinter& next = preview.resulting;
+    json changes = json::array();
+    // A printer with no model id is told apart by its preset alone.
+    if (next.model != current.model || (next.model.empty() && next.preset != current.preset))
+        changes.push_back(change_at_printer("printer", current.preset, next.preset));
+    else if (next.nozzle_diameters != current.nozzle_diameters)
+        changes.push_back(change_at_printer("nozzle", nozzles_text(current.nozzle_diameters), nozzles_text(next.nozzle_diameters)));
+    if (!next.plate_type.empty() && !same_plate(next.plate_type, current.plate_type))
+        changes.push_back(change_at_printer("plate", current.plate_type, next.plate_type));
+    for (std::size_t slot = 0; slot < next.filaments.size(); ++slot) {
+        const std::string before = slot < current.filaments.size() ? current.filaments[slot].preset : std::string{};
+        if (next.filaments[slot].preset == before)
+            continue;
+        json change = change_at_printer("filament", before, next.filaments[slot].preset);
+        change["slot"] = slot + 1;
+        changes.push_back(std::move(change));
+    }
+    // What the app replaces on its own is a change at the printer too; which
+    // preset it picks is its own scoring, so `to` is empty.
+    for (const auto& substitution : preview.substitutions)
+        if (substitution.kind == "filament" || substitution.kind == "plate")
+            changes.push_back(change_at_printer(substitution.kind == "plate" ? "plate" : "filament", substitution.from, ""));
+    return changes;
+}
+
+// The refusal that names each change, so the caller asks about exactly those.
+std::string changes_at_printer_message(const json& changes)
+{
+    std::string list;
+    for (const auto& change : changes) {
+        std::string item = change["kind"].get<std::string>();
+        if (change.contains("slot")) item += " slot " + std::to_string(change["slot"].get<std::size_t>());
+        if (change.contains("plateId")) item += " on plate " + change["plateId"].get<std::string>();
+        const std::string from = change["from"].get<std::string>(), to = change["to"].get<std::string>();
+        item += to.empty() ? ", " + from + " replaced by the app" : from.empty() ? ", " + to : ", " + from + " to " + to;
+        list += (list.empty() ? "" : "; ") + item;
+    }
+    return "These changes need the user's explicit confirmation, because each needs them to do something at the printer: " + list +
+           ". Ask the user, then make the change with userConfirmed true. A change the user asked for in their own words is confirmed.";
+}
+
+// A printer settings patch that changes the nozzle size: a nozzle to fit.
+json printer_settings_changes_at_printer(const Workspace::SettingsPreview& preview, Workspace::SettingsScope scope)
+{
+    json changes = json::array();
+    if (scope != Workspace::SettingsScope::Printer)
+        return changes;
+    for (const auto& change : Workspace::previewed_changes(preview))
+        if (change.key == "nozzle_diameter" && change.before != change.after)
+            changes.push_back(change_at_printer("nozzle", change.before, change.after));
+    return changes;
 }
 
 // A settings call's target looked up in the open project. `found` is false
@@ -979,6 +1056,27 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
                                 title_of(L("arrange all plates")));
         // TRN %1% is a list of changes to the plates, such as "move Cube to Plate 2, arrange all plates".
         set_title(stored, title_of(L("Lay out: %1%"), joined_titles(parts)));
+
+        // A plate type other than the one the plate prints on now is a plate to put in.
+        json changes = json::array();
+        for (const auto& row : arguments.value("plates", json::array())) {
+            if (!row.contains("bedType"))
+                continue;
+            std::string current = m_workspace.configured_printer().plate_type;
+            if (row.contains("plateId"))
+                for (const auto& plate : snapshot.plates)
+                    if (std::to_string(plate.id.value()) == row["plateId"].get<std::string>() && !plate.bed_type.empty())
+                        current = plate.bed_type;
+            if (same_plate(current, row["bedType"].get<std::string>()))
+                continue;
+            json change = change_at_printer("plate", current, row["bedType"].get<std::string>());
+            if (row.contains("plateId")) change["plateId"] = row["plateId"];
+            changes.push_back(std::move(change));
+        }
+        if (!changes.empty() && !arguments.value("userConfirmed", false)) {
+            fail(stored, "needs_step", changes_at_printer_message(changes), json{{"needsUserConfirmation", changes}}.dump());
+            return stored;
+        }
     }
 
     if (definition->handler == ToolHandler::ObjectPlace) {
@@ -1022,9 +1120,14 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
         std::vector<ActivityTitle>           parts;
         if (!request.empty()) {
             const auto preview = m_workspace.preview_printer_setup(request);
+            json previewed = printer_setup_preview_result(preview, json::array(), snapshot);
+            previewed["needsUserConfirmation"] = setup_changes_at_printer(m_workspace.configured_printer(), preview);
             if (!preview.valid) {
-                fail(stored, preview.issues.front().code, preview.issues.front().message,
-                     printer_setup_preview_result(preview, json::array(), snapshot).dump());
+                fail(stored, preview.issues.front().code, preview.issues.front().message, previewed.dump());
+                return stored;
+            }
+            if (!previewed["needsUserConfirmation"].empty() && !arguments.value("userConfirmed", false)) {
+                fail(stored, "needs_step", changes_at_printer_message(previewed["needsUserConfirmation"]), previewed.dump());
                 return stored;
             }
             // Store the previewed outcome, compared again before anything is applied.
@@ -1150,6 +1253,12 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
         if (!preview.valid) {
             const auto& issue = preview.issues.at(0);
             fail(stored, issue.code, issue.message, settings_preview_result(preview, target.target.scope, snapshot).dump());
+            return stored;
+        }
+        // A Save preset the person pressed on the preview's card is their own yes.
+        const json changes = printer_settings_changes_at_printer(preview, target.target.scope);
+        if (!changes.empty() && stored.approves.empty() && !arguments.value("userConfirmed", false)) {
+            fail(stored, "needs_step", changes_at_printer_message(changes), json{{"needsUserConfirmation", changes}}.dump());
             return stored;
         }
         set_title(stored, settings_title(preview, target, patch));
@@ -2249,7 +2358,9 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                                    std::vector<Workspace::PrinterFact>{};
             mismatches = printer_section_result(preview.resulting, devices, facts)["mismatches"];
         }
-        activity.result_json = printer_setup_preview_result(preview, mismatches, m_workspace.snapshot()).dump();
+        json result = printer_setup_preview_result(preview, mismatches, m_workspace.snapshot());
+        result["needsUserConfirmation"] = setup_changes_at_printer(m_workspace.configured_printer(), preview);
+        activity.result_json = result.dump();
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2288,6 +2399,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                                     {"processPreset", m_workspace.current_process_preset()},
                                     {"substituted", setup_substitutions_result(applied.substitutions)},
                                     {"discarded", setup_edits_result(applied.unsaved_edits)},
+                                    {"addedFilaments", added_filaments_result(applied.added_filaments)},
                                     {"sessionId", std::to_string(snapshot.session.value())},
                                     {"revision", snapshot.revision}}
                                    .dump();
@@ -2593,7 +2705,11 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             return;
         }
         const auto snapshot = m_workspace.snapshot();
-        activity.result_json = settings_preview_result(result, target.target.scope, snapshot).dump();
+        json previewed = settings_preview_result(result, target.target.scope, snapshot);
+        if (const json changes = printer_settings_changes_at_printer(result, target.target.scope); !changes.empty())
+            previewed["warnings"].push_back(
+                setting_issue_result({"nozzle_diameter", "needs_user_confirmation", changes_at_printer_message(changes)}));
+        activity.result_json = previewed.dump();
         if (m_saves_need_approval && activity.source == ToolSource::Agent && result.valid && args.contains("persistAs")) {
             std::vector<std::string> keys;
             for (const auto& change : result.changes)

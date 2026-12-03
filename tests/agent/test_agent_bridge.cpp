@@ -6676,7 +6676,7 @@ TEST_CASE("the model's own printer_setup never fires the setup skill, and its se
     with_printer_choices(harness.workspace);
     harness.handshake();
     harness.deliver("skills", skills_with_setup_check());
-    const ToolRequest petg{"printer_setup", json{{"filamentPresets", {"Generic PETG"}}}.dump()};
+    const ToolRequest petg{"printer_setup", json{{"filamentPresets", {"Generic PETG"}}, {"userConfirmed", true}}.dump()};
 
     SECTION("no purpose recorded")
     {
@@ -6695,7 +6695,7 @@ TEST_CASE("the model's own printer_setup never fires the setup skill, and its se
         CHECK_FALSE(next.setup_unchecked_change);
 
         const AgentToolResult plate = run_call(
-            harness, *agent, ToolRequest{"printer_setup", json{{"plateType", "Cool Plate"}}.dump()}, "Cool plate.");
+            harness, *agent, ToolRequest{"printer_setup", json{{"plateType", "Cool Plate"}, {"userConfirmed", true}}.dump()}, "Cool plate.");
         REQUIRE(plate.state == "succeeded");
         CHECK_FALSE(fires_setup_skill(plate));
         CHECK_FALSE(run_reply(harness, *agent, "And now?").setup_unchecked_change);
@@ -6780,7 +6780,7 @@ TEST_CASE("a setup change is unchecked until the model is asked to check it, onc
     SECTION("the agent's own printer_setup fires nothing and counts as checked")
     {
         const AgentToolResult switched =
-            run_call(harness, *agent, ToolRequest{"printer_setup", json{{"filamentPresets", {"Generic PETG"}}}.dump()}, "Use PETG.");
+            run_call(harness, *agent, ToolRequest{"printer_setup", json{{"filamentPresets", {"Generic PETG"}}, {"userConfirmed", true}}.dump()}, "Use PETG.");
         CHECK_FALSE(fires_setup_skill(switched));
         for (const char* text : {"Thanks.", "Anything else?", "And now?"}) {
             const AgentRequest later = run_reply(harness, *agent, text);

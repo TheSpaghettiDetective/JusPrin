@@ -1130,6 +1130,7 @@ TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][print
     device.id = "FAKE001"; device.model = "N1"; device.selected = true; device.nozzle_diameter = 0.4;
     device.material_types = {"PLA"};
     h.workspace.set_printers_for_testing({device});
+    h.workspace.m_printer_nozzles["A1 mini 0.2"] = {0.2};
 
     auto run = [&h](const char* tool, const json& arguments) {
         const std::string id = h.coordinator.submit({tool, arguments.dump()}, "m-1").action_id;
@@ -1145,8 +1146,14 @@ TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][print
     CHECK(registry.validate_output(*registry.find("printer_setup_preview"), preview));
     CHECK(preview["valid"] == true);
     CHECK(preview["resulting"]["filamentPresets"] == json::array({"Generic PETG"}));
-    REQUIRE(preview["mismatches"].size() == 1);
-    CHECK(preview["mismatches"][0]["what"] == "filament");
+    // The connected printer reports a 0.4 mm nozzle and PLA loaded.
+    REQUIRE(preview["mismatches"].size() == 2);
+    CHECK(preview["mismatches"][0]["what"] == "nozzle");
+    CHECK(preview["mismatches"][1]["what"] == "filament");
+    // It names what the user would have to change at the printer.
+    CHECK(preview["needsUserConfirmation"] ==
+          json::array({{{"kind", "nozzle"}, {"from", "0.4 mm"}, {"to", "0.2 mm"}},
+                       {{"kind", "filament"}, {"slot", 1}, {"from", "Generic PLA"}, {"to", "Generic PETG"}}}));
     CHECK(h.workspace.snapshot().revision == revision);
     CHECK(h.workspace.setup_applies == 0);
 
@@ -1156,12 +1163,27 @@ TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][print
     CHECK(refused["issues"].size() == 2);
     CHECK(run("printer_setup", json{{"plateType", "Glass"}}).error->code == "unsupported_plate");
 
-    // Unsaved edits are dropped without asking, and the result lists them.
+    // A nozzle and a plate to change at the printer need the user's yes;
+    // without it nothing applies and the refusal names both.
     h.workspace.m_process_dirty = true;
     h.workspace.m_process_incompatible_after_printer = true;
-    const ToolActivity card = h.coordinator.submit(
-        {"printer_setup", json{{"printerPreset", "A1 mini 0.2"}, {"plateType", "Cool Plate"},
-                               {"confirmFacts", {{{"fact", "plate"}, {"value", "Cool Plate"}, {"hours", 8}}}}}.dump()}, "m-2");
+    json setup{{"printerPreset", "A1 mini 0.2"}, {"plateType", "Cool Plate"},
+               {"confirmFacts", {{{"fact", "plate"}, {"value", "Cool Plate"}, {"hours", 8}}}}};
+    const ToolActivity unconfirmed = h.coordinator.submit({"printer_setup", setup.dump()}, "m-2");
+    REQUIRE(unconfirmed.state == ToolState::Failed);
+    CHECK(unconfirmed.error->code == "needs_step");
+    CHECK(unconfirmed.error->message ==
+          "These changes need the user's explicit confirmation, because each needs them to do something at the printer: "
+          "nozzle, 0.4 mm to 0.2 mm; plate, Textured PEI Plate to Cool Plate. Ask the user, then make the change with "
+          "userConfirmed true. A change the user asked for in their own words is confirmed.");
+    CHECK(json::parse(unconfirmed.error->details_json)["needsUserConfirmation"].size() == 2);
+    CHECK(h.workspace.setup_applies == 0);
+    setup["userConfirmed"] = false;
+    CHECK(h.coordinator.submit({"printer_setup", setup.dump()}, "m-2").error->code == "needs_step");
+
+    // Unsaved edits are dropped without asking, and the result lists them.
+    setup["userConfirmed"] = true;
+    const ToolActivity card = h.coordinator.submit({"printer_setup", setup.dump()}, "m-2");
     REQUIRE(card.state == ToolState::Running);
     CHECK(card.title == "Set up A1 mini 0.2, Cool Plate; replaces process 0.20mm Standard; "
                         "discards 2 unsaved edits in 0.20mm Standard; plate: Cool Plate");
@@ -1176,7 +1198,9 @@ TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][print
     CHECK(result["substituted"][0]["kind"] == "process");
     CHECK(result["discarded"][0]["count"] == 2);
     REQUIRE(result["printer"]["confirmedFacts"].size() == 1);
-    CHECK(result["printer"]["mismatches"].empty());
+    // The connected printer still reports its 0.4 mm nozzle.
+    REQUIRE(result["printer"]["mismatches"].size() == 1);
+    CHECK(result["printer"]["mismatches"][0]["what"] == "nozzle");
     CHECK(h.workspace.setup_applies == 1);
 
     // A setup submitted against presets that have since changed does not apply.
@@ -1195,9 +1219,31 @@ TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][print
     CHECK(facts.title == "Record printer facts; bed_clear: yes");
     CHECK(json::parse(facts.result_json)["printer"]["confirmedFacts"].size() == 2);
 
+    // A filament the app ships that is not in the person's list yet is
+    // listed after theirs, and choosing it adds it there; the model is told.
+    Workspace::PresetEntry shipped{"Generic ASA", "Generic ASA", "Generic", true};
+    shipped.set_up = false;
+    h.workspace.set_presets_for_testing(Workspace::PresetKind::Filament, {{"Generic PLA"}, {"Generic PETG"}, shipped});
+    const auto listed = run("presets_list", json{{"kind", "filament"}});
+    CHECK(registry.validate_output(*registry.find("presets_list"), json::parse(listed.result_json)));
+    CHECK(json::parse(listed.result_json)["items"][2]["setUp"] == false);
+    CHECK(json::parse(listed.result_json)["items"][0]["setUp"] == true);
+    const auto adds = json::parse(run("printer_setup_preview", json{{"filamentPresets", {"Generic ASA"}}}).result_json);
+    CHECK(registry.validate_output(*registry.find("printer_setup_preview"), adds));
+    CHECK(adds["addedFilaments"] == json::array({"Generic ASA"}));
+    CHECK(run("printer_setup", json{{"filamentPresets", {"Generic ASA"}}}).error->code == "needs_step");
+    const auto added = run("printer_setup", json{{"filamentPresets", {"Generic ASA"}}, {"userConfirmed", true}});
+    REQUIRE(added.state == ToolState::Succeeded);
+    CHECK(registry.validate_output(*registry.find("printer_setup"), json::parse(added.result_json)));
+    CHECK(json::parse(added.result_json)["addedFilaments"] == json::array({"Generic ASA"}));
+    // Once in the list, choosing it again adds nothing.
+    CHECK(json::parse(run("printer_setup_preview", json{{"filamentPresets", {"Generic ASA"}}}).result_json)["addedFilaments"].empty());
+
     CHECK_FALSE(registry.validate_call(*registry.find("printer_setup"), "{}").valid());
     CHECK_FALSE(registry.validate_call(*registry.find("printer_setup"), R"({"printerPreset":"x","unsavedEdits":"discard"})").valid());
     CHECK_FALSE(registry.validate_call(*registry.find("printer_setup"), R"({"confirmFacts":[{"fact":"plate","value":"x","hours":0}]})").valid());
+    CHECK_FALSE(registry.validate_call(*registry.find("printer_setup"), R"({"plateType":"x","userConfirmed":"yes"})").valid());
+    CHECK_FALSE(registry.validate_call(*registry.find("printer_setup_preview"), R"({"plateType":"x","userConfirmed":true})").valid());
 }
 
 TEST_CASE("opening a project names the activity and reports what was asked", "[tools][project]")
@@ -1688,11 +1734,19 @@ TEST_CASE("a layout names every change and arranges as a job", "[tools][layout]"
     const std::string session = std::to_string(snapshot.session.value());
     const std::string cube    = std::to_string(h.cube_id().value());
     const std::string plate   = std::to_string(snapshot.plates[0].id.value());
-    const ToolActivity card = h.coordinator.submit(
-        {"plate_layout", json{{"sessionId", session},
-                              {"objects", {{{"objectId", cube}, {"quantity", 3}, {"name", "leg"}}}},
-                              {"plates", {{{"name", "Second"}, {"bedType", "Cool Plate"}}}},
-                              {"arrange", {{"spacingMm", 5}}}}.dump()}, "m-1");
+    json layout{{"sessionId", session},
+                {"objects", {{{"objectId", cube}, {"quantity", 3}, {"name", "leg"}}}},
+                {"plates", {{{"name", "Second"}, {"bedType", "Cool Plate"}}}},
+                {"arrange", {{"spacingMm", 5}}}};
+    // A plate type the project does not print on is a plate the user puts in.
+    const ToolActivity unconfirmed = h.coordinator.submit({"plate_layout", layout.dump()}, "m-1");
+    REQUIRE(unconfirmed.state == ToolState::Failed);
+    CHECK(unconfirmed.error->code == "needs_step");
+    CHECK(json::parse(unconfirmed.error->details_json)["needsUserConfirmation"] ==
+          json::array({{{"kind", "plate"}, {"from", ""}, {"to", "Cool Plate"}}}));
+    CHECK_FALSE(h.workspace.last_layout.arrange);
+    layout["userConfirmed"] = true;
+    const ToolActivity card = h.coordinator.submit({"plate_layout", layout.dump()}, "m-1");
     REQUIRE(card.state == ToolState::Running);
     CHECK(card.title == "Lay out: cube-a x3, rename cube-a to leg, add a plate, name a new plate Second, "
                         "a new plate on Cool Plate, arrange all plates");
@@ -1723,6 +1777,17 @@ TEST_CASE("a layout names every change and arranges as a job", "[tools][layout]"
     CHECK(invalid(json{{"arrange", {{"spacingMm", -1}}}}));
     CHECK_FALSE(invalid(json{{"arrange", json::object()}}));
     CHECK_FALSE(invalid(json{{"plates", json::array({json::object()})}}));
+    CHECK(invalid(json{{"userConfirmed", true}}));
+    CHECK(invalid(json{{"arrange", json::object()}, {"userConfirmed", "yes"}}));
+
+    // The plate type a plate already prints on needs no yes: its own, else
+    // the project's.
+    Workspace::ConfiguredPrinter configured;
+    configured.plate_type = "Textured PEI Plate";
+    h.workspace.set_configured_printer_for_testing(configured);
+    const ToolActivity same = h.coordinator.submit(
+        {"plate_layout", json{{"sessionId", session}, {"plates", {{{"plateId", plate}, {"bedType", "textured pei plate"}}}}}.dump()}, "m-2");
+    CHECK(same.state == ToolState::Running);
 }
 
 TEST_CASE("a file import names its path and a delete names what goes", "[tools][import][delete]")
@@ -1929,6 +1994,22 @@ TEST_CASE("a printer preset OrcaSlicer ships is saved as a copy, which is used i
 
     auto& fixture = h.workspace.settings_for_testing();
     CHECK(fixture.selected_printer == "Fixture printer - Copy");
+
+    // A new nozzle size is a nozzle the user fits: the preview says so, and
+    // the change applies only with their yes.
+    const json nozzle{{"scope", "printer"}, {"target", {{"preset", "Fixture printer - Copy"}}}, {"changes", {{"nozzle_diameter", "0.6"}}}};
+    const auto warned = json::parse(run("settings_preview_patch", nozzle).result_json);
+    CHECK(registry.validate_output(*registry.find("settings_preview_patch"), warned));
+    REQUIRE(warned["warnings"].size() == 1);
+    CHECK(warned["warnings"][0]["code"] == "needs_user_confirmation");
+    CHECK(warned["warnings"][0]["message"].get<std::string>().find("nozzle, 0.4 to 0.6") != std::string::npos);
+    const auto now = h.workspace.snapshot();
+    json fit = nozzle;
+    fit["expectedSessionId"] = std::to_string(now.session.value());
+    fit["expectedRevision"]  = now.revision;
+    CHECK(h.coordinator.submit({"settings_apply_patch", fit.dump()}, "m-3").error->code == "needs_step");
+    fit["userConfirmed"] = true;
+    CHECK(h.coordinator.submit({"settings_apply_patch", fit.dump()}, "m-3").state == ToolState::Running);
     CHECK(fixture.printers.at("Fixture printer - Copy").saved.at("machine_start_gcode") == "G28\nG29");
     CHECK(fixture.printers.at("Fixture printer").saved.at("machine_start_gcode") == "G28");
 }

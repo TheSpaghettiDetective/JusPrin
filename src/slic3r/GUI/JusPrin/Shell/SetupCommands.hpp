@@ -143,6 +143,11 @@ TrayState printer_trays();
 // the preset or the slot does not exist.
 bool select_filament_preset(Plater& plater, std::size_t slot, const std::string& preset_name);
 
+// Puts a filament the app ships into the person's filament list, the step
+// PresetBundle::install_slot_filaments takes for the filaments a sync puts in
+// slots. Throws when the name is not a shipped filament preset.
+void add_filament_to_list(const std::string& preset_name);
+
 // Sets one slot's colour. Mirrors PlaterPresetComboBox::sync_colour_config,
 // minus the combo's own repaint.
 void set_filament_colour(Plater& plater, std::size_t slot, const wxColour& colour);
@@ -165,11 +170,14 @@ bool select_process_preset(Plater& plater, const std::string& preset_name);
 // cancelled Orca's unsaved-settings prompt.
 bool select_named_printer(Plater& plater, const std::string& name);
 
-// Enables one shipped vendor/model/variant and selects its real system preset.
-// On a load failure the old AppConfig selections are restored and reloaded.
+// Enables one shipped vendor/model/variant and selects its real system preset,
+// with `default_filament` in slot 1 and `more_filaments` added to the filament
+// list beside it. On a load failure the old AppConfig selections are restored
+// and reloaded.
 bool install_and_select_printer(Plater& plater, const std::string& vendor_id,
                                 const std::string& model_id, const std::string& variant,
-                                const std::string& default_filament, std::string& error);
+                                const std::string& default_filament, std::string& error,
+                                const std::vector<std::string>& more_filaments = {});
 
 // A shipped printer profile: its vendor, model and nozzle, and the filament
 // it comes with.

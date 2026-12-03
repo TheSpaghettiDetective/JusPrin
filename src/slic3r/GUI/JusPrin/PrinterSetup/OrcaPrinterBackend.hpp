@@ -41,6 +41,7 @@ public:
     SetupOptions                   setup_options(const std::string& catalog_id, double nozzle) const override;
     void                           prepare_setup_options() override;
     std::string start_with_filament(const std::string& printer, const std::string& filament, bool copy, std::string& used) override;
+    std::string copy_filament(const std::string& printer, const std::string& filament, std::string& made) override;
     std::string create_filament_preset(const std::string& printer) override;
     std::vector<SavedPrinter>      saved_printers() const override;
     SavedPrinter                   stock_printer(const std::string& name) const override;
