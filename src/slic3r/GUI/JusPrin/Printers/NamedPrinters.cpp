@@ -366,6 +366,9 @@ wxString configure_named_printer_host(const std::string& name, const DynamicPrin
         printers.get_edited_preset().config.apply(settings);
         printer_tab().reload_config();
         printer_tab().update_tab_ui();
+        // Tell the slicer, as the printer tab does after any change to a
+        // setting: OrcaSlicer's own Connection dialog leaves the slice stale.
+        printer_tab().update();
     }
     return {};
 }

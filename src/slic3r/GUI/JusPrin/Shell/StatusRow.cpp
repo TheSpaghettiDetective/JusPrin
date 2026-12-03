@@ -652,6 +652,14 @@ void StatusRow::request_action(PrintAction action)
                                            _L("Printer connection required"), wxOK | wxICON_INFORMATION);
             return;
         }
+        // As OrcaSlicer's own Print button (MainFrame.cpp) does: bring the
+        // slice up to date with the settings, then check again. A setting
+        // changed since the slice makes it stale, and nothing is sent.
+        m_plater.apply_background_progress();
+        if (!action_enabled(action)) {
+            refresh();
+            return;
+        }
         SimpleEvent event(action == PrintAction::Print ? EVT_GLTOOLBAR_PRINT_PLATE : EVT_GLTOOLBAR_PRINT_ALL);
         m_plater.GetEventHandler()->ProcessEvent(event); // native confirmation; never an upload shortcut
         return;
