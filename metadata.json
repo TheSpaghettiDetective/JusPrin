@@ -1,0 +1,24 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8Z271Z94SSNR1X5KMQCQJ52",
+  "strategy": "manual-commit",
+  "branch": "claude/adoring-hugle-dc5b53",
+  "checkpoints_count": 1,
+  "files_touched": null,
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 22,
+    "cache_creation_tokens": 11432,
+    "cache_read_tokens": 1708891,
+    "output_tokens": 6922,
+    "api_call_count": 11
+  }
+}
