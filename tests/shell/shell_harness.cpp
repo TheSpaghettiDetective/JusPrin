@@ -3243,7 +3243,11 @@ private:
         auto* presets = wxGetApp().preset_bundle;
         check(presets != nullptr && !presets->filament_presets.empty(), "figma_complex_material_setup_available");
         if (presets != nullptr && !presets->filament_presets.empty()) {
-            presets->filament_presets.resize(3, presets->filament_presets.front());
+            // Orca's own "+" in the sidebar, so the object list and the
+            // plater count three filaments as they do for a person.
+            while (presets->filament_presets.size() < 3 &&
+                   SetupCommands::add_filament_slot(*m_plater).has_value()) {}
+            check(presets->filament_presets.size() == 3, "figma_complex_three_filaments");
             presets->project_config.set_key_value("filament_colour", new ConfigOptionStrings({"#00A58A", "#CE9B48", "#4B81C7"}));
         }
         complex_model.objects[0]->config.set_key_value("extruder", new ConfigOptionInt(1));
@@ -3265,10 +3269,14 @@ private:
         ModelObject* case_object = complex_model.objects[0];
         ModelVolume* original_part = case_object->volumes.front();
         original_part->name = "Case part";
-        ModelVolume* logo_part = case_object->add_volume(*original_part, ModelVolumeType::MODEL_PART);
+        // Each part from its own mesh: a copied volume keeps the original's
+        // ID, and the workspace finds parts by ID.
+        ModelVolume* logo_part = case_object->add_volume(TriangleMesh(original_part->mesh()), ModelVolumeType::MODEL_PART);
         logo_part->name = "Logo part";
-        case_object->add_volume(*original_part, ModelVolumeType::PARAMETER_MODIFIER)->name = "Dense infill";
-        case_object->add_volume(*original_part, ModelVolumeType::NEGATIVE_VOLUME)->name = "Cable hole";
+        case_object->add_volume(TriangleMesh(original_part->mesh()), ModelVolumeType::PARAMETER_MODIFIER)->name = "Dense infill";
+        case_object->add_volume(TriangleMesh(original_part->mesh()), ModelVolumeType::NEGATIVE_VOLUME)->name = "Cable hole";
+        // Orca's object list shows the parts, as it does for parts the person adds.
+        wxGetApp().obj_list()->add_volumes_to_object_in_list(0);
         TriangleSelector painted_facets(original_part->mesh());
         painted_facets.set_facet(0, EnforcerBlockerType::ENFORCER);
         check(original_part->supported_facets.set(painted_facets), "figma_complex_support_painting_saved");
@@ -3326,6 +3334,89 @@ private:
                 if (auto* menu = dynamic_cast<HeaderMenu*>(child); menu && menu->IsShown())
                     menu->close();
         }
+
+        // A part's menu offers Orca's own part commands: Rename, Change
+        // filament for a printing part or a modifier, and Delete part.
+        const auto shown_menu = [pane]() -> HeaderMenu* {
+            for (auto* child : pane->GetChildren())
+                if (auto* menu = dynamic_cast<HeaderMenu*>(child); menu && menu->IsShown()) return menu;
+            return nullptr;
+        };
+        const auto part_menu_has = [&](const std::string& part, const wxString& label) {
+            pane->refresh_from_workspace();
+            pane->snapshot();
+            const auto row = std::find_if(pane->rows().begin(), pane->rows().end(), [&](const PaneRow& candidate) {
+                return candidate.kind == PaneRow::Kind::Volume && candidate.name == part;
+            });
+            if (row == pane->rows().end()) return false;
+            pane->open_row_menu(*row);
+            HeaderMenu* menu = shown_menu();
+            const bool has   = menu != nullptr && wxWindow::FindWindowByName(label, menu) != nullptr;
+            if (menu != nullptr) menu->close();
+            return has;
+        };
+        check(part_menu_has("Logo part", _L("Rename")) && part_menu_has("Logo part", _L("Change filament")) &&
+                  part_menu_has("Logo part", _L("Delete part")),
+              "part_menu_lists_rename_filament_and_delete");
+        check(part_menu_has("Dense infill", _L("Change filament")), "part_menu_modifier_has_change_filament");
+        check(!part_menu_has("Cable hole", _L("Change filament")) && part_menu_has("Cable hole", _L("Rename")),
+              "part_menu_negative_part_has_no_change_filament");
+        pane->refresh_from_workspace();
+        pane->snapshot();
+        const auto logo_row = std::find_if(pane->rows().begin(), pane->rows().end(), [](const PaneRow& row) {
+            return row.kind == PaneRow::Kind::Volume && row.name == "Logo part";
+        });
+        if (logo_row != pane->rows().end()) {
+            pane->open_row_menu(*logo_row);
+            menu_shot("part-menu");
+            if (HeaderMenu* menu = shown_menu()) menu->close();
+        }
+
+        // The commands behind them change the part in Orca's model.
+        const auto volume_named = [&](const std::string& name) -> std::optional<Workspace::OutlineVolume> {
+            for (const auto& object : workspace->outline().objects)
+                for (const auto& volume : object.volumes)
+                    if (volume.name == name) return volume;
+            return std::nullopt;
+        };
+        // Each command's refusal goes to the log, for a check that fails.
+        const auto logged = [](const Workspace::CommandResult& result) {
+            if (!result.succeeded())
+                std::cerr << "HARNESS PART COMMAND " << int(result.error) << " " << result.message << '\n';
+            return result;
+        };
+        const auto logo     = volume_named("Logo part");
+        const auto modifier = volume_named("Dense infill");
+        const auto hole     = volume_named("Cable hole");
+        check(logo && modifier && hole, "part_commands_fixture");
+        if (logo && modifier && hole) {
+            check(logged(workspace->set_volume_filament(logo->id, 3)).succeeded() && volume_named("Logo part")->extruder == 3,
+                  "part_set_filament_moves_part_to_slot");
+            check(logged(workspace->set_volume_filament(logo->id, 3)).error == Workspace::WorkspaceError::NoChange,
+                  "part_set_filament_same_slot_is_no_change");
+            check(logged(workspace->set_volume_filament(logo->id, 4)).error == Workspace::WorkspaceError::InvalidArgument,
+                  "part_set_filament_refuses_missing_slot");
+            check(logged(workspace->set_volume_filament(modifier->id, 2)).succeeded() && volume_named("Dense infill")->extruder == 2,
+                  "part_set_filament_moves_modifier");
+            check(logged(workspace->set_volume_filament(hole->id, 2)).error == Workspace::WorkspaceError::Refused,
+                  "part_set_filament_refuses_negative_part");
+            check(logged(workspace->rename_volume(logo->id, "Badge")).succeeded() && volume_named("Badge").has_value() &&
+                      complex_model.objects[0]->volumes[1]->name == "Badge",
+                  "part_rename_renames_in_model");
+            check(logged(workspace->rename_volume(logo->id, "Badge")).error == Workspace::WorkspaceError::NoChange,
+                  "part_rename_same_name_is_no_change");
+            check(logged(workspace->rename_volume(logo->id, "  ")).error == Workspace::WorkspaceError::InvalidArgument,
+                  "part_rename_refuses_blank_name");
+        }
+        const Workspace::ProjectOutline after_parts = workspace->outline();
+        const auto single_part = std::find_if(after_parts.objects.begin(), after_parts.objects.end(),
+                                              [](const Workspace::OutlineObject& object) { return object.name == "Knob"; });
+        if (single_part != after_parts.objects.end() && single_part->volumes.size() == 1)
+            check(logged(workspace->set_volume_filament(single_part->volumes.front().id, 2)).error == Workspace::WorkspaceError::Refused &&
+                      logged(workspace->rename_volume(single_part->volumes.front().id, "Other")).error == Workspace::WorkspaceError::Refused,
+                  "part_commands_refuse_single_part_object");
+        else
+            check(false, "part_commands_single_part_fixture");
 
         // Board plates-26e4, "Project · never printed".
         check(m_plater->new_project(true, true) != wxID_CANCEL, "figma_never_printed_new_project");

@@ -5,6 +5,7 @@
 #include "SetupCommands.hpp"
 
 #include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/GUI/Plater.hpp"
 #include "libslic3r/Exception.hpp"
 #include "slic3r/GUI/I18N.hpp"
 
@@ -493,9 +494,44 @@ std::vector<HeaderMenuItem> LeftPane::copy_menu(const PaneRow& row)
 
 std::vector<HeaderMenuItem> LeftPane::volume_menu(const PaneRow& row)
 {
+    // A part offers what the object row offers that applies to one part, as
+    // OrcaSlicer's own part menu does: its name, its filament, and Delete.
     std::vector<HeaderMenuItem> items;
+    const VolumeId volume = row.volume;
+
+    HeaderMenuItem rename;
+    rename.label  = _L("Rename");
+    rename.invoke = [this, volume, name = row.name] {
+        wxTextEntryDialog dialog(this, _L("Name"), _L("Rename Part"), wxString::FromUTF8(name));
+        if (dialog.ShowModal() != wxID_OK)
+            return;
+        // OrcaSlicer's own part rename ignores an empty name and warns about
+        // characters a file name cannot hold.
+        const wxString value = dialog.GetValue();
+        if (value.Strip(wxString::both).IsEmpty())
+            return;
+        if (Plater::has_illegal_filename_characters(value)) {
+            Plater::show_illegal_characters_warning(this);
+            return;
+        }
+        run_command(m_workspace.rename_volume(volume, std::string(value.ToUTF8())), "rename part");
+    };
+    items.push_back(std::move(rename));
+
+    // OrcaSlicer's Change Filament: a part or a modifier, in a project with
+    // more than one filament.
+    const bool prints_filament = row.role == VolumeRole::Part || row.role == VolumeRole::Modifier;
+    if (prints_filament && SetupCommands::filament_slots().size() > 1) {
+        HeaderMenuItem filament;
+        filament.label               = _L("Change filament");
+        filament.decoration.trailing = HeaderIcon::Right;
+        filament.invoke              = [this, volume] { show_part_filament_choices(volume); };
+        items.push_back(std::move(filament));
+    }
+
     HeaderMenuItem remove;
     remove.label             = _L("Delete part");
+    remove.separator         = true;
     remove.decoration.danger = true;
     remove.invoke            = [this, object = row.object, volume = row.volume] {
         DeleteItem item;
@@ -528,6 +564,33 @@ void LeftPane::show_filament_choices(ObjectId object)
             item.decoration.check = row->filament.value_or(1) == int(slot.index + 1);
             item.invoke = [this, object, index = slot.index] {
                 run_command(m_workspace.run_object_action(object, ObjectAction::Filament, int(index + 1)), "set filament");
+            };
+            items.push_back(std::move(item));
+        }
+        open_menu(static_cast<std::size_t>(row - m_rows.begin()), std::move(items));
+    }));
+}
+
+void LeftPane::show_part_filament_choices(VolumeId volume)
+{
+    // As show_filament_choices, for one part's row.
+    CallAfter(reported("showing a part", [this, volume] {
+        const auto row = std::find_if(m_rows.begin(), m_rows.end(), [volume](const PaneRow& candidate) {
+            return candidate.kind == PaneRow::Kind::Volume && candidate.volume == volume;
+        });
+        if (row == m_rows.end())
+            return;
+        std::vector<HeaderMenuItem> items;
+        for (const SetupCommands::FilamentSlot& slot : SetupCommands::filament_slots()) {
+            HeaderMenuItem item;
+            item.label = slot.filament.alias.empty() ? wxString::FromUTF8(slot.filament.preset_name) : slot.filament.alias;
+            item.name = wxString::Format("%d  %s", int(slot.index + 1), item.label);
+            item.decoration.lead  = wxString::Format("%d", int(slot.index + 1));
+            item.decoration.dot   = wxColour(slot.colour);
+            // A modifier with no filament of its own has no row number: no mark.
+            item.decoration.check = row->filament == int(slot.index + 1);
+            item.invoke = [this, volume, index = slot.index] {
+                run_command(m_workspace.set_volume_filament(volume, int(index + 1)), "set part filament");
             };
             items.push_back(std::move(item));
         }

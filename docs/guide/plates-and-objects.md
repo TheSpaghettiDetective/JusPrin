@@ -46,6 +46,14 @@ Point at an object's row and click "⋯", or right-click the row:
 
 ![An object's menu in the Plates tab, with Rename, Set number of instances…, Printable and Delete](pictures/plates-and-objects/object-menu.png)
 
+## A part's menu
+
+An object made of several parts, or with a modifier, lists them under its row; click the arrow at the row's left to show them. Point at a part's row and click "⋯", or right-click the row:
+
+- **Rename** to name the part.
+- **Change filament**, when the print uses more than one filament, to print this part in another filament than the rest of the object. A negative part, which cuts a hole, has no filament and no such item.
+- **Delete part** to take the part out of the object.
+
 ## Add a model or a plate
 
 Under the list in the Plates tab:

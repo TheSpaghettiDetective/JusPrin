@@ -1999,6 +1999,14 @@ public:
     virtual CommandResult  add_plate()                           = 0;
     virtual CommandResult  select_copy(InstanceId id)            = 0;
     virtual CommandResult  select_volume(VolumeId id)            = 0;
+    // A part's own commands, as Orca's object list runs them on a selected
+    // part. Both select the part first, so they share select_volume's
+    // refusal for a volume of a single-part object. `rename_volume` fails
+    // with NoChange when the part already has that name. `set_volume_filament`
+    // puts a part or a modifier on a 1-based filament slot and refuses any
+    // other volume, as Orca's Change Filament does.
+    virtual CommandResult  rename_volume(VolumeId id, const std::string& name) = 0;
+    virtual CommandResult  set_volume_filament(VolumeId id, int slot)          = 0;
     // The plate actions that apply to this plate right now, in menu order:
     // Orca offers Delete only while another plate remains, Move to front only
     // below the first plate, and Filament grouping only on a dual-extruder

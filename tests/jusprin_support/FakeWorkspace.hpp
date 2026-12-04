@@ -1180,6 +1180,48 @@ public:
                 }
         return CommandResult::failure(WorkspaceError::NotFound, "Volume does not exist in the current project session");
     }
+    CommandResult rename_volume(VolumeId id, const std::string& name) override
+    {
+        if (std::all_of(name.begin(), name.end(), [](unsigned char ch) { return std::isspace(ch) != 0; }))
+            return CommandResult::failure(WorkspaceError::InvalidArgument, "Part name cannot be empty");
+        if (CommandResult selected = select_volume(id); !selected.succeeded() && selected.error != WorkspaceError::NoChange)
+            return selected;
+        OutlineVolume* volume = find_volume(id);
+        if (volume->name == name)
+            return CommandResult::failure(WorkspaceError::NoChange, "Part already has that name");
+        volume->name = name;
+        publish(WorkspaceChangeReasons::Contents);
+        return CommandResult::success();
+    }
+    CommandResult set_volume_filament(VolumeId id, int slot) override
+    {
+        if (slot < 1 || slot > static_cast<int>(m_outline.filament_count))
+            return CommandResult::failure(WorkspaceError::InvalidArgument, "That filament slot does not exist");
+        if (!id)
+            return CommandResult::failure(WorkspaceError::InvalidId, "Volume ID is invalid");
+        if (id.session() != m_session)
+            return CommandResult::failure(WorkspaceError::StaleId, "Volume ID belongs to an earlier project session");
+        OutlineVolume* volume = find_volume(id);
+        if (volume == nullptr)
+            return CommandResult::failure(WorkspaceError::NotFound, "Volume does not exist in the current project session");
+        if (volume->role != VolumeRole::Part && volume->role != VolumeRole::Modifier)
+            return CommandResult::failure(WorkspaceError::Refused, "That part prints with no filament of its own");
+        if (CommandResult selected = select_volume(id); !selected.succeeded() && selected.error != WorkspaceError::NoChange)
+            return selected;
+        if (volume->extruder == slot)
+            return CommandResult::failure(WorkspaceError::NoChange, "Part already prints with that filament");
+        volume->extruder = slot;
+        publish(WorkspaceChangeReasons::Contents);
+        return CommandResult::success();
+    }
+    OutlineVolume* find_volume(VolumeId id)
+    {
+        for (OutlineObject& object : m_outline.objects)
+            for (OutlineVolume& volume : object.volumes)
+                if (volume.id == id)
+                    return &volume;
+        return nullptr;
+    }
     std::string current_process_preset() const override { return m_process_preset; }
 
     // A preset is known when set_presets_for_testing listed it, and

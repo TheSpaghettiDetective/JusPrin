@@ -78,12 +78,14 @@
   ],
   "plates-and-objects": [
     {
-      "covers": ["The Plates tab", "A plate's menu", "An object's menu", "Add a model or a plate"],
+      "covers": ["The Plates tab", "A plate's menu", "An object's menu", "A part's menu", "Add a model or a plate"],
       "args": ["--left-pane-capture", "{dir}"],
       "checks": ["left_pane_lists_two_plates_with_the_active_one_open", "left_pane_folded_plate_summarises_its_object",
                  "left_pane_click_activates_the_plate", "left_pane_reflects_canvas_selection",
                  "left_pane_plate_menu_lists_the_plate_actions", "left_pane_first_plate_has_no_move_to_front",
                  "left_pane_lock_reaches_orca", "left_pane_object_menu_lists_the_object_actions",
+                 "part_menu_lists_rename_filament_and_delete", "part_menu_negative_part_has_no_change_filament",
+                 "part_set_filament_moves_part_to_slot", "part_rename_renames_in_model",
                  "left_pane_printable_switch_reaches_orca", "left_pane_shows_a_disabled_object_as_not_printing",
                  "left_pane_settings_only_mark_opens_summary", "left_pane_add_plate_adds_a_plate",
                  "captured_left-pane-two-plates", "captured_menu-object-menu"],

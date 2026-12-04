@@ -56,6 +56,8 @@ public:
     CommandResult  add_plate() override;
     CommandResult  select_copy(InstanceId id) override;
     CommandResult  select_volume(VolumeId id) override;
+    CommandResult  rename_volume(VolumeId id, const std::string& name) override;
+    CommandResult  set_volume_filament(VolumeId id, int slot) override;
     std::vector<PlateAction> plate_actions(PlateId id) const override;
     CommandResult            run_plate_action(PlateId id, PlateAction action) override;
     std::vector<ObjectAction> object_actions(ObjectId id) const override;

@@ -39,7 +39,7 @@ Click the filament in the header. The menu has:
 
 When you ask the AI for a filament that isn't in the menu yet, such as ASA for a part that will sit in the sun, it can add the profile the app has for this printer and says so in its reply. From then on that filament is in the menu too.
 
-To print in two or more filaments, click **Add another filament to this print**. The menu then lists each filament by its number; click one to choose its filament and colour. To say which filament an object prints in, use **Change filament** in its menu in the Plates tab.
+To print in two or more filaments, click **Add another filament to this print**. The menu then lists each filament by its number; click one to choose its filament and colour. To say which filament an object prints in, use **Change filament** in its menu in the Plates tab. A part of an object has the same item in its own menu there, so one part can print in another filament than the rest.
 
 ![The filament menu, with the colours, the filaments for this printer, and Add another filament to this print](pictures/printers-and-filament/filament-menu.png)
 

@@ -14,16 +14,20 @@
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/GUI_ObjectList.hpp"
 #include "slic3r/GUI/I18N.hpp"
+#include "slic3r/GUI/ObjectDataViewModel.hpp"
 #include "slic3r/GUI/Gizmos/GLGizmosManager.hpp"
 #include "slic3r/GUI/PartPlate.hpp"
 #include "slic3r/GUI/Plater.hpp"
 #include "slic3r/GUI/Selection.hpp"
 
+#include <wx/dataview.h>
 #include <wx/glcanvas.h>
 #include <wx/thread.h>
 
 #include <algorithm>
+#include <cctype>
 #include <set>
+#include <string>
 #include <stdexcept>
 
 namespace Slic3r::GUI::JusPrin::Workspace {
@@ -48,6 +52,15 @@ ObjectList& synchronized_object_list()
     ObjectList* list = wxGetApp().obj_list();
     list->update_selections();
     return *list;
+}
+
+ModelVolume* find_volume(Model& model, VolumeId id)
+{
+    for (ModelObject* object : model.objects)
+        for (ModelVolume* volume : object->volumes)
+            if (volume->id().id == id.value())
+                return volume;
+    return nullptr;
 }
 
 // The printable switches of every copy of an object, in order.
@@ -506,6 +519,60 @@ CommandResult OrcaWorkspaceAdapter::select_volume(VolumeId id)
         }
     }
     return CommandResult::failure(WorkspaceError::NotFound, "Volume does not exist in the current project session");
+}
+
+CommandResult OrcaWorkspaceAdapter::rename_volume(VolumeId id, const std::string& name)
+{
+    wxASSERT(wxIsMainThread());
+    if (std::all_of(name.begin(), name.end(), [](unsigned char ch) { return std::isspace(ch) != 0; }))
+        return CommandResult::failure(WorkspaceError::InvalidArgument, "Part name cannot be empty");
+    const CommandResult selected = select_volume(id);
+    if (!selected.succeeded() && selected.error != WorkspaceError::NoChange)
+        return selected;
+    ModelVolume* volume = find_volume(m_plater.model(), id);
+    if (volume == nullptr)
+        return CommandResult::failure(WorkspaceError::NotFound, "Volume does not exist in the current project session");
+    if (volume->name == name)
+        return CommandResult::failure(WorkspaceError::NoChange, "Part already has that name");
+    // ObjectList::rename_item without its dialog: the list's name first, then
+    // the list writes it into the model with its own undo snapshot.
+    ObjectList&          list = synchronized_object_list();
+    const wxDataViewItem item = list.GetSelection();
+    if (!item || !list.GetModel()->SetName(wxString::FromUTF8(name), item))
+        return CommandResult::failure(WorkspaceError::Failed, "The object list did not select the part");
+    list.update_name_in_model(item);
+    if (volume->name != name)
+        return CommandResult::failure(WorkspaceError::Failed, "The app did not rename the part");
+    publish_change(WorkspaceChangeReasons::Contents);
+    return CommandResult::success();
+}
+
+CommandResult OrcaWorkspaceAdapter::set_volume_filament(VolumeId id, int slot)
+{
+    wxASSERT(wxIsMainThread());
+    const PresetBundle* presets = wxGetApp().preset_bundle;
+    if (slot < 1 || presets == nullptr || slot > static_cast<int>(presets->filament_presets.size()))
+        return CommandResult::failure(WorkspaceError::InvalidArgument, "That filament slot does not exist");
+    if (!id)
+        return CommandResult::failure(WorkspaceError::InvalidId, "Volume ID is invalid");
+    if (id.session() != m_session)
+        return CommandResult::failure(WorkspaceError::StaleId, "Volume ID belongs to an earlier project session");
+    ModelVolume* volume = find_volume(m_plater.model(), id);
+    if (volume == nullptr)
+        return CommandResult::failure(WorkspaceError::NotFound, "Volume does not exist in the current project session");
+    if (!volume->is_model_part() && !volume->is_modifier())
+        return CommandResult::failure(WorkspaceError::Refused, "That part prints with no filament of its own");
+    const CommandResult selected = select_volume(id);
+    if (!selected.succeeded() && selected.error != WorkspaceError::NoChange)
+        return selected;
+    if (volume->config.has("extruder") && volume->config.extruder() == slot)
+        return CommandResult::failure(WorkspaceError::NoChange, "Part already prints with that filament");
+    // Orca's Change Filament acts on the list's selection, as for an object.
+    synchronized_object_list().set_extruder_for_selected_items(slot);
+    if (!volume->config.has("extruder") || volume->config.extruder() != slot)
+        return CommandResult::failure(WorkspaceError::Failed, "The app did not change the part's filament");
+    publish_change(WorkspaceChangeReasons::Contents);
+    return CommandResult::success();
 }
 
 } // namespace Slic3r::GUI::JusPrin::Workspace

@@ -75,6 +75,11 @@
       "answer": "to use Set number of instances… in the object's menu in the Plates tab (its \"⋯\" button or a right-click)"
     },
     {
+      "id": "part-filament",
+      "question": "My box has a logo part. How do I print just the logo in another filament myself?",
+      "answer": "to choose Change filament in the logo part's own menu in the Plates tab (the \"⋯\" button or a right-click on the part's row under the object), once the print uses more than one filament"
+    },
+    {
       "id": "arrange",
       "question": "My parts are overlapping on the plate. How do I spread them out myself?",
       "answer": "to choose Arrange in the plate's menu in the Plates tab"

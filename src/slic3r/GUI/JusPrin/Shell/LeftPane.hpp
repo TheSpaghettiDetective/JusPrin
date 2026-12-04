@@ -194,6 +194,7 @@ private:
     // The one gray mark a customized object or plate carries. Returns its width.
     int  draw_customization_mark(wxGraphicsContext& gc, std::size_t index, int right, int row_top, int row_height);
     void show_filament_choices(Workspace::ObjectId object);
+    void show_part_filament_choices(Workspace::VolumeId volume);
     void show_split_choices(Workspace::ObjectId object);
     void       move_focus(int delta);
     int        content_height() const { return m_content_height; }
