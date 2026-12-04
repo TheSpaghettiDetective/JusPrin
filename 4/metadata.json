@@ -1,0 +1,84 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8ZDZQC12GJTAA8JJ9FS4V7Q",
+  "session_id": "9b139890-9bc1-4429-9cec-3b3d3d4c22eb",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-04T02:26:38.539744Z",
+  "branch": "claude/3mf-keep-own-printer",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.hpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "8253d93d5fe2",
+  "checkpoint_transcript_start": 5681,
+  "transcript_lines_at_start": 5681,
+  "compact_transcript_start": 640,
+  "token_usage": {
+    "input_tokens": 26,
+    "cache_creation_tokens": 15090,
+    "cache_read_tokens": 6755559,
+    "output_tokens": 10239,
+    "api_call_count": 13
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01HhAwRz6di36fZQcfJuUQfr",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "claude-api"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "8253d93d5fe2",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 90,
+        "end": 91,
+        "entry_ids": [
+          "b0f65047-1610-429c-b32c-d9758e06401f"
+        ],
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: claude-api",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 1
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-04T02:26:37.753604Z",
+    "agent_lines": 55,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 55,
+    "total_lines_changed": 55,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
