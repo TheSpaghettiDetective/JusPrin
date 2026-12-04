@@ -73,7 +73,11 @@ def environment():
     env = {key: os.environ[key] for key in ("HOME", "USER", "LOGNAME", "PATH", "LANG", "TMPDIR", "SHELL", "TERM")
            if key in os.environ}
     env.update({"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
-                "DISABLE_AUTOUPDATER": "1", "MCP_TOOL_TIMEOUT": str(RUN_TIMEOUT * 1000)})
+                "DISABLE_AUTOUPDATER": "1", "MCP_TOOL_TIMEOUT": str(RUN_TIMEOUT * 1000),
+                # The CLI cuts a tool's description at 2,048 characters, and the
+                # app's own requests are not cut. skill_read's list of skills is
+                # longer, so without this the model never sees the last skills.
+                "CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH": "16000"})
     if os.environ.get(TEST_ENDPOINT_ENV):
         env.update({"ANTHROPIC_BASE_URL": os.environ[TEST_ENDPOINT_ENV], "ANTHROPIC_API_KEY": "sk-fake-for-tests"})
     return env
