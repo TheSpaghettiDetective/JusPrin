@@ -12,6 +12,7 @@ describe('project skills', () => {
       ['file-loaded', 'file_loaded'],
       // Built from the pages of docs/guide: see guide.ts.
       ['guide-ai-chats-and-account', undefined],
+      ['guide-changing-a-model', undefined],
       ['guide-plates-and-objects', undefined],
       ['guide-print-settings', undefined],
       ['guide-printers-and-filament', undefined],
