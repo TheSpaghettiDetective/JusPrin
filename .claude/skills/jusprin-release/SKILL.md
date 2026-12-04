@@ -254,8 +254,8 @@ while :; do
     ([.jobs[] | select(.conclusion=="failure" or .conclusion=="cancelled" or .conclusion=="timed_out")] | length),
     ([.jobs[] | select((.name|test("macOS")) and .status=="queued")] | length),
     ([.jobs[] | select((.name|test("macOS")) and .status=="in_progress")] | length)] | @tsv')
-  read status failed waiting building <<< "$state"
-  [ "$status" = completed ] || [ "${failed:-0}" -gt 0 ] && break
+  read run_state failed waiting building <<< "$state"
+  [ "$run_state" = completed ] || [ "${failed:-0}" -gt 0 ] && break
   [ "${waiting:-0}" -gt 0 ] && [ "${building:-0}" -eq 0 ] && [ $(( $(date +%s) - start )) -gt 1200 ] && break
   sleep 120
 done
