@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8ZR9GV748B8CJ4AMYXWKB9N",
   "strategy": "manual-commit",
   "branch": "fix/save-without-3d-view",
-  "checkpoints_count": 6,
+  "checkpoints_count": 7,
   "files_touched": [
     "src/slic3r/GUI/JusPrin/Workspace/ProjectAutosave.cpp"
   ],
@@ -34,6 +34,13 @@
       "transcript": "/3/full.jsonl",
       "compact_transcript": "/3/transcript.jsonl",
       "content_hash": "/3/content_hash.txt",
+      "prompt": ""
+    },
+    {
+      "metadata": "/4/metadata.json",
+      "transcript": "/4/full.jsonl",
+      "compact_transcript": "/4/transcript.jsonl",
+      "content_hash": "/4/content_hash.txt",
       "prompt": ""
     }
   ],
