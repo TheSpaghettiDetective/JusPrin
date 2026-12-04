@@ -721,9 +721,9 @@ void ProjectAutosave::tick()
         const bool model_pending = m_store->head_id().empty() || model_input != m_last_capture_input;
         const bool held          = model_pending && m_capture_hold && m_capture_hold();
         if (model_pending && !held) {
+            // A save draws nothing (save_now says why), so it does not wait for the 3D view.
             GLCanvas3D* canvas = m_plater.get_view3D_canvas3D();
-            if (canvas == nullptr || !canvas->is_initialized() ||
-                canvas->get_gizmos_manager().is_in_editing_mode(true) ||
+            if ((canvas != nullptr && canvas->get_gizmos_manager().is_in_editing_mode(true)) ||
                 now - m_last_edit < kEditQuietPeriod)
                 return;
             capture(false);
@@ -1129,12 +1129,14 @@ bool ProjectAutosave::save_now()
             m_state = State::Saved;
             return true;
         }
+        // A save does not need the 3D view: export_3mf's backup draws no plate
+        // pictures, and Home's picture is drawn separately when the view can
+        // (ensure_current_preview). On a computer where OpenGL could not be
+        // activated the view never starts, and OrcaSlicer still saves there,
+        // without pictures. Refusing left every change of the person's or
+        // the AI's unsaved (JUSPRIN-APP-C, 2026-12-03).
         GLCanvas3D* canvas = m_plater.get_view3D_canvas3D();
-        if (canvas == nullptr || !canvas->is_initialized()) {
-            fail("The project canvas is not ready for a durable save");
-            return false;
-        }
-        if (canvas->get_gizmos_manager().is_in_editing_mode(true)) {
+        if (canvas != nullptr && canvas->get_gizmos_manager().is_in_editing_mode(true)) {
             fail("Finish the current tool edit before replacing the project");
             return false;
         }
