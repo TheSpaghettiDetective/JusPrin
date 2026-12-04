@@ -1,0 +1,182 @@
+<task-notification>
+<task-id>ace472904e745614d</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/ace472904e745614d.output</output-file>
+<status>completed</status>
+<summary>Agent "Audit server jusprin commits" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I read the changes and ran nothing against Django. The server's tests write to the shared dev Redis, and the checkout has someone else's uncommitted edits to `settings_ent.py`, so a test run there would not have been testing origin/master. I ran one function, `usage_totals`, offline from origin/master's copy. Everything else comes from reading, plus Anthropic's compaction page (platform.claude.com/docs/en/build-with-claude/compaction-threshold).
+
+**Findings** (line numbers are at origin/master)
+
+1. **A keep-alive for a chat that asks for summaries has never been sent to Anthropic.** `upstream.py:176` and `gateway.py:325-334`. Keep-alives copy the request, so they carry `context_management` with `max_tokens 0`. The live keep-alive test on 2026-12-02 came before summaries were added, and Anthropic's page doesn't say whether it accepts this combination. If Anthropic refuses it, every keep-alive on an alias with `compact_trigger` fails. Each failure is ours and goes to Sentry once per chat request. The person sees nothing, but the saving is gone and Sentry fills with these reports. The handling is right; what the request relies on is a guess. One live request would settle it for a few cents. Checked by reading only.
+
+2. **When Anthropic writes no summary, nobody hears about it.** `stream.py:77-85`, which feeds `keep_alive()` and `_keep_sync()`. Anthropic's docs say a compaction block comes back with null content when its safeguards block the summary (stop reason `refusal`) or when the model calls a tool instead. The gateway passes this on as a completed reply: no report, no log line of its own, one copy kept. If it keeps happening, the chat grows until the person is told "The request is too large.", while we never learn that summaries are failing. The tests show this path was built on purpose, but nobody has decided whose failure it is. It belongs with Kenneth as a question. Checked by reading.
+
+3. **The Sentry report for a keep-alive or keep-warm leaves out Anthropic's request id and answer when Anthropic answers 200 with something we can't read.** `gateway.py:542-543`. If the answer isn't JSON, or isn't an object, the report says only "JSONDecodeError" or "AttributeError". The request id is in the INFO log line and Langfuse, but not in the report, and the answer text is nowhere. The test at `test_gateway_keepalive.py:267` checks only for the exception's name. The fix is small: raise with the status, the request id and the text. Checked by reading.
+
+4. **Usage that Anthropic sends in an unexpected shape is recorded as zero tokens.** `stream.py:131-147`. If `usage.iterations` is an empty list, or holds entries that aren't objects, every count becomes 0, even when the top-level counts were fine. That bad usage is ours to fix, but the record shows a normal reply with no tokens. Only Langfuse and the kept chats are affected, because credits are charged per message, not per token. The shape the code expects matches a real Anthropic reply from 2026-12-03 and the docs, so this is low risk. Checked by running the function.
+
+5. **Logging of error answers outside the gateway.** The commit that removed the counting line also removed the only line of ours that logged the error answers from the views: print reports, delete account and the model list's 401. The gateway's own answers are still logged. Django probably still logs its own "Bad Request" line with the status but not our code; I haven't confirmed that. Kenneth asked for "the gateway's" line to go, so this needs his call. Checked by reading.
+
+**What is right**
+
+- A malformed `context_management` is refused as `invalid_request` and goes to the top handler, which reports it and tells the person "Something went wrong on our side" (`upstream.py:192`, `gateway.py:225`). Our code is on both ends, so that's correct.
+- If the app sends a summary block without the setting, Anthropic refuses it. That arrives as `UpstreamRefused` and is reported with the status, request id and text.
+- When the comparison base for a workspace copy is missing, after a summary or after a result the code can't read, the copy is sent whole (`upstream.py:282-315`). No path sends changes without the copy they apply to.
+- A keep-alive or keep-warm failure is reported once, stops without a retry, and never reaches the person.
+- `EXPECTED` in `errors.py` has no new or changed entries in this range.
+- The host redirect keeps every path the JusPrin app calls; I checked that by searching the app's code.
+
+**Designed but not settled**
+
+- The handling of a summary that comes back empty (finding 2) is built and tested, but nobody has decided whose failure it is.
+- The words the model reads for workspace changes, `changedSincePreviousToolResult` and `$removed`, are not yet approved. The commit that added them says so.</result>
+<usage><subagent_tokens>168235</subagent_tokens><tool_uses>32</tool_uses><duration_ms>345227</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>a8fec643dcef4dbe6</task-id>
+<tool-use-id>toolu_01Cx4jWBYVFHCt2UFP3z9C1t</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/a8fec643dcef4dbe6.output</output-file>
+<status>completed</status>
+<summary>Agent "Audit JusPrin range error handling" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I found no serious error-handling problem in the twelve commits. There are five small gaps. All come from reading the code, except that I checked how the JSON library treats null and negative fields with a small throwaway program built against the app's own `deps_src/nlohmann/json.hpp`. I did not run the app's tests: another session was building `tests/all` in this worktree at a load of about 28.
+
+## Findings
+
+1. **`src/slic3r/GUI/JusPrin/Agent/ResponsesCodec.cpp:233-250`: some cut-off replies are taken as finished.** The output-limit check only runs when the completed response has no output list (the Bifrost case) or the event is `response.incomplete`. A local service could send `response.completed` with an output list and `stop_reason` "length", or with `incomplete_details.reason` "max_output_tokens". That reply is read as finished.
+   - **Whose:** the person's, since their own service set the limit.
+   - **Where it goes today:** nowhere. The cut-off text is saved as a complete reply with no sentence. Every `function_call` in it is queued whatever its status, so a cut-off call runs with partial arguments.
+   - **Not verified:** whether any local service sends this shape. No test covers it.
+
+2. **`ResponsesCodec.cpp:113-122` (`usage_of`): a null count turns the person's failure into ours.** `usage.value("output_tokens", 0)` throws when the field is null (confirmed by running it). On the new output-limit path, that makes the person's failure "Something went wrong on our side" plus a report. The same line on the normal reply path is older code that was moved. Not verified that any local service sends null counts.
+
+3. **`AnthropicCodec.cpp:405`: a null summary piece loses Anthropic's own text.** `delta.value("content", "")` throws when a summary piece's content is null (confirmed by running it). The resulting report is right to come to us, but it carries only "type must be string, but is null", not what Anthropic sent. A null at the start of the summary block is already handled. Not verified that Anthropic ever sends null in a summary piece.
+
+4. **`CloudAccount.cpp:427` and `ModelCatalog.cpp:222`: a negative summary size from our gateway goes unnoticed.** A negative value is silently read as about 4.29 billion (confirmed by running it). Chats then never get summarised and nothing is reported. A null value throws and is reported, which is correct. Both ends are our code, so a value that can't be read as a size is ours. This is hypothetical.
+
+5. **`ShellController.cpp:764-767`, with `ToolExecutionCoordinator.cpp:1655`: a skipped open tells the AI to give up instead of wait.** When the AI's `project_open` is skipped because another open is still loading, it fails with the generic code `failed`. The tool guidance tells the model to stop and tell the person on `failed`, not to wait and call again. The person hears that the project couldn't be opened. It is not reported, which is right. Nothing tests this text.
+
+On the specific questions in the brief:
+- **The output-limit sentences** reach the person, are not reported, and keep any whole function call from the cut-off reply (a call cut off part-way is dropped). With a provider not on this computer, the same stop still comes to us with the service's event attached.
+- **The filament install** can fail only if selecting the filament fails after it was added to the list. The failure message then says the filament is already in the list. In the add-printer form, a failed copy goes into the note the AI reads, and a turn starts, the same pattern as the older first-filament path.
+- **The yes-required refusal** (`needs_step`) goes to the model only, and its arguments are checked first.
+- **The Mac search nudge** ignores the result of its peek. That is correct: the peek only prompts macOS to decide again, and its result decides nothing.
+
+## Designed but missing a test or Kenneth's yes
+- **Print from the header when the slice has gone stale** (95ab317421): no committed test. The temporary scenario was not committed.
+- **Saving without the 3D view** (91f523ee65): checked by hand on the Windows VM only.
+- **The project_open "another project was still opening" text** (6b89d65924): no test. Only the Home double-click has one.
+- **The search nudge timer** (51c1749c72): starting and stopping it is not tested. Only the socket helper is.
+- All new sentences the person sees have Kenneth's quoted yes and a test: the two output-limit sentences, the "Output limit" field and its note, and the restore note.
+
+## Older code
+Nothing that matters for this release.
+
+What I read: the Error handling section of AGENTS.md and the audit skill in full, every changed function whole in the seven named commits, the callers of `open_managed_project`, `install_and_select_printer`, Orca's `install_slot_filaments` and `clone_presets`, and the Anthropic compaction docs.</result>
+<usage><subagent_tokens>213285</subagent_tokens><tool_uses>58</tool_uses><duration_ms>465533</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b18nu01ek</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/b18nu01ek.output</output-file>
+<status>completed</status>
+<summary>Background command "Check deps unchanged and start Linux build with tests" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bfv78zlxl</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/bfv78zlxl.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the Linux VM build to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bplxqgmcq</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/bplxqgmcq.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the Windows VM build and tests to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b5owgjcwo</task-id>
+<tool-use-id>toolu_01WNkzHFjxoFhFTHWrckBsf2</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/b5owgjcwo.output</output-file>
+<status>completed</status>
+<summary>Background command "Rerun the two weak prompt cases on the old and new prompts" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+start the guide check now, ship without audit fixes
+
+---
+
+<task-notification>
+<task-id>bjiwjhpse</task-id>
+<tool-use-id>toolu_01XMdEVCicnZuAEZBEkWWSEm</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/bjiwjhpse.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the guide check with AI questions" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b1y5v0p7j</task-id>
+<tool-use-id>toolu_018LEysjcLjvc3LidHnr1G9K</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/b1y5v0p7j.output</output-file>
+<status>completed</status>
+<summary>Background command "Rerun the guide check with Python 3.13 and nvm node" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bt9enzz5g</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/bt9enzz5g.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the full guide check again" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Yes, push both
+
+---
+
+Yes, start it
+
+---
+
+<task-notification>
+<task-id>brw5nmlaf</task-id>
+<tool-use-id>toolu_01EeDCGSDoHGxBcE7xLsxFUk</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/brw5nmlaf.output</output-file>
+<status>failed</status>
+<summary>Background command "Watch the release run for failures or a stuck Mac job" failed with exit code 1</summary>
+</task-notification>
+
+---
+
+fix the watcher loop in the release skill
+
+---
+
+Yes, commit and push
