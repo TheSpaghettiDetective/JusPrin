@@ -133,6 +133,24 @@ std::vector<RecordItem> with_ended_turns_closed(std::vector<RecordItem> items, c
     return closed;
 }
 
+bool holds_summary(const json& block)
+{
+    return block.is_object() && block.value("type", "") == "compaction" && block.contains("content") &&
+           block["content"].is_string() && !block["content"].get_ref<const std::string&>().empty();
+}
+
+std::size_t summary_start(const std::vector<RecordItem>& items, const std::string& format)
+{
+    for (std::size_t i = items.size(); i-- > 0;) {
+        const RecordItem& item = items[i];
+        if (item.kind == RecordItem::Kind::Assistant && item.output.is_array() &&
+            (item.output_format.empty() ? format : item.output_format) == kFormatAnthropic &&
+            std::any_of(item.output.begin(), item.output.end(), holds_summary))
+            return i;
+    }
+    return 0;
+}
+
 json assistant_output_as(const json& output, const std::string& from, const std::string& to)
 {
     if (from == to)

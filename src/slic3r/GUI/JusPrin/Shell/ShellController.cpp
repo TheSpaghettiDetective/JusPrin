@@ -594,8 +594,11 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
             });
             // A version the page drew before the history dropped it: the
             // page redraws from the current history.
-            if (found != versions.end() && !m_autosave->restore(id))
-                throw RuntimeError("Restoring the saved version \"" + id + "\" failed: " + m_autosave->error());
+            if (found != versions.end()) {
+                if (!m_autosave->restore(id))
+                    throw RuntimeError("Restoring the saved version \"" + id + "\" failed: " + m_autosave->error());
+                m_agent_pane->web_view().host().note_project_reverted();
+            }
             m_agent_pane->web_view().host().refresh_page_state();
             return true;
         });

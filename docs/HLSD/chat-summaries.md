@@ -1,0 +1,43 @@
+# Chat summaries
+
+A chat with the AI is sent whole on every request: the app keeps one append-only record per chat (the `RecordItem` list in `Agent/ProjectStateDocument.hpp`) and each request is built from it. A long chat would grow until the model refuses it at its context limit, and long before that every request pays to read the whole chat again. For chats in Anthropic's Messages format the app asks Anthropic to summarise the chat once a request reaches a size (Anthropic's threshold compaction, beta `compact-2026-01-12`). From then on the app sends only the summary and what follows it.
+
+## What Anthropic does
+
+A request carries `context_management.edits = [{type: "compact_20260112", trigger: {type: "input_tokens", value: N}, instructions}]`. When the request's input reaches N tokens, Anthropic first writes a summary of the whole request, then answers. The reply opens with a `compaction` block holding the summary (one `compaction_delta` event carries all of it), followed by the reply as usual. The block can be empty (`content: null`): with tools defined, the model sometimes calls a tool instead of summarising.
+
+The reply's top-level `usage` counts only the answering step. `usage.iterations` lists each step, the summary step included, and the bill is their sum. Every reply to a request that asked for summaries carries `iterations`, summarised or not.
+
+A request that holds a `compaction` block without the setting is refused (400).
+
+## The app
+
+**Which model gets summaries.** `ProviderProfile::compact_trigger` is the size N; 0 asks for none. The model list sets it per model (`ModelOption::compact_trigger`):
+
+- With the person's own Anthropic key, a model whose entry in Anthropic's model list says `context_management.compact_20260112.supported` gets 150,000 (`kDefaultCompactTrigger`, Anthropic's default).
+- Through a JusPrin account, the gateway's model list names the trigger per alias (`compact_trigger`), or leaves it out.
+
+The triggers are stored per provider in AppConfig (`<provider>_compact_triggers`), so an agent built at startup before the model list loads still has them. Every place an agent is built reads them: the chat model source, `load_agent_runtime` (project and printer chats), and the account sign-in's agent factory.
+
+**The request** (`AnthropicCodec::build`). A reply request on a profile with a trigger carries the setting, with Anthropic's recommended instructions (`kCompactInstructions`), and with the person's own key the `compact-2026-01-12` beta header, joined with any other beta. Through a JusPrin account the gateway adds the header. Title requests never carry it.
+
+**What is sent.** The record stays whole and append-only; the summary is one more block in the assistant item that received it. When the profile has a trigger, a request starts at the newest assistant item holding a non-empty summary (`summary_start`) and sends that item's blocks from the summary on. Without a trigger, no summary block is sent and the chat is sent whole, so a chat summarised earlier still works on a model or gateway that no longer asks for summaries. An empty summary block is never sent and never cuts the chat. A chat kept in the Responses format never holds a summary.
+
+Because a summary replaces everything before it, the turn loop (`ProviderAgent::push_skills`) looks only at items from the newest summary on when it decides whether a skill that stays in the chat, or the session facts, must be sent again.
+
+**Usage.** `AnthropicCodec::parse` reports the sum over `usage.iterations` when the reply has it.
+
+**The page.** The page shows the chat's messages, not the record, so the summary never appears on screen and the chat does not get shorter. What changes is what the model remembers of the part before the summary.
+
+**Reverting the project.** Revert to here restores the model and settings and keeps the chat, record and summary included, as it was. A summary can then describe settings the revert undid. So the revert adds a note to the chat, "Restored an earlier project version. The model and settings are back to how they were at that point.", which the person sees and the model reads on its next request; and the request carries the current workspace (its revision moves on), as it does for the stale tool results in a chat without a summary.
+
+## The gateway
+
+JusPrin's gateway (`web_ent/jusprin/v2` in tsd-enterprise) accepts `context_management` only in the shape above and adds the beta header. It names the trigger per alias in its model list (`compact_trigger` on an Anthropic backend in `JUSPRIN_MODEL_ALIASES`, at least 50,000). Turning summaries off means raising the trigger, not removing it: an app that holds a summary and no longer sends the setting sends the whole chat again.
+
+After a reply with a summary the gateway sends no keep-alive, compares workspace copies only from the summary on, records usage as the sum over the steps with the summary step's own counts beside it (`compaction.<count>`), and keeps the summarised request a second time in the chat's stored copies, because later requests no longer hold the chat before the summary.
+
+## Constraints
+
+- Through a JusPrin account the app sends the setting only when the gateway's model list names a trigger, so a new app on an older gateway, which names none and would refuse the field, asks for no summaries.
+- A JusPrin release older than this one, opening a chat that holds a summary, sends the summary block without the setting. Anthropic refuses it, so every message in that chat fails with "Something went wrong on our side" and is reported. Nothing strips the block for it: only a downgrade or a copied data folder reaches this.

@@ -49,6 +49,11 @@ struct ModelOption
     std::string              tier;
     std::optional<int>       credits;
     bool                     images{true};
+    // The size of request, in input tokens, at which the model summarises the
+    // chat so far (ProviderProfile::compact_trigger): as JusPrin's gateway
+    // names it for an alias, or Anthropic's default for a model Anthropic's
+    // list says takes threshold compaction. 0 for none.
+    unsigned                 compact_trigger{0};
 };
 
 // Where a provider's list is, beside its request endpoint (an override

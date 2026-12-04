@@ -411,6 +411,10 @@ public:
     // note's ID.
     std::string post_note(const std::string& text, const std::string& swatch = {}, const std::string& for_model = {});
 
+    // Says in the active chat that Revert to here put the model and settings
+    // back to an earlier version, which the chat itself does not show.
+    void note_project_reverted();
+
     // Shows a chat of the open project and scrolls it to one of its items,
     // such as the marker where a G-code went out. False when the project has
     // no such chat any more.

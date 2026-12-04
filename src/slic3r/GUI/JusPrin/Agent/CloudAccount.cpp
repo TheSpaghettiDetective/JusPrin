@@ -424,6 +424,8 @@ std::optional<CloudSignInOutcome> CloudSignIn::finish_check()
         const std::string id = entry.value("id", ""), format = entry.value("format", "");
         if (!id.empty() && !format.empty())
             record.formats.emplace_back(id, format);
+        if (const unsigned trigger = entry.value("compact_trigger", 0u); !id.empty() && trigger > 0)
+            record.compact_triggers.emplace_back(id, trigger);
     }
     // The agent is for the provider's default model, or else the first the
     // server lists.
@@ -431,7 +433,11 @@ std::optional<CloudSignInOutcome> CloudSignIn::finish_check()
                                [this](const auto& entry) { return entry.first == m_default_model; });
     if (chosen == record.formats.end())
         chosen = record.formats.begin();
-    AgentServicePtr service = chosen == record.formats.end() ? nullptr : m_agents(m_token, chosen->first, chosen->second);
+    unsigned trigger = 0;
+    for (const auto& [id, value] : record.compact_triggers)
+        if (chosen != record.formats.end() && id == chosen->first)
+            trigger = value;
+    AgentServicePtr service = chosen == record.formats.end() ? nullptr : m_agents(m_token, chosen->first, chosen->second, trigger);
     if (!service)
         return failed("account_no_models", translated(L("JusPrin has no AI model for this account right now. Try again later.")), true, said);
 

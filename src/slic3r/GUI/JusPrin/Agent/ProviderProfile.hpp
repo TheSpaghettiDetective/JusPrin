@@ -69,6 +69,12 @@ struct ProviderProfile
     // or LM Studio, at an address they entered (local_endpoint()). It needs
     // no key and no cloud consent: nothing leaves the computer.
     bool           on_this_computer{false};
+    // The Messages API family only: the size of request, in input tokens, at
+    // which the provider summarises the chat so far into a compaction block
+    // at the start of its reply (Anthropic's threshold compaction). The
+    // model list says it per model (ModelOption::compact_trigger); 0 asks for
+    // no summaries, and a chat that holds one is then sent whole.
+    unsigned       compact_trigger{0};
 };
 
 // Every provider this build can talk to, in the order setup lists them.
@@ -205,6 +211,19 @@ inline bool clears_skills(const ProviderProfile& profile)
 
 // The beta that turn-scoped system messages need.
 inline constexpr const char* kClearAtBeta = "mid-conversation-system-clear-at-2026-08-21";
+
+// Anthropic's threshold compaction: the beta it needs, the trigger the app
+// uses for a model Anthropic's own list says supports it (Anthropic's
+// default), and the summary's instructions. With tools defined the model can
+// call one instead of summarising, which leaves the block empty; these are
+// the words Anthropic recommends against that, and the ones tested live on
+// 2026-12-03. Other words need a new live test.
+inline constexpr const char* kCompactBeta           = "compact-2026-01-12";
+inline constexpr unsigned    kDefaultCompactTrigger = 150000;
+inline constexpr const char* kCompactInstructions =
+    "Summarize the transcript inside <summary></summary> tags. Include relevant information in the summary for "
+    "continuing the task in the next context window. Do not call any tools while writing this summary; respond with "
+    "text only.";
 
 // An account provider's row as one model is served: the family the format
 // names, posted to that format's endpoint next to `endpoint` (the last path

@@ -1317,6 +1317,33 @@ TEST_CASE("an AI service set up during a reply is the one the next message uses"
     CHECK(replies(*second) == 1);
 }
 
+// After Revert to here the chat goes on as it was, while the model and
+// settings went back: the chat says so, to the person and to the model.
+TEST_CASE("reverting the project tells the chat and the model", "[agent][conversations]")
+{
+    auto agent_owner = std::make_unique<RecordingAgent>();
+    RecordingAgent* agent = agent_owner.get();
+    Harness harness{AgentServicePtr(std::move(agent_owner))};
+    harness.handshake();
+
+    harness.host.note_project_reverted();
+
+    const char* sentence = "Restored an earlier project version. The model and settings are back to how they were at that point.";
+    const json* added = harness.last_of_type("message_added");
+    REQUIRE(added != nullptr);
+    CHECK((*added)["payload"]["message"]["role"] == "note");
+    CHECK((*added)["payload"]["message"]["text"] == sentence);
+    // A note starts no reply.
+    CHECK(agent->requests.empty());
+
+    harness.send_user_message("is the brim still on?", "c-after-revert");
+    REQUIRE(agent->requests.size() >= 1);
+    const auto& unsent = agent->requests.front().unsent;
+    CHECK(std::any_of(unsent.begin(), unsent.end(), [&](const RecordItem& item) {
+        return item.kind == RecordItem::Kind::Operator && item.text == sentence;
+    }));
+}
+
 TEST_CASE("a file the person opened becomes the Agent's first turn", "[agent][file-report]")
 {
     auto agent_owner = std::make_unique<RecordingAgent>();

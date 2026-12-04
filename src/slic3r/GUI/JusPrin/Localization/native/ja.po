@@ -59,6 +59,10 @@ msgid "Document (PDF)"
 msgstr "ドキュメント (PDF)"
 
 # AI Translated
+msgid "Restored an earlier project version. The model and settings are back to how they were at that point."
+msgstr "以前のプロジェクトバージョンを復元しました。モデルと設定はその時点の状態に戻っています。"
+
+# AI Translated
 #. TRN A calibration chat's first line. %1%: a printer.
 #, boost-format
 msgid "From Home · %1% · filament not chosen · temporary test settings"

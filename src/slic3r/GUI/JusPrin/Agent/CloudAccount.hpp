@@ -111,6 +111,9 @@ struct CloudAccountRecord
     std::vector<std::pair<std::string, std::string>> formats;
     // The account's number on the server, which error reports name it by.
     std::string account_id;
+    // Each model the server summarises chats on, with the size it does it at
+    // (ModelOption::compact_trigger).
+    std::vector<std::pair<std::string, unsigned>> compact_triggers;
 };
 
 // Where the account is kept, injected so this file never reaches AppConfig.
@@ -215,10 +218,11 @@ using CloudSignInPtr = std::shared_ptr<ICloudSignIn>;
 class CloudSignIn final : public ICloudSignIn
 {
 public:
-    // Builds the agent for a verified account: its token, the model and that
-    // model's wire format.
+    // Builds the agent for a verified account: its token, the model, that
+    // model's wire format and the size its chats are summarised at (0 for
+    // none).
     using AgentFactory = std::function<AgentServicePtr(const std::string& token, const std::string& model,
-                                                       const std::string& format)>;
+                                                       const std::string& format, unsigned compact_trigger)>;
 
     // `server` is the JusPrin server's base URL, as "https://jusprinv2.obico.io";
     // `gateway` is the provider's request endpoint, whose sibling "models"

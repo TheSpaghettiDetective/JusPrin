@@ -139,6 +139,7 @@ struct Fixture
     bool                                             save_succeeds{true};
     int                                              erases{0};
     std::vector<std::tuple<std::string, std::string, std::string>> built; // token, model, format
+    std::vector<unsigned>                            built_triggers; // each built agent's summary trigger
     std::unique_ptr<CloudSignIn>                     sign_in;
 
     Fixture()
@@ -156,8 +157,10 @@ struct Fixture
         };
         sign_in = std::make_unique<CloudSignIn>(cloud_server_from_gateway(kGateway), kGateway, "slicer-1", machine.deps(),
                                                 std::move(store),
-                                                [this](const std::string& token, const std::string& model, const std::string& format) {
+                                                [this](const std::string& token, const std::string& model, const std::string& format,
+                                                       unsigned compact_trigger) {
                                                     built.emplace_back(token, model, format);
+                                                    built_triggers.push_back(compact_trigger);
                                                     return std::make_unique<IdleAgent>();
                                                 });
     }
@@ -412,6 +415,26 @@ TEST_CASE("a stored sign-in that still works refreshes the account's formats", "
     // A sign-in kept from before the app stored the account's number gets it.
     CHECK(f.stored->account_id == "7");
     CHECK(f.stored->formats == std::vector<std::pair<std::string, std::string>>{{"slicer-1", "responses"}});
+}
+
+// The agent a sign-in builds, at sign-in and at every start, asks for
+// summaries at the size the server names for its model, and the sizes are
+// kept for the agents built later.
+TEST_CASE("a sign-in's agent is summarised at the size the account's model list names", "[agent][account]")
+{
+    Fixture f;
+    f.stored = CloudAccountRecord{"old-token", "", {{"slicer-1", "anthropic"}}};
+    REQUIRE(f.sign_in->check_stored());
+    f.machine.answer(kWho, 200, me_body("alex@example.com"));
+    f.machine.answer(kModels, 200, R"({"data": [
+        {"id": "slicer-1", "label": "Expert", "format": "anthropic", "compact_trigger": 150000},
+        {"id": "slicer-basic", "label": "Standard", "format": "responses"}]})");
+    const std::optional<CloudSignInOutcome> outcome = f.sign_in->poll();
+    REQUIRE(outcome.has_value());
+    CHECK(outcome->kind == CloudSignInOutcome::Kind::SignedIn);
+    REQUIRE(f.built_triggers.size() == 1);
+    CHECK(f.built_triggers.front() == 150000);
+    CHECK(f.stored->compact_triggers == std::vector<std::pair<std::string, unsigned>>{{"slicer-1", 150000}});
 }
 
 TEST_CASE("nothing to check without a stored sign-in", "[agent][account]")

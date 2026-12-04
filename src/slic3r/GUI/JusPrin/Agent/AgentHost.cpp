@@ -1764,6 +1764,14 @@ std::string AgentHost::post_note(const std::string& text, const std::string& swa
     return note.id;
 }
 
+void AgentHost::note_project_reverted()
+{
+    // The chat stays as it was, so the model would still read the settings
+    // its earlier turns saw, and a summary of the chat may describe them.
+    const char* reverted = L("Restored an earlier project version. The model and settings are back to how they were at that point.");
+    post_note(translated(reverted), {}, reverted);
+}
+
 void AgentHost::on_file_loaded(const Workspace::LoadReport& report)
 {
     if (report.loads.empty())

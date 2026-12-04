@@ -27,6 +27,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -46,6 +47,9 @@ std::string api_key_item_for(const std::string& provider) { return provider + "_
 std::string account_item_for(const std::string& provider) { return provider + "_account"; }
 std::string formats_item_for(const std::string& provider) { return provider + "_model_formats"; }
 std::string account_id_item_for(const std::string& provider) { return provider + "_account_id"; }
+// The size each model's chats are summarised at, as its provider's list last
+// said, kept so an agent built before the list is read again has it.
+std::string compact_triggers_item_for(const std::string& provider) { return provider + "_compact_triggers"; }
 
 // The server JUSPRIN_SERVER_URL names, otherwise the settings file's. The
 // variable lets a test run reach a staging server without writing a settings
@@ -95,6 +99,23 @@ void store_formats(AppConfig* config, const std::string& provider, const std::ve
     for (const auto& [model, format] : formats)
         stored[model] = format;
     config->set(kSection, formats_item_for(provider), stored.dump());
+}
+
+void store_compact_triggers(AppConfig* config, const std::string& provider, const std::vector<std::pair<std::string, unsigned>>& triggers)
+{
+    nlohmann::json stored = nlohmann::json::object();
+    for (const auto& [model, trigger] : triggers)
+        stored[model] = trigger;
+    config->set(kSection, compact_triggers_item_for(provider), stored.dump());
+}
+
+// 0 when the list did not name one, or has not been read.
+unsigned stored_compact_trigger(const AppConfig* config, const std::string& provider, const std::string& model)
+{
+    if (config == nullptr)
+        return 0;
+    const nlohmann::json stored = nlohmann::json::parse(config->get(kSection, compact_triggers_item_for(provider)), nullptr, false);
+    return stored.is_object() && stored.contains(model) && stored[model].is_number_unsigned() ? stored[model].get<unsigned>() : 0;
 }
 
 std::string stored_format(const AppConfig* config, const std::string& provider, const std::string& model)
@@ -147,6 +168,7 @@ void remove_provider_key(AppConfig* config, const std::string& provider)
     config->erase(kSection, api_key_item_for(provider));
     config->erase(kSection, account_item_for(provider));
     config->erase(kSection, formats_item_for(provider));
+    config->erase(kSection, compact_triggers_item_for(provider));
     config->erase(kSection, account_id_item_for(provider));
     if (provider == account_provider().id)
         sentry_set_account({});
@@ -279,6 +301,8 @@ AgentRuntime load_agent_runtime(AppConfig* config)
         settings.format   = stored_format(config, profile->id, settings.model.empty() ? profile->model : settings.model);
         settings.endpoint = cloud_gateway(config, *profile);
     }
+    if (const ProviderProfile* profile = profile_for(settings.provider); profile != nullptr)
+        settings.compact_trigger = stored_compact_trigger(config, profile->id, settings.model.empty() ? profile->model : settings.model);
     if (settings.provider == kLocalProvider) {
         if (const std::optional<LocalModelRecord> local = load_local_model(config)) {
             settings.model    = local->model;
@@ -383,6 +407,7 @@ CloudSignInPtr make_cloud_sign_in(AppConfig* config)
         config->set(kSection, api_key_item_for(id), record.token);
         config->set(kSection, account_item_for(id), record.email);
         store_formats(config, id, record.formats);
+        store_compact_triggers(config, id, record.compact_triggers);
         config->set(kSection, account_id_item_for(id), record.account_id);
         sentry_set_account(record.account_id);
         config->set(kSection, "provider", id);
@@ -391,10 +416,12 @@ CloudSignInPtr make_cloud_sign_in(AppConfig* config)
         save_now(*config);
     };
     store.erase = [config, id = row.id]() { remove_provider_key(config, id); };
-    auto agents = [row, gateway](const std::string& token, const std::string& model, const std::string& format) -> AgentServicePtr {
-        const std::optional<ProviderProfile> served = account_profile(row, gateway, format);
+    auto agents = [row, gateway](const std::string& token, const std::string& model, const std::string& format,
+                                 unsigned compact_trigger) -> AgentServicePtr {
+        std::optional<ProviderProfile> served = account_profile(row, gateway, format);
         if (!served)
             return nullptr;
+        served->compact_trigger = compact_trigger;
         return make_provider_agent(*served, token, model, {}, make_openai_http_transport(), logging_listeners());
     };
     return std::make_shared<CloudSignIn>(cloud_server_from_gateway(gateway), gateway, row.model, make_cloud_account_deps(),
@@ -449,6 +476,7 @@ public:
             return nullptr;
         ProviderProfile profile = *row;
         profile.effort          = choice.effort;
+        profile.compact_trigger = stored_compact_trigger(m_config, choice.provider, choice.model);
         if (!row->account_sign_in)
             return make_provider_agent(profile, key, choice.model, agent_endpoint_override(), make_openai_http_transport(),
                                        logging_listeners());
@@ -555,11 +583,19 @@ public:
                              post([done, result = std::move(result), provider, config, account]() mutable {
                                  // An account's list says which format each model
                                  // is served in now; chats not yet started go by it.
-                                 if (account && result.ok && config != nullptr) {
+                                 // Every list says which models summarise chats, for
+                                 // the agents built from here on.
+                                 if (result.ok && config != nullptr) {
                                      std::vector<std::pair<std::string, std::string>> formats;
-                                     for (const ModelOption& option : result.models)
+                                     std::vector<std::pair<std::string, unsigned>>    triggers;
+                                     for (const ModelOption& option : result.models) {
                                          formats.emplace_back(option.id, option.format);
-                                     store_formats(config, provider, formats);
+                                         if (option.compact_trigger > 0)
+                                             triggers.emplace_back(option.id, option.compact_trigger);
+                                     }
+                                     if (account)
+                                         store_formats(config, provider, formats);
+                                     store_compact_triggers(config, provider, triggers);
                                      save_now(*config);
                                  }
                                  done(result.ok, std::move(result.models), result.refused,

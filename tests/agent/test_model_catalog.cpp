@@ -76,6 +76,40 @@ TEST_CASE("Anthropic models offer their effort levels where thinking is adaptive
     CHECK(page.next_after == "claude-haiku-4-5");
 }
 
+// Anthropic's list says per model whether it takes threshold compaction; the
+// app then uses Anthropic's default trigger. Claude Opus 4.5 does not.
+TEST_CASE("Anthropic models that support compaction are summarised at Anthropic's default size", "[agent][models][anthropic]")
+{
+    const auto model = [](const char* id, json compact) {
+        json capabilities = json::object();
+        if (!compact.is_null())
+            capabilities["context_management"] = json{{"supported", true}, {"compact_20260112", std::move(compact)}};
+        return json{{"id", id}, {"display_name", id}, {"capabilities", std::move(capabilities)}};
+    };
+    const json response{{"data", json::array({model("claude-sonnet-5-5", json{{"supported", true}}),
+                                              model("claude-opus-4-5", json{{"supported", false}}),
+                                              model("claude-old", nullptr)})}};
+    const ModelListPage page = parse_model_list(*profile_for("anthropic"), response);
+    REQUIRE(page.models.size() == 3);
+    CHECK(page.models[0].compact_trigger == kDefaultCompactTrigger);
+    CHECK(page.models[0].compact_trigger == 150000);
+    CHECK(page.models[1].compact_trigger == 0);
+    CHECK(page.models[2].compact_trigger == 0);
+}
+
+// JusPrin's gateway names the trigger for each alias it serves with
+// summaries; an alias without one, or an older gateway, is never summarised.
+TEST_CASE("an account's model list gives each alias its summary trigger, or none", "[agent][models][account]")
+{
+    const json response = json::parse(R"({"data": [
+        {"id": "slicer-1", "label": "Expert", "format": "anthropic", "compact_trigger": 120000},
+        {"id": "slicer-basic", "label": "Standard", "format": "responses"}]})");
+    const ModelListPage page = parse_model_list(account_provider(), response);
+    REQUIRE(page.models.size() == 2);
+    CHECK(page.models[0].compact_trigger == 120000);
+    CHECK(page.models[1].compact_trigger == 0);
+}
+
 TEST_CASE("OpenRouter models take their levels, default and on/off from the reasoning object", "[agent][models][openrouter]")
 {
     const json response{{"data", json::array({

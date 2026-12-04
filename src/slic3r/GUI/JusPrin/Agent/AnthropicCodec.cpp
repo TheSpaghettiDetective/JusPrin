@@ -193,11 +193,16 @@ json part_block(const RecordPart& part)
 }
 
 // A fired skill clears only where the provider can clear it; elsewhere it
-// stays in place, as on Responses.
-std::vector<Message> conversation(const TurnTranscript& transcript, bool clears)
+// stays in place, as on Responses. A request that asks for summaries starts
+// at the newest one and sends each summary back; any other leaves them out
+// and sends the whole chat, which the record always holds. An empty summary
+// is never sent: it holds nothing.
+std::vector<Message> conversation(const TurnTranscript& transcript, bool clears, bool summarised)
 {
     std::vector<Message> messages;
-    for (const RecordItem& item : transcript.items) {
+    const std::size_t start = summarised ? summary_start(transcript.items, kFormatAnthropic) : 0;
+    for (std::size_t i = start; i < transcript.items.size(); ++i) {
+        const RecordItem& item = transcript.items[i];
         switch (item.kind) {
         case RecordItem::Kind::User: {
             json blocks = json::array();
@@ -211,8 +216,13 @@ std::vector<Message> conversation(const TurnTranscript& transcript, bool clears)
             // The response's own content, thinking included, exactly as it came;
             // a turn another format holds, as this format reads it.
             if (json output = assistant_output_as(item.output, item.output_format.empty() ? kFormatAnthropic : item.output_format, kFormatAnthropic);
-                !output.empty())
-                push(messages, "assistant", std::move(output));
+                !output.empty()) {
+                json kept = json::array();
+                for (json& block : output)
+                    if (!block.is_object() || block.value("type", "") != "compaction" || (summarised && holds_summary(block)))
+                        kept.push_back(std::move(block));
+                push(messages, "assistant", std::move(kept));
+            }
             break;
         case RecordItem::Kind::Results: {
             json results = json::array();
@@ -279,8 +289,10 @@ json anthropic_strict_schema(const json& schema)
 ProviderRequest AnthropicCodec::build(const TurnTranscript& transcript, const ProviderProfile& profile, RequestKind kind) const
 {
     const bool title = kind == RequestKind::ConversationTitle;
+    // A title is asked of the person's first message alone: never summarised.
+    const bool summarised = !title && profile.compact_trigger > 0;
     json       messages = json::array();
-    std::vector<Message> built = normalized(conversation(transcript, clears_skills(profile)));
+    std::vector<Message> built = normalized(conversation(transcript, clears_skills(profile), summarised));
     for (const Message& message : built)
         messages.push_back(message_json(message));
     // A breakpoint on the newest user content caches the turn so far for the
@@ -292,8 +304,13 @@ ProviderRequest AnthropicCodec::build(const TurnTranscript& transcript, const Pr
         }
 
     ProviderRequest request;
-    if (clears_skills(profile))
-        request.headers.push_back({"anthropic-beta", kClearAtBeta});
+    // One header names every beta. JusPrin's gateway sends the ones it is
+    // configured with, and adds compaction's to a request that asks for it.
+    std::string betas = clears_skills(profile) ? kClearAtBeta : "";
+    if (summarised && !profile.account_sign_in)
+        betas += (betas.empty() ? "" : ",") + std::string(kCompactBeta);
+    if (!betas.empty())
+        request.headers.push_back({"anthropic-beta", betas});
     request.body = json{{"model", profile.model},
                         {"max_tokens", profile.max_tokens},
                         {"stream", true},
@@ -303,6 +320,14 @@ ProviderRequest AnthropicCodec::build(const TurnTranscript& transcript, const Pr
                         {"messages", std::move(messages)}};
     if (!title && !transcript.tools.empty())
         request.body["tools"] = tools_json(transcript.tools);
+    // Once the request reaches the trigger, Anthropic first writes a summary
+    // of the chat into a compaction block at the start of its reply, then
+    // answers from it. Every request of a chat that holds one must carry this.
+    if (summarised)
+        request.body["context_management"] =
+            json{{"edits", json::array({json{{"type", "compact_20260112"},
+                                             {"trigger", json{{"type", "input_tokens"}, {"value", profile.compact_trigger}}},
+                                             {"instructions", kCompactInstructions}}})}};
     // The model list offers levels only for models with adaptive thinking,
     // where the level is effort and thinking stays adaptive.
     if (!title && !profile.effort.empty()) {
@@ -374,6 +399,10 @@ std::vector<StreamEvent> AnthropicCodec::parse(const std::string& payload)
             out.kind = StreamEvent::Kind::TextDelta;
             out.text = text;
             events.push_back(std::move(out));
+        } else if (kind == "compaction_delta") {
+            // The summary, whole in one delta as of 2026-12-03.
+            const json& was        = block.content.contains("content") ? block.content["content"] : json();
+            block.content["content"] = (was.is_string() ? was.get<std::string>() : std::string()) + delta.value("content", "");
         } else if (kind == "citations_delta") {
             // Each search citation has to come back in later requests as it came.
             if (!block.content.contains("citations") || !block.content["citations"].is_array())
@@ -407,6 +436,19 @@ std::vector<StreamEvent> AnthropicCodec::parse(const std::string& payload)
         m_last_usage = usage;
         if (usage.contains("output_tokens"))
             m_usage.output = count(usage, "output_tokens");
+        // With compaction asked for, each step of the reply (a summary, the
+        // answer) reports its own tokens, and only their sum is the
+        // response's: message_start's are the first step's alone.
+        if (usage.contains("iterations") && usage["iterations"].is_array()) {
+            m_usage = AgentUsage{};
+            for (const json& step : usage["iterations"]) {
+                const std::uint64_t read = count(step, "cache_read_input_tokens"), written = count(step, "cache_creation_input_tokens");
+                m_usage.cached_input += read;
+                m_usage.cache_creation += written;
+                m_usage.input += count(step, "input_tokens") + read + written;
+                m_usage.output += count(step, "output_tokens");
+            }
+        }
     } else if (type == "message_stop") {
         events.push_back(finish());
     } else if (type == "error") {

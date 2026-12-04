@@ -55,6 +55,8 @@ ModelOption anthropic_model(const json& model)
                 efforts.emplace_back(level);
         option.efforts = in_effort_order(efforts);
     }
+    if (capabilities.value("/context_management/compact_20260112/supported"_json_pointer, false))
+        option.compact_trigger = kDefaultCompactTrigger;
     return option;
 }
 
@@ -217,6 +219,7 @@ ModelListPage parse_model_list(const ProviderProfile& profile, const json& respo
             if (model.contains("credits"))
                 option.credits = model.at("credits").get<int>();
             option.images = model.value("images", true);
+            option.compact_trigger = model.value("compact_trigger", 0u);
             page.models.push_back(std::move(option));
         }
     } else if (profile.family == ProviderFamily::Anthropic) {

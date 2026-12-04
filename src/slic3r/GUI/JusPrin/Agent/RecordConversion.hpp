@@ -12,6 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -35,5 +36,14 @@ std::string anthropic_tool_id(const std::string& id);
 // its result. The same items always give the same output, so later requests
 // repeat it. `format` is the record's own, for replies that name none.
 std::vector<RecordItem> with_ended_turns_closed(std::vector<RecordItem> items, const std::string& format);
+
+// Whether a reply block is a summary Anthropic wrote of the chat before it: a
+// compaction block with words. One that came back empty summarises nothing.
+bool holds_summary(const nlohmann::json& block);
+
+// Where the Messages API starts reading a chat: the newest reply that holds a
+// summary (Anthropic's threshold compaction ignores everything before it), or
+// 0 when none does. `format` is the record's own, for replies that name none.
+std::size_t summary_start(const std::vector<RecordItem>& items, const std::string& format);
 
 } // namespace Slic3r::GUI::JusPrin::Agent

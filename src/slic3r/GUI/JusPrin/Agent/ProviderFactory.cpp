@@ -169,16 +169,18 @@ AgentRuntime resolve_agent_runtime(const AgentSettings&                         
                                                                 "No " + profile->display_name + " API key is configured.";
         return runtime;
     }
+    ProviderProfile chosen = *profile;
+    chosen.compact_trigger = settings.compact_trigger;
     if (profile->account_sign_in) {
         const std::optional<ProviderProfile> served =
-            account_profile(*profile, endpoint_override.empty() ? settings.endpoint : endpoint_override, settings.format);
+            account_profile(chosen, endpoint_override.empty() ? settings.endpoint : endpoint_override, settings.format);
         if (!served) {
             runtime.unavailable_reason = "Sign in to your JusPrin account again.";
             return runtime;
         }
         runtime.service = make_provider_agent(*served, settings.api_key, settings.model, {}, transport(), std::move(listeners));
     } else {
-        runtime.service = make_provider_agent(*profile, settings.api_key, settings.model, endpoint_override, transport(),
+        runtime.service = make_provider_agent(chosen, settings.api_key, settings.model, endpoint_override, transport(),
                                               std::move(listeners));
     }
     runtime.availability = runtime.service->ready() ? AgentAvailability::Ready : AgentAvailability::Unavailable;

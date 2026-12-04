@@ -62,6 +62,9 @@ struct AgentSettings
     // For a model on this computer: the output limit the person set, 0 for
     // none.
     unsigned    max_output_tokens{0};
+    // The size the model's chats are summarised at, as its provider's list
+    // last said (ProviderProfile::compact_trigger); 0 for none.
+    unsigned    compact_trigger{0};
 };
 
 // The runtime those choices give: a ready service, or the reason there is

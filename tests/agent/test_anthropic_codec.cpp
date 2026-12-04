@@ -11,13 +11,17 @@
 #include "kept_turn.hpp"
 #include "slic3r/GUI/JusPrin/Agent/AnthropicCodec.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ProviderFactory.hpp"
+#include "slic3r/GUI/JusPrin/Agent/RecordConversion.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ToolRegistry.hpp"
 #include "slic3r/GUI/JusPrin/PrinterSetup/PrinterConversation.hpp"
 #include "project_chat_tools.hpp"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <fstream>
 #include <functional>
+#include <iterator>
 
 using namespace Slic3r::GUI::JusPrin::Agent;
 namespace Workspace = Slic3r::GUI::JusPrin::Workspace;
@@ -71,9 +75,13 @@ std::string stream(const json& blocks, const std::string& stop_reason, json usag
         }
         if (type == "tool_use")
             start["input"] = json::object();
+        if (type == "compaction")
+            start["content"] = nullptr;
         out += sse(json{{"type", "content_block_start"}, {"index", index}, {"content_block", start}});
         if (type == "text")
             out += sse(json{{"type", "content_block_delta"}, {"index", index}, {"delta", json{{"type", "text_delta"}, {"text", block["text"]}}}});
+        if (type == "compaction" && !block["content"].is_null())
+            out += sse(json{{"type", "content_block_delta"}, {"index", index}, {"delta", json{{"type", "compaction_delta"}, {"content", block["content"]}}}});
         if (type == "thinking") {
             out += sse(json{{"type", "content_block_delta"}, {"index", index}, {"delta", json{{"type", "thinking_delta"}, {"thinking", block["thinking"]}}}});
             out += sse(json{{"type", "content_block_delta"}, {"index", index}, {"delta", json{{"type", "signature_delta"}, {"signature", block["signature"]}}}});
@@ -860,4 +868,240 @@ TEST_CASE("Anthropic's chat too long is unexpected", "[agent][anthropic][errors]
         agent.fake->refuse(400, body);
         CHECK_THROWS_WITH(agent.poll_until(AgentEventKind::Failed), Catch::Matchers::ContainsSubstring("HTTP 400"));
     }
+}
+
+namespace {
+
+json compaction(json summary) { return json{{"type", "compaction"}, {"content", std::move(summary)}}; }
+
+RecordItem reply_blocks(json blocks) { return RecordItem{RecordItem::Kind::Assistant, {}, {}, {}, std::move(blocks)}; }
+
+ProviderProfile summarising(ProviderProfile profile, unsigned trigger = 150000)
+{
+    profile.compact_trigger = trigger;
+    return profile;
+}
+
+// A real reply of claude-sonnet-5-5 that summarised a 56,427-token request
+// (trigger 50,000) and went on with a call, recorded on 2026-12-03.
+std::string summary_stream()
+{
+    std::ifstream file(std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/jusprin/anthropic-summary.stream.txt", std::ios::binary);
+    REQUIRE(file);
+    return std::string(std::istreambuf_iterator<char>(file), {});
+}
+
+std::string body_of(const Agent& agent) { return agent.fake->requests.back().body; }
+
+} // namespace
+
+// The summary arrives in one compaction_delta; the record keeps it, since the
+// next request sends it back in its place. Usage counts both steps: the
+// summary's and the reply's.
+TEST_CASE("a reply that summarises the chat keeps the summary, and its usage is both steps", "[agent][anthropic][compaction]")
+{
+    std::vector<AgentUsage> usage;
+    ProviderListeners       listeners;
+    listeners.usage = [&usage](const AgentUsage& reported) { usage.push_back(reported); };
+    Agent agent(std::move(listeners), summarising(*profile_for("anthropic")));
+    std::vector<RecordItem> recorded;
+    AgentRequest request = request_fixture();
+    request.on_recorded  = [&recorded](const std::string&, std::vector<RecordItem> items) {
+        recorded.insert(recorded.end(), items.begin(), items.end());
+    };
+    REQUIRE(agent.service->start(request));
+    agent.fake->data(summary_stream());
+    const auto call = agent.poll_until(AgentEventKind::ToolCall);
+    REQUIRE(call);
+    CHECK(call->tool->request.tool == "slice_start");
+    CHECK(json::parse(call->tool->request.arguments_json) == json{{"plateId", "153"}});
+
+    const auto reply = std::find_if(recorded.begin(), recorded.end(), [](const RecordItem& item) { return item.kind == RecordItem::Kind::Assistant; });
+    REQUIRE(reply != recorded.end());
+    REQUIRE(reply->output.size() == 2);
+    CHECK(reply->output[0]["type"] == "compaction");
+    const std::string summary = reply->output[0]["content"].get<std::string>();
+    CHECK(summary.rfind("## Progress summary (session id \"3\")", 0) == 0);
+    CHECK(summary.size() > 2000);
+    CHECK(reply->output[1]["type"] == "tool_use");
+
+    // The two entries of usage.iterations, each with its input, cache reads
+    // and cache writes: 46 + 19,939 + 36,488 for the summary, 2 + 19,939 +
+    // 1,088 for the reply; 955 and 50 written.
+    REQUIRE(usage.size() == 1);
+    CHECK(usage[0].input == 56473 + 21029);
+    CHECK(usage[0].cached_input == 19939 * 2);
+    CHECK(usage[0].cache_creation == 36488 + 1088);
+    CHECK(usage[0].output == 955 + 50);
+    CHECK(usage[0].total == 56473 + 21029 + 955 + 50);
+}
+
+// Every reply request carries the setting with the profile's trigger and the
+// tested instructions. With the person's own key the app sends the beta
+// itself, joined with the other; JusPrin's gateway adds it upstream.
+TEST_CASE("a model with a trigger asks for a summary on every reply request, never on a title", "[agent][anthropic][compaction]")
+{
+    const json setting{{"edits", json::array({json{{"type", "compact_20260112"},
+                                                   {"trigger", json{{"type", "input_tokens"}, {"value", 150000}}},
+                                                   {"instructions", kCompactInstructions}}})}};
+    SECTION("own key")
+    {
+        Agent agent({}, summarising(*profile_for("anthropic")));
+        REQUIRE(agent.service->start(request_fixture()));
+        CHECK(agent.fake->last_body()["context_management"] == setting);
+        CHECK(agent.fake->requests.back().header("anthropic-beta") == std::string(kClearAtBeta) + "," + kCompactBeta);
+
+        AgentRequest title = request_fixture();
+        title.purpose      = AgentRequest::Purpose::ConversationTitle;
+        agent.fake->data(stream(json::array({text("Done.")}), "end_turn"));
+        REQUIRE(agent.poll_until(AgentEventKind::Completed));
+        REQUIRE(agent.service->start(title));
+        CHECK_FALSE(agent.fake->last_body().contains("context_management"));
+        CHECK(agent.fake->requests.back().header("anthropic-beta") == kClearAtBeta);
+    }
+    SECTION("JusPrin's gateway")
+    {
+        Agent agent({}, summarising(*account_profile(account_provider(), "", kFormatAnthropic)));
+        REQUIRE(agent.service->start(request_fixture()));
+        CHECK(agent.fake->last_body()["context_management"] == setting);
+        CHECK(agent.fake->requests.back().header("anthropic-beta").empty());
+    }
+    SECTION("no trigger")
+    {
+        Agent agent;
+        REQUIRE(agent.service->start(request_fixture()));
+        CHECK_FALSE(agent.fake->last_body().contains("context_management"));
+        CHECK(agent.fake->requests.back().header("anthropic-beta") == kClearAtBeta);
+    }
+}
+
+// Anthropic reads nothing before the newest summary, so the request starts at
+// the reply that holds it; the record stays whole. A summary that came back
+// empty holds nothing and cuts nothing. A summary in the middle of a reply,
+// after a web search, cuts at that reply.
+TEST_CASE("a request starts at the reply that holds the chat's newest summary", "[agent][anthropic][compaction]")
+{
+    const json search = json{{"type", "server_tool_use"}, {"id", "srvtoolu_1"}, {"name", "web_search"}, {"input", json{{"query", "PLA"}}}};
+    const json found  = json{{"type", "web_search_tool_result"}, {"tool_use_id", "srvtoolu_1"}, {"content", json::array()}};
+    AgentRequest request = request_fixture();
+    request.record.items = {user_item({"First question."}),
+                            reply_item("First answer."),
+                            user_item({"Second question."}),
+                            reply_blocks(json::array({compaction("Summary one."), text("Second answer.")})),
+                            user_item({"Third question."}),
+                            reply_blocks(json::array({search, found, compaction("Summary two."), text("Third answer.")})),
+                            user_item({"Fourth question."}),
+                            reply_blocks(json::array({compaction(nullptr), text("Fourth answer.")}))};
+    request.unsent = {RecordItem{RecordItem::Kind::Operator, "n-4", {}, "The slice finished."}};
+
+    SECTION("with the setting")
+    {
+        Agent agent({}, summarising(*profile_for("anthropic")));
+        REQUIRE(agent.service->start(request));
+        const json messages = agent.fake->last_body()["messages"];
+        check_alternates(messages);
+        REQUIRE(messages.size() == 5);
+        CHECK(messages[0] == json{{"role", "assistant"}, {"content", json::array({search, found, compaction("Summary two."), text("Third answer.")})}});
+        CHECK(messages[1]["content"][0] == text("Fourth question."));
+        // The empty summary is left out of the reply it came in.
+        CHECK(messages[2] == json{{"role", "assistant"}, {"content", json::array({text("Fourth answer.")})}});
+        CHECK(messages[3]["role"] == "user");
+        CHECK(messages[4]["role"] == "system");
+        CHECK(body_of(agent).find("Summary one.") == std::string::npos);
+        CHECK(body_of(agent).find("First question.") == std::string::npos);
+    }
+    SECTION("without it, the whole chat goes and no summary does")
+    {
+        Agent agent;
+        REQUIRE(agent.service->start(request));
+        const std::string body = body_of(agent);
+        CHECK(body.find("First question.") != std::string::npos);
+        CHECK(body.find("\"compaction\"") == std::string::npos);
+        check_alternates(json::parse(body)["messages"]);
+    }
+    SECTION("a model in the other wire format reads the words and calls only")
+    {
+        const json converted = assistant_output_as(request.record.items[5].output, kFormatAnthropic, kFormatResponses);
+        CHECK(converted.dump().find("compaction") == std::string::npos);
+        CHECK(converted.dump().find("Third answer.") != std::string::npos);
+    }
+}
+
+// A skill that stays is sent once, and the record says whether it has been;
+// before a summary it is gone from what the model reads, so it is sent again.
+// The session's facts likewise.
+TEST_CASE("a skill that stays is sent again once a summary has hidden it", "[agent][anthropic][compaction][skills]")
+{
+    AgentSkillUse stays = file_loaded_skill("The connection skill.");
+    stays.picture       = nullptr;
+    stays.stays         = true;
+    AgentSkillUse facts{"session_facts", kSessionFactsHeading + std::string("Nozzle: 0.4 mm"), nullptr, {}, {}};
+    facts.stays   = true;
+    facts.current = true;
+    AgentRequest request = request_fixture();
+    request.attachments.clear();
+    request.skills       = {stays, facts};
+    request.record.items = {user_item({"First question."}),
+                            RecordItem{RecordItem::Kind::Operator, {}, {}, "The connection skill."},
+                            RecordItem{RecordItem::Kind::Operator, {}, {}, kSessionFactsHeading + std::string("Nozzle: 0.4 mm")},
+                            reply_item("First answer."),
+                            user_item({"Second question."}),
+                            reply_blocks(json::array({compaction("Summary."), text("Second answer.")}))};
+    const auto count = [](const std::string& body, const std::string& needle) {
+        std::size_t n = 0;
+        for (std::size_t at = body.find(needle); at != std::string::npos; at = body.find(needle, at + 1))
+            ++n;
+        return n;
+    };
+
+    SECTION("summarised: sent again after the summary")
+    {
+        Agent agent({}, summarising(*profile_for("anthropic")));
+        REQUIRE(agent.service->start(request));
+        CHECK(count(body_of(agent), "The connection skill.") == 1);
+        CHECK(count(body_of(agent), "Nozzle: 0.4 mm") == 1);
+        CHECK(body_of(agent).find("First question.") == std::string::npos);
+    }
+    SECTION("sent whole: the earlier copy is still there")
+    {
+        Agent agent;
+        REQUIRE(agent.service->start(request));
+        CHECK(count(body_of(agent), "The connection skill.") == 1);
+        CHECK(count(body_of(agent), "Nozzle: 0.4 mm") == 1);
+        CHECK(body_of(agent).find("First question.") != std::string::npos);
+    }
+}
+
+// A reply Anthropic paused, after a summary it wrote, goes on from it; the
+// next turn's requests do too, with the setting on each.
+TEST_CASE("a paused reply that summarised is sent again from its summary", "[agent][anthropic][compaction]")
+{
+    Agent agent({}, summarising(*profile_for("anthropic")));
+    std::vector<RecordItem> recorded;
+    AgentRequest request = request_fixture();
+    request.on_recorded  = [&recorded](const std::string&, std::vector<RecordItem> items) {
+        recorded.insert(recorded.end(), items.begin(), items.end());
+    };
+    REQUIRE(agent.service->start(request));
+    agent.fake->data(stream(json::array({compaction("The summary."), text("First half.")}), "pause_turn"));
+    REQUIRE(agent.poll_until(AgentEventKind::TextDelta));
+    REQUIRE(agent.fake->requests.size() == 2);
+    const json resent = agent.fake->last_body();
+    CHECK(resent.contains("context_management"));
+    REQUIRE(resent["messages"].size() == 1);
+    CHECK(resent["messages"][0] == json{{"role", "assistant"}, {"content", json::array({compaction("The summary."), text("First half.")})}});
+    agent.fake->data(stream(json::array({text("Second half.")}), "end_turn"));
+    REQUIRE(agent.poll_until(AgentEventKind::Completed));
+
+    AgentRequest next = request_fixture();
+    next.attachments.clear();
+    next.record.items.insert(next.record.items.end(), recorded.begin(), recorded.end());
+    next.source    = "m-9";
+    next.user_text = "Thanks.";
+    REQUIRE(agent.service->start(next));
+    const json later = agent.fake->last_body();
+    CHECK(later.contains("context_management"));
+    CHECK(later["messages"][0]["content"][0] == compaction("The summary."));
+    CHECK(later.dump().find("Earlier answer") == std::string::npos);
+    check_alternates(later["messages"]);
 }

@@ -10,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <limits>
 #include <optional>
@@ -377,20 +378,27 @@ void ProviderAgent::push_skills(const std::vector<AgentSkillUse>& skills, std::v
             m_transcript.items.push_back(RecordItem{RecordItem::Kind::User, {}, {text_part(kNoPictureNote)}});
     for (RecordItem& note : notes)
         m_transcript.items.push_back(std::move(note));
+    // What the model reads of the chat: from its newest summary on, where the
+    // request starts there, so a skill sent only before the summary is sent
+    // again.
+    const std::vector<RecordItem>& items = m_transcript.items;
+    const std::size_t read_from = m_config.profile.family == ProviderFamily::Anthropic && m_config.profile.compact_trigger > 0 ?
+                                      summary_start(items, kFormatAnthropic) : 0;
     for (const AgentSkillUse& skill : skills) {
         // One that stays is offered on every request and sent once: the chat's
         // own record says whether it has been, a turn that failed included.
-        if (skill.stays && !skill.current && std::any_of(m_transcript.items.begin(), m_transcript.items.end(), [&skill](const RecordItem& item) {
+        if (skill.stays && !skill.current && std::any_of(items.begin() + read_from, items.end(), [&skill](const RecordItem& item) {
                 return item.kind == RecordItem::Kind::Operator && item.text == skill.text;
             }))
             continue;
         // One that is current is sent again only when it differs from the
         // last copy sent; the earlier copies stay, so the cached prefix does.
         if (skill.current) {
-            const auto last = std::find_if(m_transcript.items.rbegin(), m_transcript.items.rend(), [](const RecordItem& item) {
+            const auto read = items.rend() - static_cast<std::ptrdiff_t>(read_from);
+            const auto last = std::find_if(items.rbegin(), read, [](const RecordItem& item) {
                 return item.kind == RecordItem::Kind::Operator && item.text.rfind(kSessionFactsHeading, 0) == 0;
             });
-            if (last != m_transcript.items.rend() && last->text == skill.text)
+            if (last != read && last->text == skill.text)
                 continue;
         }
         m_transcript.items.push_back(RecordItem{RecordItem::Kind::Operator, {}, {}, skill.text, {}, {}, !skill.stays});
