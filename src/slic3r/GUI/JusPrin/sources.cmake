@@ -96,6 +96,10 @@ list(APPEND SLIC3R_GUI_SOURCES
     GUI/JusPrin/PrinterSetup/PrinterPanel.hpp
     GUI/JusPrin/PrinterSetup/SetupOptionsLoader.cpp
     GUI/JusPrin/PrinterSetup/SetupOptionsLoader.hpp
+    GUI/JusPrin/Printers/BambuSearchHearing.cpp
+    GUI/JusPrin/Printers/BambuSearchHearing.hpp
+    GUI/JusPrin/Printers/BambuSearchSocket.cpp
+    GUI/JusPrin/Printers/BambuSearchSocket.hpp
     GUI/JusPrin/Printers/ConnectionEvents.cpp
     GUI/JusPrin/Printers/ConnectionEvents.hpp
     GUI/JusPrin/Printers/HostLaneReader.cpp

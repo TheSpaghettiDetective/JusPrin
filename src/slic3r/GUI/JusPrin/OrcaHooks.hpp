@@ -8,4 +8,5 @@
 
 #include "Brand/BrandPalette.hpp"         // IWYU pragma: export
 #include "OrcaMessages/OrcaMessages.hpp" // IWYU pragma: export
+#include "Printers/BambuSearchHearing.hpp" // IWYU pragma: export
 #include "Startup/Startup.hpp"           // IWYU pragma: export

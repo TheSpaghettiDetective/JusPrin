@@ -22,6 +22,7 @@ add_executable(agent_bridge_tests
     test_tool_coordinator.cpp
     test_tool_registry.cpp
     test_printer_conversation.cpp
+    test_bambu_search_socket.cpp
     test_primary_print_action.cpp
     test_mcp_protocol.cpp
     test_mcp_runtime.cpp
@@ -45,6 +46,7 @@ add_executable(agent_bridge_tests
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Agent/ManufacturingHistory.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Agent/PrintOutcomeTracker.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Home/PrintHistory.cpp
+    ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Printers/BambuSearchSocket.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/PrinterSetup/PrinterConversation.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/PrinterSetup/PrinterCatalog.cpp
     # Orca's locale-independent number parsing, which PrinterCatalog uses.

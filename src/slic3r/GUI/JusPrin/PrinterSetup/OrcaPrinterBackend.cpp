@@ -19,6 +19,7 @@
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/MainFrame.hpp"
 #include "slic3r/GUI/Plater.hpp"
+#include "slic3r/GUI/JusPrin/Printers/BambuSearchSocket.hpp"
 #include "slic3r/GUI/JusPrin/Printers/ConnectionEvents.hpp"
 #include "slic3r/GUI/JusPrin/Printers/HostLaneReader.hpp"
 #include "slic3r/GUI/JusPrin/Printers/InstalledModels.hpp"
@@ -579,17 +580,9 @@ DiscoveryPort OrcaPrinterBackend::discovery_port()
 #else
     if (!fake_bambu_printer_agent_id(wxGetApp().app_config).empty())
         return DiscoveryPort::Ours;
-    constexpr int port = 2021;
-    // The plug-in's socket lives in this process and has no API to ask about.
-    for (int fd = 0; fd < std::min(getdtablesize(), 4096); ++fd) {
-        sockaddr_in address{};
-        socklen_t   size = sizeof(address);
-        int         type = 0;
-        socklen_t   type_size = sizeof(type);
-        if (getsockname(fd, reinterpret_cast<sockaddr*>(&address), &size) == 0 && address.sin_family == AF_INET &&
-            ntohs(address.sin_port) == port && getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &type_size) == 0 && type == SOCK_DGRAM)
-            return DiscoveryPort::Ours;
-    }
+    constexpr int port = kBambuSearchPort;
+    if (udp_socket_on_port(port) >= 0)
+        return DiscoveryPort::Ours;
     const int probe = ::socket(AF_INET, SOCK_DGRAM, 0);
     if (probe < 0)
         return DiscoveryPort::Ours;

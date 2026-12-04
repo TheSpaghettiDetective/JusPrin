@@ -5,6 +5,7 @@
 #include "bambu_networking.hpp"
 #include "libslic3r/Utils.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/GUI/JusPrin/OrcaHooks.hpp"
 #include "slic3r/GUI/DeviceCore/DevManager.h"
 
 #include <algorithm>
@@ -369,6 +370,7 @@ bool BBLPrinterAgent::start_discovery(bool start, bool sending)
     auto agent = plugin.get_agent();
     auto func = plugin.get_start_discovery();
     if (func && agent) {
+        GUI::JusPrin::keep_bambu_search_hearing(start); // JusPrin: on macOS the plug-in's search socket stays deaf otherwise
         return func(agent, start, sending);
     }
     return false;
