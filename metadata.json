@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8ZR9GV748B8CJ4AMYXWKB9N",
   "strategy": "manual-commit",
   "branch": "fix/save-without-3d-view",
-  "checkpoints_count": 4,
+  "checkpoints_count": 5,
   "files_touched": [
     "src/slic3r/GUI/JusPrin/Workspace/ProjectAutosave.cpp"
   ],
@@ -21,13 +21,20 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 324,
-    "cache_creation_tokens": 972123,
-    "cache_read_tokens": 55786309,
-    "output_tokens": 242542,
-    "api_call_count": 162
+    "input_tokens": 438,
+    "cache_creation_tokens": 1546505,
+    "cache_read_tokens": 88326355,
+    "output_tokens": 293462,
+    "api_call_count": 219
   }
 }
