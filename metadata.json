@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8ZEBG7WZAB71310J3JWNSV9",
   "strategy": "manual-commit",
   "branch": "claude/filament-slots",
-  "checkpoints_count": 1,
+  "checkpoints_count": 2,
   "files_touched": [
     "docs/guide/printers-and-filament.md",
     "src/slic3r/GUI/JusPrin/AgentUI/src/skills/guide-printers-and-filament/SKILL.md"
@@ -15,13 +15,20 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 0,
-    "cache_creation_tokens": 0,
-    "cache_read_tokens": 0,
-    "output_tokens": 0,
-    "api_call_count": 0
+    "input_tokens": 12,
+    "cache_creation_tokens": 5417,
+    "cache_read_tokens": 2157798,
+    "output_tokens": 2878,
+    "api_call_count": 6
   }
 }
