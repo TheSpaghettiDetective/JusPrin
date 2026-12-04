@@ -1,0 +1,22 @@
+<task-notification>
+<task-id>byxtlvref</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/0259c650-6e1a-41e8-af86-e048d64dc5b6/tasks/byxtlvref.output</output-file>
+<status>completed</status>
+<summary>Background command "Build the agent bridge tests target" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b3k22r4o4</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/0259c650-6e1a-41e8-af86-e048d64dc5b6/tasks/b3k22r4o4.output</output-file>
+<status>completed</status>
+<summary>Monitor "agent_bridge_tests build finishing" stream ended</summary>
+<event>agent_bridge_tests build ended
+[167/170] Linking CXX executable tests/agent/Release/agent_bridge_tests.app/Contents/MacOS/agent_bridge_tests
+build/arm64/tests/agent/Release/agent_bridge_tests.app/Contents/MacOS/agent_bridge_tests
+[exited with code 0]</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
