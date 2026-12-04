@@ -3,7 +3,7 @@
   "checkpoint_id": "01M8ZDZQC12GJTAA8JJ9FS4V7Q",
   "strategy": "manual-commit",
   "branch": "claude/3mf-keep-own-printer",
-  "checkpoints_count": 1,
+  "checkpoints_count": 2,
   "files_touched": [
     "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.cpp",
     "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.hpp"
@@ -15,13 +15,20 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 16,
-    "cache_creation_tokens": 7612,
-    "cache_read_tokens": 2258682,
-    "output_tokens": 3096,
-    "api_call_count": 8
+    "input_tokens": 306,
+    "cache_creation_tokens": 551563,
+    "cache_read_tokens": 35866168,
+    "output_tokens": 76768,
+    "api_call_count": 153
   }
 }
