@@ -1,0 +1,24 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8Z89M2XB8EQX29HHA62WFZX",
+  "strategy": "manual-commit",
+  "branch": "summarise-long-chats",
+  "checkpoints_count": 1,
+  "files_touched": null,
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 742,
+    "cache_creation_tokens": 789451,
+    "cache_read_tokens": 83686637,
+    "output_tokens": 240999,
+    "api_call_count": 371
+  }
+}
