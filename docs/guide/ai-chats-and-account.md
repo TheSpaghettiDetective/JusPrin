@@ -98,6 +98,8 @@ The model must support tools, and the app must run it with a context length of a
 - In Ollama, `ollama show <model>` lists `tools` under Capabilities when the model has them. Set the context length with the slider in the Ollama app's settings, or start Ollama with `OLLAMA_CONTEXT_LENGTH=32768 ollama serve`.
 - In LM Studio, set the context length in the model's load settings before it loads, or load it with `lms load <model> --context-length 32768`. A model loaded already has to be loaded again.
 
+Below the list of models, **Output limit (optional)** sets the most tokens one reply may use. Leave it blank to use the limit of the app that runs the model. When a reply stops at that limit, JusPrin keeps what came in and says so; raise the limit here, or pick a model with a larger one.
+
 A model that can't see pictures works too, but AI then works without seeing your model. New chats keep starting with the model they started with before; choose the local model beside a new chat's message box, or under **New chats start with** in **BYOAI**.
 
 <!-- ai: When a local model is the chat's model, nothing of the chat leaves the computer. -->

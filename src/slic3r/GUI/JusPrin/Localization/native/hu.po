@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 07:52-0800\n"
+"POT-Creation-Date: 2026-12-03 22:25-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -535,6 +535,19 @@ msgstr "A(z) %1% szolgáltatásnál most problémák vannak. Próbáld újra ké
 #, boost-format
 msgid "Nothing is answering at %1%. Start Ollama or LM Studio, then try again."
 msgstr "Semmi sem válaszol itt: %1%. Indítsd el az Ollamát vagy az LM Studiót, majd próbáld újra."
+
+# AI Translated
+#. TRN %1% is the address of the app that runs an AI model on this computer, such as 127.0.0.1:11434.
+#, boost-format
+msgid "The AI at %1% stopped the reply at its output limit. Raise this model's output limit in the AI settings, or pick a model with a larger one."
+msgstr "A(z) %1% címen futó AI a kimeneti korlátjánál leállította a választ. Növeld a modell kimeneti korlátját az AI-beállításokban, vagy válassz nagyobb korlátú modellt."
+
+# AI Translated
+#, boost-format
+msgid "The AI at %1% stopped the reply at %2% output token. Raise this model's output limit in the AI settings, or pick a model with a larger one."
+msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one."
+msgstr[0] "A(z) %1% címen futó AI %2% kimeneti tokennél leállította a választ. Növeld a modell kimeneti korlátját az AI-beállításokban, vagy válassz nagyobb korlátú modellt."
+msgstr[1] "A(z) %1% címen futó AI %2% kimeneti tokennél leállította a választ. Növeld a modell kimeneti korlátját az AI-beállításokban, vagy válassz nagyobb korlátú modellt."
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."

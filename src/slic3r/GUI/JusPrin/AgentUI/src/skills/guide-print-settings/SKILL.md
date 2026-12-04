@@ -33,7 +33,7 @@ Print settings are things like layer height, infill, supports and speed. JusPrin
 
 ## Take a settings change back
 
-- Each change made in a chat is listed in that chat. Point at a change and click the curved-arrow button at its right, named **Revert to here**. Then click **Revert to here** in the question that opens. The model and the project's settings go back to that point. The current model is saved in Version history first, and the chat, exported files and finished prints stay as they are.
+- Each change made in a chat is listed in that chat. Point at a change and click the curved-arrow button at its right, named **Revert to here**. Then click **Revert to here** in the question that opens. The model and the project's settings go back to that point. The current model is saved in Version history first, and the chat, exported files and finished prints stay as they are. The chat then says the model and settings were restored to that point, so AI knows too.
 
 - When a preset was saved from the chat, a line reading "Saved:" with the preset's name follows. Click **Undo** on that line to bring its earlier values back.
 - To go back to an earlier state of the whole project, open the **File** menu and choose **Version history…**.

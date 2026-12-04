@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 07:52-0800\n"
+"POT-Creation-Date: 2026-12-03 22:25-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -536,6 +536,20 @@ msgstr "У сервиса %1% сейчас неполадки. Повторит�
 #, boost-format
 msgid "Nothing is answering at %1%. Start Ollama or LM Studio, then try again."
 msgstr "По адресу %1% никто не отвечает. Запустите Ollama или LM Studio, затем повторите попытку."
+
+# AI Translated
+#. TRN %1% is the address of the app that runs an AI model on this computer, such as 127.0.0.1:11434.
+#, boost-format
+msgid "The AI at %1% stopped the reply at its output limit. Raise this model's output limit in the AI settings, or pick a model with a larger one."
+msgstr "ИИ по адресу %1% остановил ответ на своём лимите вывода. Увеличьте лимит вывода этой модели в настройках ИИ или выберите модель с большим лимитом."
+
+# AI Translated
+#, boost-format
+msgid "The AI at %1% stopped the reply at %2% output token. Raise this model's output limit in the AI settings, or pick a model with a larger one."
+msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one."
+msgstr[0] "ИИ по адресу %1% остановил ответ на %2% выходном токене. Увеличьте лимит вывода этой модели в настройках ИИ или выберите модель с большим лимитом."
+msgstr[1] "ИИ по адресу %1% остановил ответ на %2% выходных токенах. Увеличьте лимит вывода этой модели в настройках ИИ или выберите модель с большим лимитом."
+msgstr[2] "ИИ по адресу %1% остановил ответ на %2% выходных токенах. Увеличьте лимит вывода этой модели в настройках ИИ или выберите модель с большим лимитом."
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
