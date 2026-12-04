@@ -33,10 +33,10 @@ Click the filament in the header. The menu has:
 
 - **COLOUR**: click a colour to set the filament's colour. The + after them (**Other colour…**) opens a colour picker.
 - **FILAMENTS FOR THIS PRINTER**: click one to print with it, or **Other filament…** to pick from all of them.
-
-When you ask the AI for a filament that isn't in the menu yet, such as ASA for a part that will sit in the sun, it can add the profile the app has for this printer and says so in its reply. From then on that filament is in the menu too.
 - **Use what's loaded on the printer…**, when the printer reports what is loaded in it.
 - **Filament settings…**, **Ask AI about filament settings…** and **Calibrate this filament…**.
+
+When you ask the AI for a filament that isn't in the menu yet, such as ASA for a part that will sit in the sun, it can add the profile the app has for this printer and says so in its reply. From then on that filament is in the menu too.
 
 To print in two or more filaments, click **Add another filament to this print**. The menu then lists each filament by its number; click one to choose its filament and colour. To say which filament an object prints in, use **Change filament** in its menu in the Plates tab.
 
