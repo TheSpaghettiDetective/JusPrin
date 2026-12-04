@@ -1,0 +1,57 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8ZEQ13MNARMP3ETYBMDG1H1",
+  "session_id": "8339ebc4-d4dd-4334-8e40-64ede74483e5",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-04T02:39:13.091072Z",
+  "branch": "claude/send-print-fails",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "b488802d3dc1",
+  "checkpoint_transcript_start": 1156,
+  "transcript_lines_at_start": 1156,
+  "compact_transcript_start": 120,
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 2598,
+    "cache_read_tokens": 892900,
+    "output_tokens": 3080,
+    "api_call_count": 3
+  },
+  "session_metrics": {
+    "turn_count": 2
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-04T02:39:12.974103Z",
+    "agent_lines": 0,
+    "agent_removed": 0,
+    "human_added": 110,
+    "human_modified": 1,
+    "human_removed": 0,
+    "total_committed": 111,
+    "total_lines_changed": 116,
+    "agent_percentage": 0,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 385,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/skills/entire-search/SKILL.md": 22,
+        ".claude/skills/figma-agent-design/SKILL.md": 132,
+        ".claude/skills/figma-agent-design/agents/openai.yaml": 4,
+        ".claude/skills/figma-agent-design/references/design-system-governance.md": 103,
+        ".claude/skills/figma-agent-design/references/prompt-and-review.md": 124
+      }
+    }
+  ]
+}
