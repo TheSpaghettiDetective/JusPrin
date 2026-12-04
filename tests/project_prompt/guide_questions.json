@@ -105,6 +105,38 @@
       "answer": "that the app cannot use a PNG or other picture as a logo yet: it needs the logo as an SVG file, which is then added with More (or a right-click), Add Part (or Add Negative Part) and SVG"
     }
   ],
+  "changing-a-model": [
+    {
+      "id": "hole",
+      "question": "How do I put a hole in this?",
+      "answer": "to add a negative part from the object's right-click menu (or More): Add Negative Part, then a shape such as Cylinder, typing its size in the window that opens, and placing it with Move"
+    },
+    {
+      "id": "hole-middle",
+      "question": "I want to do it myself: how do I make a 5 mm hole right through the middle of this part?",
+      "answer": "how to do it themselves: Add Negative Part, then Cylinder, with a Diameter of 5 and a Height greater than the part, then Move with 0 typed under Position to put it in the middle"
+    },
+    {
+      "id": "add-box",
+      "question": "I want to stick a 10 mm cube onto the side of my model. How?",
+      "answer": "to choose Add Part, then Cube, from the object's right-click menu (or More), type 10 for its size in the window that opens, and move it into place with Move"
+    },
+    {
+      "id": "subtract",
+      "question": "I have two models on the plate and want to cut the shape of one out of the other. How do I do that?",
+      "answer": "to make them one object with Assemble, then open the Mesh Boolean tool (B, or Modify, then Mesh boolean) and use Difference"
+    },
+    {
+      "id": "pegs",
+      "question": "I'm cutting this in half to print it. How do I add pegs so the halves line up when I glue them?",
+      "answer": "to open the cut tool with C, click Add connectors, click the cut face where each peg goes, then click Confirm connectors and Perform cut"
+    },
+    {
+      "id": "simplify",
+      "question": "This model has way too many triangles and everything is slow. Can I reduce them?",
+      "answer": "to choose Modify, then Simplify Model, from the object's right-click menu, pick a Detail level and click Apply"
+    }
+  ],
   "printers-and-filament": [
     {
       "id": "change-color",

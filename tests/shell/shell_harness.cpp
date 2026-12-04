@@ -251,6 +251,12 @@
 //              count at each step, and writes tool-strip-*.png (the window,
 //              from the screen) and tool-strip-*-canvas.png (the 3D view's
 //              own pixels)
+//   --model-edits-capture <output-directory>
+//              the edits of the guide page "Changing a model's shape": a hole
+//              from a negative cylinder moved to the object's middle, a part
+//              and a primitive added through the size window, Mesh Boolean's
+//              Difference, Simplify, Assemble, and a cut with a connector;
+//              writes model-edits-*.png
 //   --home-live
 //              saves and connects the in-process fake Bambu printer, then
 //              drives it Online, Printing and Offline while Home stays on
@@ -429,6 +435,11 @@
 #include "slic3r/GUI/MsgDialog.hpp"
 #include <wx/evtloop.h>
 #include "slic3r/GUI/GUI_ObjectList.hpp"
+// The size window a primitive shape asks for, and its fields and buttons.
+#include "slic3r/GUI/PrimitiveSizeDialog.hpp"
+#include "slic3r/GUI/Widgets/DialogButtons.hpp"
+#include "slic3r/GUI/Widgets/TextInput.hpp"
+#include "slic3r/GUI/Gizmos/GLGizmoBase.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/ProjectState.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/PlaterProjectState.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/DialogListeners.hpp"
@@ -1736,6 +1747,7 @@ struct HarnessState
         TimelineCapture,
         FigmaTimelineCapture,
         ToolStripCapture,
+        ModelEditsCapture,
         ManualToolStrip,
         PrintIssues,
         ManualPrintIssues,
@@ -2631,6 +2643,11 @@ public:
             if (m_state->mode == HarnessState::Mode::ToolStripCapture) {
                 verify_canvas_interaction();
                 wait_until_settled("tool_strip_selection_settled", [self = shared_from_this()] { self->tool_strip_idle(); });
+                return;
+            }
+            if (m_state->mode == HarnessState::Mode::ModelEditsCapture) {
+                verify_canvas_interaction();
+                wait_until_settled("model_edits_canvas_settled", [self = shared_from_this()] { self->begin_model_edits(); });
                 return;
             }
             if (m_state->mode == HarnessState::Mode::SliceAllCold) {
@@ -14170,6 +14187,7 @@ private:
 #include "project_prompt_scenario.inc"
 #include "account_box_scenario.inc"
 #include "preferences_capture_scenario.inc"
+#include "model_edits_scenario.inc"
 #include "orca_import_scenario.inc"
 #include "server_sheet_scenario.inc"
 
@@ -18544,6 +18562,14 @@ int main(int argc, char** argv)
                 return 2;
             }
             state->mode = HarnessState::Mode::ToolStripCapture;
+            state->capture_dir = fs::absolute(argv[index]);
+        }
+        else if (argument == "--model-edits-capture") {
+            if (++index == argc) {
+                std::cerr << "--model-edits-capture requires an output directory\n";
+                return 2;
+            }
+            state->mode = HarnessState::Mode::ModelEditsCapture;
             state->capture_dir = fs::absolute(argv[index]);
         }
         else

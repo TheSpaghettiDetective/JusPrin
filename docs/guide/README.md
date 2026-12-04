@@ -4,6 +4,7 @@ How to use JusPrin, one page per part of the app. The same pages are in the app,
 
 - [Projects and files](projects-and-files.md)
 - [Plates and objects](plates-and-objects.md)
+- [Changing a model's shape](changing-a-model.md)
 - [Printers and filament](printers-and-filament.md)
 - [Seeing and changing print settings](print-settings.md)
 - [Slicing, checking and printing](slicing-and-printing.md)

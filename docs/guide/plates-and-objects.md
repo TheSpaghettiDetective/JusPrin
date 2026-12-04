@@ -69,7 +69,7 @@ Select an object, and a row of buttons appears at the top left of the 3D view: M
 
 ## More: mirror, text and other tools
 
-**More**, the last button in the row, opens the object menu of the 3D view, the same one a right-click on an object opens. It has **Clone**, **Mirror**, the parts and modifiers you can add, including **Text**, and the object's other commands.
+**More**, the last button in the row, opens the object menu of the 3D view, the same one a right-click on an object opens. It has **Clone**, **Mirror**, the parts and modifiers you can add, including **Text**, and the object's other commands. The guide's page on changing a model's shape says how to use it to make a hole, add a shape, join or subtract parts and simplify a model.
 
 To put words or a logo on an object:
 
@@ -84,7 +84,7 @@ A logo has to be an SVG file. The app cannot use a photo or a picture file, such
 
 Cutting and painting have no button. With an object selected, press a key in the 3D view:
 
-- C to cut the object in two.
+- C to cut the object in two. The guide's page on changing a model's shape says how to add pegs to the cut.
 - L to paint where supports go, P to paint where seams go, H to paint fuzzy skin.
 - F to lay a chosen face flat on the plate.
 
