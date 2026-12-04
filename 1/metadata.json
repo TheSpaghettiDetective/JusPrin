@@ -1,0 +1,56 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8ZSMZ0YNYY6CHPDZMVV87VQ",
+  "session_id": "8f16cad4-713e-47ac-875f-a81a7ce65a86",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-04T05:50:21.520065Z",
+  "branch": "land-macos-bambu-search",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/OrcaHooks.hpp",
+    "src/slic3r/GUI/JusPrin/PrinterSetup/OrcaPrinterBackend.cpp",
+    "src/slic3r/GUI/JusPrin/Printers/BambuSearchHearing.cpp",
+    "src/slic3r/GUI/JusPrin/Printers/BambuSearchHearing.hpp",
+    "src/slic3r/GUI/JusPrin/Printers/BambuSearchSocket.cpp",
+    "src/slic3r/GUI/JusPrin/Printers/BambuSearchSocket.hpp",
+    "src/slic3r/GUI/JusPrin/sources.cmake",
+    "src/slic3r/Utils/BBLPrinterAgent.cpp",
+    "tests/agent/CMakeLists.txt",
+    "tests/agent/test_bambu_search_socket.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "702ac062eed7",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 360,
+    "cache_creation_tokens": 1001534,
+    "cache_read_tokens": 66035305,
+    "output_tokens": 262843,
+    "api_call_count": 180
+  },
+  "session_metrics": {
+    "turn_count": 1
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-04T05:50:21.338312Z",
+    "agent_lines": 244,
+    "agent_removed": 11,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 244,
+    "total_lines_changed": 255,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
