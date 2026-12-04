@@ -1,0 +1,184 @@
+Task (from the session that started this one):
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer, and its printer chat connects Bambu Lab printers over the local network. A session investigating why Bambu connections stall for users found this macOS issue while reproducing a different one. Of 19 people who tried to connect a Bambu printer in JusPrin's kept chats, 8 succeeded. One who never connected (account 265571) heard nothing in 31 seconds, which may be this issue. The temporary debug code (marked DEBUG-DEAF, env JUSPRIN_DEBUG_SECOND_START=now|later|restart|reload, in `src/slic3r/GUI/GUI_App.cpp` `switch_printer_agent` and `src/slic3r/Utils/NetworkAgent.cpp`) is uncommitted in worktree `/Users/kenneth/Projects/JusPrin/.claude/worktrees/jovial-tesla-4f0ba9`. Its build is at that worktree's `build/arm64/src/Release/OrcaSlicer.app`. Copy the idea, not the uncommitted edits. Kenneth chose to hand this to a new session with a model he picks.
+
+Task:
+On macOS, JusPrin's Bambu Lab printer search can hear nothing until JusPrin is restarted. This happens when macOS's local-network privacy check (the "allow this app to find devices on your local network" prompt) hits a copy of the app that macOS has not approved yet. Find out exactly why, and find a fix that works without asking the person to restart, if one exists. If none exists, show that with evidence.
+
+What is known, measured on Kenneth's Mac (macOS 26.3) with his Bambu Lab P1S at 192.168.0.198:
+- Bambu printers announce themselves by UDP broadcast to port 2021 about every 10 seconds. The closed-source Bambu networking plug-in (`libbambu_networking_02.03.00.dylib`, loaded by `src/slic3r/Utils/BBLNetworkPlugin.cpp`) opens that socket when discovery starts (`NetworkAgent::start_discovery` → `BBLPrinterAgent::start_discovery`). Every announcement the app hears is logged as `on_machine_alive` in `<datadir>/log/debug_*.log.0`.
+- A freshly built test copy of the app, launched the normal way (`open -n <app> --args --datadir <dir>`, not as a child of a shell, which seems to borrow the parent app's permission), held UDP *:2021 and received nothing. The plug-in delivered no messages at all, both before and after Kenneth clicked Allow (12:04-12:09). Reopening the same copy heard the printer within seconds. This held every time.
+- Calling `start_discovery(false)` then `start_discovery(true)` did not help: the plug-in keeps the same socket (same kernel address in `lsof`). A full plug-in hot reload (`GUI_App::hot_reload_network_plugin`: agent destroyed, module unloaded and reloaded) did not help either, and the socket's kernel address was unchanged afterwards. That is unexplained: find out whether the socket really survives the reload.
+- macOS showed the prompt for some fresh ad-hoc builds and not for others. Test builds are ad-hoc signed with identifier "OrcaSlicer" and a new executable UUID per build. The released JusPrin is Developer ID signed (`io.obico.jusprin`, team VR5RXL44RC) and has not been tested. Apple TN3179 (https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy) says receiving UDP broadcasts needs this permission, and that identity is tracked by code signature and main executable UUID.
+
+Questions to answer with evidence:
+1. Does the same failure happen with the signed release on an account or Mac that has never allowed it? That is what users hit.
+2. Is the block per socket or per process? Can anything in-process (a new socket from JusPrin's own code, triggering the alert early as TN3179's sample code does, waiting for the decision) make the printer audible without a restart?
+3. If nothing in-process works, what is the smallest change that gets the person to reopen JusPrin? Any new on-screen or model-facing sentence needs Kenneth's yes first: follow the Error handling section of `AGENTS.md`, and ask him one "Decision needed" question at a time.
+
+Tools already built (session b73e6f11, scratchpad `/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-jovial-tesla-4f0ba9/b73e6f11-91e7-427c-9d11-40b6c66ffce8/scratchpad/`):
+- `scripts/deaf_repro.py <app binary> <datadir> <conf template> [--start-bambu]`, with env `KEEP=1`, `LISTEN_S`, `JUSPRIN_DEBUG_SECOND_START`. It launches with `open -n`, starts on an Anycubic Kobra 3, and switches the live printer to "Bambu Lab P1S 0.4 nozzle" through the app's MCP `printer_setup` tool (using `tests/mcp/probe.py`). Then it counts `on_machine_alive` lines.
+- `ssdp_listen.py <seconds>` checks the printer is announcing. Run it only while no app holds port 2021, because the plug-in binds without SO_REUSEPORT.
+- The test datadir is `data-deaf` and the config template is `conf-template.json`. The template holds an Anthropic API key: never commit it or send it anywhere.
+- Full findings are in `/Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/findings-bambu-connect.md`, sections "Silent search reproduced" and "In-app recovery attempts".
+
+Rules:
+- Reproduce before fixing (global CLAUDE.md). Shared Mac: check `uptime` and `pgrep -fl ninja`, and build with `-j4`.
+- Never quit or drive Kenneth's own `/Applications/JusPrin.app`. Ask him to quit it when it holds port 2021.
+- When you need Kenneth to act, start the line with "Action for you:" and say exactly what to click. When you need an answer, start with "Question for you:". He found earlier messages unclear about this.
+- Commit only to your own branch. Push nothing, no PR.
+
+Done means: a written finding answering the three questions with evidence, and a fix that was reproduced, fixed, and verified on the real P1S. Or, if no code fix is possible, a decision for Kenneth with exact proposed wording.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_083f410b-3590-4cf6-a6a8-ce7545b73da8
+
+---
+
+<task-notification>
+<task-id>bw9ss1icz</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/bw9ss1icz.output</output-file>
+<status>failed</status>
+<summary>Background command "Build the app from my worktree in the background, limited to four compile jobs" failed with exit code 144</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b9wj11jk1</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/b9wj11jk1.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait (up to nine minutes) for the Allow click or the end of the build" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bzwidmc37</task-id>
+<tool-use-id>toolu_01EzamPDEEJLash3sgSdt2Lo</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/bzwidmc37.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait until the Allow click shows in the test app's log or the build finishes" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b5vfwhyo3</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/b5vfwhyo3.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the Allow click, the end of the build, or the test app's time running out" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bqitkcqe2</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/bqitkcqe2.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for macOS to record the answer to the first prompt" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bsyfzaz3c</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/bsyfzaz3c.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the actual Allow or Don't Allow answer on the first prompt" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+You have been working on this freaking thing for almost 2 hours now, and I keep on getting the permission prompt now and then. Are you sure you are not digging yourself deeper into the problem? Do you want some communication? Do you have some social anxiety or something?
+
+---
+
+Yes, add it
+
+---
+
+You are doing those pop-up things again. I really don't know what am I supposed to do. Are you playing with me? Do you want to fuck with me?
+
+---
+
+<task-notification>
+<task-id>be6hy553j</task-id>
+<tool-use-id>toolu_01Ge5vpbhtPSvtmmMACTsDpB</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/be6hy553j.output</output-file>
+<status>completed</status>
+<summary>Background command "Fix the test, then run the live-check harness on the real plug-in in the refused state and read what the status tool reports" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<!-- reply 2 -->
+> The restart fix is committed (0c66dea228) and was verified with your two earlier clicks. Not pushed.
+
+I was clicking aloud. How did you verify with that? Because I thought that in order to verify it, I'm supposed to click this aloud. Are you crazy?
+
+<!-- reply -->
+> Action for you: if any pop-up is still open, click Don't Allow; nothing depends on it. Then open System Settings > Privacy & Security > Local Network and switch off any entry named "JusPrinBlockedTest" or "OrcaSlicer" that you do not want on. "LNProbe1", "JusPrin First Run Test" and "JusPrin Fixed Test" can go off too.
+
+I have a bunch of entries called organizer sitting there. It's really annoying. Maybe you should delete all of them.
+
+---
+
+check again. p1s should be online now
+
+---
+
+can't find it
+
+---
+
+Still not there
+
+---
+
+I would not call it a done unless we can do the following:
+
+1. reliably reproduce the problem when the fix is not in
+2. reliably show that the problem is gone when the fix is in.
+
+This is software engineering 101.
+
+---
+
+<task-notification>
+<task-id>bgirc0kib</task-id>
+<tool-use-id>toolu_01XzYiPG1josPo2qoyHGwqTZ</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-gifted-tharp-24ede2/8f16cad4-713e-47ac-875f-a81a7ce65a86/tasks/bgirc0kib.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the alternating launches to finish (first nine minutes)" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+No, this is enough
+
+---
+
+<!-- reply 1 -->
+> Parked: the extra message for people who click Don't Allow. It is saved as blocked-by-macos-unfinished.patch in the notes folder and is uncommitted in the worktree.
+
+Have you been able to reliably reproduce this problem and reliably prove that the fix worked?
+
+---
+
+<cross-session-message from="local_083f410b-3590-4cf6-a6a8-ce7545b73da8" from-name="Bambu printer connection stalls">
+Kenneth approved landing the macOS search fix, commit 0c66dea228, on jusprin-dev. His words: "Yes, land it".
+
+That approval covers only that one commit. The Don't Allow message patch stays parked and uncommitted, as you said.
+
+Steps:
+1. Rebase the commit onto the current jusprin-dev (now 91f523ee65; your branch starts at 95ab317421).
+2. Run scripts/run_clang_tidy.sh on the changed lines and fix anything it reports.
+3. Rebuild with -j4 and re-run tests/agent's test_bambu_search_socket plus the agent suite. Do a quick launch on the real P1S only if the rebase touched your files.
+4. Land it the way this project lands short branches: cherry-pick onto jusprin-dev with no merge commit. The main checkout holds jusprin-dev, so push to origin jusprin-dev and then pull it in the main checkout. The memory notes commit-to-integration-branch and no-merge-commits-on-jusprin-dev give the details.
+5. Report the landed SHA on jusprin-dev, then remove your branch and worktree if nothing else needs them.
+</cross-session-message>
