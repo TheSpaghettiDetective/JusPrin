@@ -1,0 +1,47 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M8ZR9GV748B8CJ4AMYXWKB9N",
+  "session_id": "8f16cad4-713e-47ac-875f-a81a7ce65a86",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-04T05:26:36.8686Z",
+  "branch": "fix/save-without-3d-view",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Workspace/ProjectAutosave.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "de9db6d809e5",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 324,
+    "cache_creation_tokens": 972123,
+    "cache_read_tokens": 55786309,
+    "output_tokens": 242542,
+    "api_call_count": 162
+  },
+  "session_metrics": {
+    "turn_count": 3
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-04T05:26:36.696657Z",
+    "agent_lines": 9,
+    "agent_removed": 7,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 9,
+    "total_lines_changed": 16,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
