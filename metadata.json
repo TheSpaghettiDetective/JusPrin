@@ -3,7 +3,7 @@
   "checkpoint_id": "01M90T9ZSV2MKQNG1J5X569SSR",
   "strategy": "manual-commit",
   "branch": "claude/release-2.1.2",
-  "checkpoints_count": 2,
+  "checkpoints_count": 15,
   "files_touched": [
     "tests/project_prompt/claude_cli.py"
   ],
@@ -21,13 +21,27 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 0,
-    "cache_creation_tokens": 0,
-    "cache_read_tokens": 0,
-    "output_tokens": 0,
-    "api_call_count": 0
+    "input_tokens": 272,
+    "cache_creation_tokens": 317738,
+    "cache_read_tokens": 23918271,
+    "output_tokens": 67664,
+    "api_call_count": 136,
+    "subagent_tokens": {
+      "input_tokens": 180,
+      "cache_creation_tokens": 341675,
+      "cache_read_tokens": 13442492,
+      "output_tokens": 54916,
+      "api_call_count": 90
+    }
   }
 }
