@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M93Z0TMDFQ3F2SMFTTN29K5A",
+  "strategy": "manual-commit",
+  "branch": "claude/confident-neumann-c69913",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Agent/LocalModelSetup.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/LocalModelSetup.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProviderAgent.cpp",
+    "tests/agent/test_local_model_setup.cpp",
+    "tests/agent/test_provider_agent.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 88,
+    "cache_creation_tokens": 152642,
+    "cache_read_tokens": 6434031,
+    "output_tokens": 29882,
+    "api_call_count": 44
+  }
+}
