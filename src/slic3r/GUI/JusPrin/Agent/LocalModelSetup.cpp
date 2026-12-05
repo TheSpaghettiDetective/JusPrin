@@ -233,10 +233,20 @@ std::optional<LocalSetupOutcome> LocalModelSetup::advance(const Answer& answer)
         }
         std::optional<long> context;
         if (m_list.runtime == kRuntimeOllama) {
+            bool loaded_here = false;
             for (const json& loaded : body.value("models", json::array()))
-                if (loaded.is_object() && (loaded.value("name", "") == m_checking || loaded.value("model", "") == m_checking) &&
-                    loaded.contains("context_length") && loaded["context_length"].is_number_integer())
-                    context = loaded["context_length"].get<long>();
+                if (loaded.is_object() && (loaded.value("name", "") == m_checking || loaded.value("model", "") == m_checking)) {
+                    loaded_here = true;
+                    if (loaded.contains("context_length") && loaded["context_length"].is_number_integer())
+                        context = loaded["context_length"].get<long>();
+                }
+            // A cloud model, such as glm-5.3-flash:cloud, runs on ollama.com
+            // and is never loaded here: Ollama's list of its models says.
+            if (!loaded_here) {
+                m_step = Step::OllamaModels;
+                request("GET", "/api/tags");
+                return std::nullopt;
+            }
         } else {
             for (const json& model : body.value("models", json::array()))
                 if (model.is_object() && model.value("key", "") == m_checking)
@@ -251,6 +261,26 @@ std::optional<LocalSetupOutcome> LocalModelSetup::advance(const Answer& answer)
         if (*context < kLocalMinContext)
             return failed(local_cant_run());
         return checked();
+    }
+    case Step::OllamaModels: {
+        if (answer.status != 200 || !body.is_object()) {
+            if (std::optional<AgentError> refused = answer.status != 200 ? refusal(m_list, answer) : std::nullopt)
+                return failed(std::move(*refused));
+            unexpected("listing its models", answer);
+        }
+        for (const json& model : body.value("models", json::array())) {
+            if (!model.is_object() || (model.value("name", "") != m_checking && model.value("model", "") != m_checking) ||
+                !model.contains("remote_host") || !model["remote_host"].is_string() || model["remote_host"].get<std::string>().empty())
+                continue;
+            // Ollama runs a cloud model at the largest context the model
+            // takes (docs.ollama.com/context-length), which the list names.
+            const json details = model.value("details", json::object());
+            if (details.is_object() && details.contains("context_length") && details["context_length"].is_number_integer() &&
+                details["context_length"].get<long>() < kLocalMinContext)
+                return failed(local_cant_run());
+            return checked();
+        }
+        unexpected("listing " + m_checking + ", which it neither loaded nor runs on another computer", answer);
     }
     case Step::Idle:
     case Step::Probe:

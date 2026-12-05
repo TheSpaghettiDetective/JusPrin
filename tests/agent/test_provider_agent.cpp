@@ -651,14 +651,16 @@ TEST_CASE("an answer that names nothing a person can act on stops the turn with 
     }
 }
 
-// Ollama 0.40.18's answer to /v1/responses for a model deleted since setup;
-// the same shape carries "llama runner process has terminated" when the model
-// does not fit in memory.
+// Ollama 0.40.18's answers to /v1/responses for a model deleted since setup,
+// and for a cloud model while Ollama is signed out of ollama.com; the first
+// shape carries "llama runner process has terminated" when the model does
+// not fit in memory.
 TEST_CASE("a chat on a model on this computer shows that app's own refusal and is not reported", "[agent][loop][errors]")
 {
     const auto [status, body] =
         GENERATE(std::pair<unsigned, std::string>{404, R"({"error":{"message":"model 'qwen3.5:9b' not found","type":"not_found_error","param":null,"code":null}})"},
-                 std::pair<unsigned, std::string>{500, R"({"error":{"message":"llama runner process has terminated: signal: killed","type":"api_error","param":null,"code":null}})"});
+                 std::pair<unsigned, std::string>{500, R"({"error":{"message":"llama runner process has terminated: signal: killed","type":"api_error","param":null,"code":null}})"},
+                 std::pair<unsigned, std::string>{401, R"({"error":{"message":"This model requires an Ollama account. Please sign in to Ollama to use this model.","type":"authentication_error","param":null,"code":"authentication_error"}})"});
     CAPTURE(status);
     ProviderAgentConfig config;
     config.profile          = local_profile("Ollama", "http://127.0.0.1:11434");
@@ -673,7 +675,9 @@ TEST_CASE("a chat on a model on this computer shows that app's own refusal and i
     CHECK(event->error->code == "local_refused");
     CHECK_FALSE(event->error->retryable);
     CHECK_THAT(event->error->message, StartsWith("Ollama says: “"));
-    CHECK_THAT(event->error->message, ContainsSubstring(status == 404 ? "not found" : "llama runner process has terminated"));
+    CHECK_THAT(event->error->message, ContainsSubstring(status == 404   ? "not found"
+                                                        : status == 500 ? "llama runner process has terminated"
+                                                                        : "Please sign in to Ollama"));
     CHECK_FALSE(h.agent->busy());
 }
 

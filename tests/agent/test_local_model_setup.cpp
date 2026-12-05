@@ -1,7 +1,8 @@
 // Setting up a model on this computer: what the setup asks the app at the
 // address, how it tells Ollama from LM Studio, and when a model passes. The
-// Ollama answers are as Ollama 0.40.17 gave them on 2026-11-24; the LM Studio
-// ones follow LM Studio's REST API documentation (/api/v1/models).
+// Ollama answers are as Ollama 0.40.17 gave them on 2026-11-24, and for its
+// cloud models as Ollama 0.40.18 gave them on 2026-12-05; the LM Studio ones
+// follow LM Studio's REST API documentation (/api/v1/models).
 
 #include <catch2/catch_all.hpp>
 #include <catch2/catch_message.hpp>
@@ -307,6 +308,78 @@ TEST_CASE("a model loaded with a context under 32k can't run the app's tools and
     REQUIRE(outcome);
     REQUIRE(outcome->kind == LocalSetupOutcome::Kind::Failed);
     CHECK(outcome->error.code == "local_cant_run");
+    CHECK(fixture.stored.empty());
+}
+
+namespace {
+
+// /api/tags as Ollama lists a cloud model: no weights here, and the host
+// that runs it.
+std::string ollama_tags_cloud(const std::string& model, long context)
+{
+    return json{{"models", json::array({{{"name", model},
+                                         {"model", model},
+                                         {"remote_model", "glm-5.3-flash"},
+                                         {"remote_host", "https://ollama.com"},
+                                         {"size", 317},
+                                         {"details", {{"format", ""}, {"parameter_size", "321B"}, {"context_length", context}}},
+                                         {"capabilities", {"completion", "thinking", "tools", "vision"}}}})}}
+        .dump();
+}
+
+// Finds one Ollama cloud model, then checks it as far as its answer to the
+// probe, after which Ollama has not loaded it here.
+std::optional<LocalSetupOutcome> checked_cloud_model(Fixture& fixture, long context)
+{
+    fixture.setup->find("http://127.0.0.1:11434");
+    CHECK_FALSE(fixture.answer(200, R"({"object":"list","data":[{"id":"glm-5.3-flash:cloud","object":"model","owned_by":"library"}]})"));
+    CHECK_FALSE(fixture.answer(200, R"({"version":"0.40.18"})"));
+    REQUIRE(fixture.answer(200, ollama_show({"completion", "thinking", "tools", "vision"})));
+    fixture.setup->check("glm-5.3-flash:cloud");
+    CHECK_FALSE(fixture.setup->poll());
+    CHECK_FALSE(fixture.probe_answers());
+    CHECK(fixture.asked.back().url == "http://127.0.0.1:11434/api/ps");
+    CHECK_FALSE(fixture.answer(200, R"({"models":[]})"));
+    CHECK(fixture.asked.back().url == "http://127.0.0.1:11434/api/tags");
+    return fixture.answer(200, ollama_tags_cloud("glm-5.3-flash:cloud", context));
+}
+
+} // namespace
+
+TEST_CASE("an Ollama cloud model, which never loads on this computer, passes on its own largest context", "[LocalModelSetup]")
+{
+    Fixture fixture;
+    const std::optional<LocalSetupOutcome> outcome = checked_cloud_model(fixture, 1048576);
+    REQUIRE(outcome);
+    REQUIRE(outcome->kind == LocalSetupOutcome::Kind::Checked);
+    CHECK(outcome->service != nullptr);
+    CHECK_FALSE(fixture.setup->busy());
+    REQUIRE(fixture.stored.size() == 1);
+    CHECK(fixture.stored[0] == LocalModelRecord{"http://127.0.0.1:11434", "glm-5.3-flash:cloud", "Ollama", true});
+}
+
+TEST_CASE("an Ollama cloud model whose largest context is under 32k can't run the app's tools", "[LocalModelSetup]")
+{
+    Fixture fixture;
+    const std::optional<LocalSetupOutcome> outcome = checked_cloud_model(fixture, 8192);
+    REQUIRE(outcome);
+    REQUIRE(outcome->kind == LocalSetupOutcome::Kind::Failed);
+    CHECK(outcome->error.code == "local_cant_run");
+    CHECK(fixture.stored.empty());
+}
+
+TEST_CASE("a model Ollama neither loaded after the check nor runs elsewhere stops the setup and goes up", "[LocalModelSetup]")
+{
+    Fixture fixture;
+    fixture.found_at_ollama();
+    fixture.setup->check("qwen3.5:9b");
+    CHECK_FALSE(fixture.setup->poll());
+    CHECK_FALSE(fixture.probe_answers());
+    CHECK_FALSE(fixture.answer(200, R"({"models":[]})"));
+    REQUIRE(fixture.asked.back().url == "http://127.0.0.1:11434/api/tags");
+    const json local_only = {{"models", json::array({{{"name", "qwen3.5:9b"}, {"model", "qwen3.5:9b"}, {"size", 7639229431LL}}})}};
+    CHECK_THROWS_WITH(fixture.answer(200, local_only.dump()), Catch::Matchers::ContainsSubstring("qwen3.5:9b"));
+    CHECK_FALSE(fixture.setup->busy());
     CHECK(fixture.stored.empty());
 }
 

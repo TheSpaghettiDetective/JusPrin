@@ -8,7 +8,9 @@
 // is building, as a key check is: one real request with every tool the chat
 // offers goes to the model through the agent chats will use, then the app is
 // asked how much context it loaded the model with. A model passes when it
-// answers and its context holds the app's tools (32k).
+// answers and its context holds the app's tools (32k). Ollama's cloud models
+// run on ollama.com, never load here, and get their largest context by default,
+// so for one of those the model's own largest context is what counts.
 //
 // GUI-free and poll-driven, like ProviderKeySetup: the app's answers only
 // queue, and poll() reads them on the owner's thread. The HTTP client and
@@ -125,7 +127,7 @@ public:
     void                            remove();
 
 private:
-    enum class Step { Idle, Models, Version, Show, LmsModels, Probe, LoadedContext };
+    enum class Step { Idle, Models, Version, Show, LmsModels, Probe, LoadedContext, OllamaModels };
     // Where the app's answers wait for poll(). Shared with the requests in
     // flight, which may answer after the setup is gone.
     struct Answers

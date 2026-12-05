@@ -970,8 +970,10 @@ std::optional<AgentError> ProviderAgent::provider_answer(unsigned status, const 
         return provider_out_of_credits(name);
     // Anthropic's 403 is a key without permission for what it asked; OpenAI's
     // and OpenRouter's 403s name other causes (a country, moderation, a key's
-    // spending limit).
-    if (status == 401 || (status == 403 && says.type == "permission_error"))
+    // spending limit). A model on this computer has no key: Ollama's 401 is
+    // Ollama signed out of ollama.com, which a cloud model needs, and is
+    // shown in its words.
+    if (!m_config.profile.on_this_computer && (status == 401 || (status == 403 && says.type == "permission_error")))
         // TRN %1% is an AI provider, such as OpenAI.
         return AgentError{"invalid_credentials", Slic3r::format(translated(L("The %1% API key was rejected. Update the AI configuration and try again.")), name), false};
     if (status == 429)
