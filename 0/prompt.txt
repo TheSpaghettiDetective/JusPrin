@@ -1,0 +1,17 @@
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer, a desktop 3D-printing slicer with an AI chat. People can run the chat on a model served by Ollama or LM Studio on their own computer. The local-model setup checks the model's context length before accepting it (the docs say it needs at least 32k). JusPrin 2.1.2 was published 2026-12-04. The day-after production check found this as the only app failure reported from 2.1.2, and it was also present in 2.1.1. It is our bug: the person did nothing wrong, and the app showed "Something went wrong on our side". Kenneth's standing rule is that bugs get reproduced and fixed without asking him whether to fix them. He decides only on new wording shown to the person.
+
+Task:
+Reproduce and fix the app's failure when someone sets up an Ollama model whose name ends in `:cloud` as "A model on this computer".
+
+What people hit: in Preferences > BYOAI > "A model on this computer", someone picks an Ollama model such as `glm-5.3-flash:cloud` or `mimo-v2.6-flash:cloud` and clicks "Use this model". The app asks Ollama how much context the model is loaded with. Ollama answers 200 with an empty list, and the app stops with "Something went wrong on our side" and a report. Sentry (https://sentry.obico.io, org `sentry`, project `jusprin-app`; the read token is under "Sentry Access" in `~/.claude/CLAUDE.md`, shell only, read only) has issue #2198 (JusPrin 2.1.2, 1 person, Linux) and #2145 (2.1.1, 4 events, 1 person). The stacks point at `src/slic3r/GUI/JusPrin/Agent/LocalModelSetup.cpp:250` and `AgentHost.cpp:2718`.
+
+Unverified hypothesis: Ollama's `:cloud` models run on Ollama's servers, so they never appear in the local list of loaded models (`/api/ps`), and the setup treats an empty list as impossible. Check this against Ollama's own docs or a real `ollama` with a `:cloud` model before building anything. Don't trust the hypothesis just because it's written here.
+
+Done looks like this:
+- The failure is reproduced on this Mac with a real Ollama, or with a fake Ollama answering exactly what Ollama sends, if a real `:cloud` model needs a sign-in Kenneth must do.
+- The fix makes a `:cloud` model either set up correctly, or tell the person truthfully what is wrong. Follow the Error handling section of `AGENTS.md`: a new sentence for the person needs Kenneth's yes, asked as that section describes.
+- A test covers it, and the change lands on `jusprin-dev` as `AGENTS.md` describes.
+- Report what you found and changed.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_b8fc4ccc-e4d3-4a88-9960-91f8a9d8fc78
