@@ -57,6 +57,8 @@
 #include <boost/filesystem.hpp>
 #include <boost/log/trivial.hpp>
 
+#include <wx/colour.h>
+#include <wx/string.h>
 #include <wx/thread.h>
 
 #include <algorithm>
@@ -1448,11 +1450,34 @@ PrinterSetupPreview OrcaWorkspaceAdapter::preview_printer_setup(const PrinterSet
     // selected, so the request is held to the count after the switch.
     if (printer_changes)
         filament_names.resize(filament_slots_after_switch(*bundle, *printer), filament_names.empty() ? std::string() : filament_names.back());
-    if (request.filament_presets) {
-        if (request.filament_presets->size() > filament_names.size())
+    // The colours of the slots the project keeps; a slot the setup adds gets
+    // the colour the app picks for it, unless the request names one.
+    std::vector<std::string> filament_colours;
+    if (const auto* colours = bundle->project_config.option<ConfigOptionStrings>("filament_colour"))
+        filament_colours = colours->values;
+    filament_colours.resize(filament_names.size());
+    // Filaments or colours past the last slot add slots, as the filament
+    // menu's Add another filament does; each copies the last slot's preset.
+    const std::size_t wanted = std::max({request.filament_presets ? request.filament_presets->size() : 0,
+                                         request.filament_colours ? request.filament_colours->size() : 0});
+    if (wanted > filament_names.size()) {
+        // Orca keeps mixed filaments after the last physical slot and puts a
+        // new one before them, which would renumber them: not done here.
+        if (bundle->num_mixed_filaments() > 0) {
             issue("invalid_arguments", (printer_changes ? "With " + printer_name + " selected, this project has " : "This project has ") +
                                            std::to_string(filament_names.size()) +
                                            (filament_names.size() == 1 ? " filament slot." : " filament slots."));
+        } else {
+            result.added_slots = wanted - filament_names.size();
+            filament_names.resize(wanted, filament_names.empty() ? std::string() : filament_names.back());
+            filament_colours.resize(wanted);
+        }
+    }
+    if (request.filament_colours)
+        for (std::size_t slot = 0; slot < request.filament_colours->size() && slot < filament_colours.size(); ++slot)
+            if (!(*request.filament_colours)[slot].empty())
+                filament_colours[slot] = (*request.filament_colours)[slot];
+    if (request.filament_presets) {
         for (std::size_t slot = 0; slot < request.filament_presets->size() && slot < filament_names.size(); ++slot) {
             const std::string& name  = (*request.filament_presets)[slot];
             const Preset*      found = Printers::preset_by_name(*bundle, Preset::TYPE_FILAMENT, name);
@@ -1525,9 +1550,9 @@ PrinterSetupPreview OrcaWorkspaceAdapter::preview_printer_setup(const PrinterSet
     if (nozzles != nullptr)
         result.resulting.nozzle_diameters = nozzles->values;
     result.resulting.plate_type = plate;
-    for (const std::string& name : filament_names) {
-        ConfiguredFilament filament{name, {}};
-        if (const Preset* preset = filaments.find_preset(name, false))
+    for (std::size_t slot = 0; slot < filament_names.size(); ++slot) {
+        ConfiguredFilament filament{filament_names[slot], {}, filament_colours[slot]};
+        if (const Preset* preset = filaments.find_preset(filament.preset, false))
             if (const auto* types = preset->config.option<ConfigOptionStrings>("filament_type"); types && !types->values.empty())
                 filament.material = types->values.front();
         result.resulting.filaments.push_back(std::move(filament));
@@ -1569,6 +1594,8 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
         for (std::size_t slot = 0; slot < previous_filaments.size() && slot < bundle->filament_presets.size(); ++slot)
             if (bundle->filament_presets[slot] != previous_filaments[slot])
                 done.push_back("filament " + std::to_string(slot + 1) + " is now \"" + bundle->filament_presets[slot] + "\"");
+        for (std::size_t slot = previous_filaments.size(); slot < bundle->filament_presets.size(); ++slot)
+            done.push_back("filament " + std::to_string(slot + 1) + " was added");
         for (const std::string& name : preview.added_filaments)
             if (const Preset* added = bundle->filaments.find_preset(name, false); added != nullptr && added->is_visible)
                 done.push_back("\"" + name + "\" is in the filament list");
@@ -1597,6 +1624,11 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
             tab(Preset::TYPE_PRINT)->select_preset(*request.process_preset);
             m_plater.on_config_change(bundle->full_config());
         }
+        // The slots first, each through the filament menu's own path, so a
+        // slot the agent adds is one the person could have added.
+        while (bundle->filament_presets.size() < preview.resulting.filaments.size())
+            if (!SetupCommands::add_filament_slot(m_plater))
+                return stopped("The app did not add filament " + std::to_string(bundle->filament_presets.size() + 1) + ".");
         if (request.filament_presets)
             for (std::size_t slot = 0; slot < request.filament_presets->size(); ++slot) {
                 const std::string& name = (*request.filament_presets)[slot];
@@ -1609,6 +1641,11 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
                 if (!SetupCommands::select_filament_preset(m_plater, slot, name))
                     return stopped("The app did not select filament " + std::to_string(slot + 1) + ".");
             }
+        // After the presets, whose own default colour would replace these.
+        if (request.filament_colours)
+            for (std::size_t slot = 0; slot < request.filament_colours->size(); ++slot)
+                if (const std::string& colour = (*request.filament_colours)[slot]; !colour.empty())
+                    SetupCommands::set_filament_colour(m_plater, slot, wxColour(wxString::FromUTF8(colour)));
         m_plater.notify_project_state_changed(ProjectStateChangeReason::Settings);
     }
 
@@ -2326,11 +2363,14 @@ ConfiguredPrinter OrcaWorkspaceAdapter::configured_printer() const
     if (const PartPlate* plate = m_plater.get_partplate_list().get_curr_plate()) {
         result.plate_type = plate_label(plate->get_bed_type(true));
     }
-    for (const std::string& name : presets->filament_presets) {
-        ConfiguredFilament filament{name, {}};
-        if (const Preset* preset = presets->filaments.find_preset(name, false))
+    const auto* colours = presets->project_config.option<ConfigOptionStrings>("filament_colour");
+    for (std::size_t slot = 0; slot < presets->filament_presets.size(); ++slot) {
+        ConfiguredFilament filament{presets->filament_presets[slot], {}, {}};
+        if (const Preset* preset = presets->filaments.find_preset(filament.preset, false))
             if (const auto* types = preset->config.option<ConfigOptionStrings>("filament_type"); types && !types->values.empty())
                 filament.material = types->values.front();
+        if (colours != nullptr && slot < colours->values.size())
+            filament.colour = colours->values[slot];
         result.filaments.push_back(std::move(filament));
     }
     return result;
@@ -2410,6 +2450,7 @@ std::vector<PrinterDevice> OrcaWorkspaceAdapter::printers() const
         for (const auto& spool : found.spools) {
             device.materials.push_back(spool.name);
             device.material_types.push_back(spool.material);
+            device.material_colours.push_back(spool.colour);
         }
         device.selected = found.selected;
         if (found.progress_percent >= 0)

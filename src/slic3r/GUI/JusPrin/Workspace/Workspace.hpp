@@ -709,6 +709,7 @@ struct ConfiguredFilament
 {
     std::string preset;
     std::string material;
+    std::string colour; // the slot's "#RRGGBB"; empty when the app picks it
 };
 
 struct ConfiguredPrinter
@@ -729,8 +730,10 @@ struct PrinterSetupRequest
     std::optional<std::string>              plate_type;     // untranslated plate name
     std::optional<std::string>              process_preset;
     std::optional<std::vector<std::string>> filament_presets; // from the first slot
+    // "#RRGGBB" from the first slot; an empty one leaves that slot's colour.
+    std::optional<std::vector<std::string>> filament_colours;
 
-    bool empty() const { return !printer_preset && !plate_type && !process_preset && !filament_presets; }
+    bool empty() const { return !printer_preset && !plate_type && !process_preset && !filament_presets && !filament_colours; }
 };
 
 struct SetupIssue
@@ -763,6 +766,9 @@ struct PrinterSetupPreview
     // Filament presets the setup selects that are not in the person's
     // filament list yet; applying it adds them there.
     std::vector<std::string>       added_filaments;
+    // Slots the setup adds to the project for filaments or colours past its
+    // last slot, as the filament menu's Add another filament does.
+    std::size_t                    added_slots{0};
 };
 
 // What the project file says about itself, as OrcaSlicer's Project panel
@@ -1274,6 +1280,9 @@ struct PrinterDevice
     // The filament type of each entry in `materials`, such as PLA; empty
     // where the device did not say.
     std::vector<std::string> material_types;
+    // The colour of each entry in `materials`, "#RRGGBB"; empty where the
+    // device did not say.
+    std::vector<std::string> material_colours;
     // The machine the app is working with.
     bool                     selected{false};
     std::optional<int>       progress_percent;

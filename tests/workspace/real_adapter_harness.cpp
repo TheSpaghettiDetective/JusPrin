@@ -38,8 +38,10 @@
 #include "slic3r/GUI/Selection.hpp"
 
 #include <wx/app.h>
+#include <wx/colour.h>
 #include <wx/event.h>
 #include <wx/eventfilter.h>
+#include <wx/string.h>
 
 #include <boost/any.hpp>
 #include <boost/filesystem.hpp>
@@ -695,6 +697,48 @@ private:
                 filaments.find_preset(name, false)->is_visible = false;
                 m_app.app_config->erase(AppConfig::SECTION_FILAMENTS, name);
             }
+        }
+
+        // More filaments or colours than the project has slots: the setup
+        // adds slots, as the filament menu's Add another filament does, and
+        // colours them after their presets.
+        {
+            const std::size_t        slots    = bundle.filament_presets.size();
+            const std::string        last     = bundle.filament_presets.back();
+            const auto*              colours  = bundle.project_config.option<ConfigOptionStrings>("filament_colour");
+            const std::string        first_colour = colours->values.front();
+            PrinterSetupRequest      more;
+            more.filament_presets = bundle.filament_presets;
+            more.filament_presets->push_back(last);
+            more.filament_colours = std::vector<std::string>(slots, std::string());
+            more.filament_colours->push_back("#FF0000");
+            more.filament_colours->push_back("#00FF00");
+            const auto preview = m_workspace->preview_printer_setup(more);
+            check(preview.valid && preview.added_slots == 2 && preview.resulting.filaments.size() == slots + 2 &&
+                      preview.resulting.filaments[slots].colour == "#FF0000" && preview.resulting.filaments[slots + 1].colour == "#00FF00" &&
+                      preview.resulting.filaments[slots + 1].preset == last && bundle.filament_presets.size() == slots,
+                  "printer_setup_preview_adds_slots_without_changing_anything");
+            PrinterSetupPreview applied;
+            const bool          applied_ok = m_workspace->apply_printer_setup(more, applied).succeeded();
+            const auto          configured = m_workspace->configured_printer();
+            check(applied_ok && bundle.filament_presets.size() == slots + 2 && bundle.filament_presets[slots] == last &&
+                      bundle.filament_presets[slots + 1] == last && configured.filaments.size() == slots + 2 &&
+                      configured.filaments[slots].colour == "#FF0000" && configured.filaments[slots + 1].colour == "#00FF00" &&
+                      configured.filaments.front().colour == first_colour,
+                  "printer_setup_adds_slots_with_their_colours");
+
+            PrinterSetupRequest recolour;
+            recolour.filament_colours = std::vector<std::string>{"#123456"};
+            check(m_workspace->apply_printer_setup(recolour, applied).succeeded() &&
+                      m_workspace->configured_printer().filaments.front().colour == "#123456" &&
+                      bundle.filament_presets.size() == slots + 2,
+                  "printer_setup_recolours_a_slot_it_keeps");
+
+            m_plater->sidebar().delete_filament(slots + 1, 0);
+            m_plater->sidebar().delete_filament(slots, 0);
+            SetupCommands::set_filament_colour(*m_plater, 0, wxColour(wxString::FromUTF8(first_colour)));
+            check(bundle.filament_presets.size() == slots && m_workspace->configured_printer().filaments.front().colour == first_colour,
+                  "printer_setup_added_slots_fixture_restored");
         }
 
         // Where the print host is and its credentials: listed, never read and

@@ -248,16 +248,20 @@ json printer_setup_preview_result(const Workspace::PrinterSetupPreview& preview,
                                   const Workspace::WorkspaceSnapshot& snapshot)
 {
     bool truncated = false;
-    json issues = json::array(), filaments = json::array();
+    json issues = json::array(), filaments = json::array(), colours = json::array();
     for (const auto& issue : preview.issues)
         if (issues.size() < 32) issues.push_back({{"code", issue.code}, {"message", label(issue.message, truncated)}});
     for (const auto& filament : preview.resulting.filaments)
-        if (filaments.size() < 16) filaments.push_back(label(filament.preset, truncated));
+        if (filaments.size() < 16) {
+            filaments.push_back(label(filament.preset, truncated));
+            colours.push_back(filament.colour);
+        }
     return {{"valid", preview.valid}, {"issues", std::move(issues)},
             {"resulting", {{"printerPreset", label(preview.resulting.preset, truncated)},
                            {"plateType", preview.resulting.plate_type},
                            {"processPreset", label(preview.process_preset, truncated)},
-                           {"filamentPresets", std::move(filaments)}}},
+                           {"filamentPresets", std::move(filaments)}, {"filamentColours", std::move(colours)}}},
+            {"addedSlots", preview.added_slots},
             {"substituted", setup_substitutions_result(preview.substitutions)},
             {"unsavedEdits", setup_edits_result(preview.unsaved_edits)},
             {"addedFilaments", added_filaments_result(preview.added_filaments)},
@@ -272,6 +276,13 @@ json printer_device_result(const Workspace::PrinterDevice& device)
                {"connection", device.connection}, {"activity", device.activity}, {"materials", json::array()}};
     for (const std::string& material : device.materials)
         if (entry["materials"].size() < 16) entry["materials"].push_back(label(material, truncated));
+    // Beside materials, entry for entry, once any spool says its colour.
+    if (std::any_of(device.material_colours.begin(), device.material_colours.end(), [](const std::string& c) { return !c.empty(); })) {
+        json colours = json::array();
+        for (std::size_t index = 0; index < entry["materials"].size(); ++index)
+            colours.push_back(index < device.material_colours.size() ? device.material_colours[index] : std::string());
+        entry["materialColours"] = std::move(colours);
+    }
     // Absent, not zero: a nozzle of zero would be a claim the device never made.
     if (device.nozzle_diameter) entry["nozzleDiameter"] = *device.nozzle_diameter;
     if (device.observed_at_ms)
@@ -288,7 +299,11 @@ json printer_section_result(const Workspace::ConfiguredPrinter& configured,
     json filaments = json::array();
     for (const auto& filament : configured.filaments)
         if (filaments.size() < 16)
-            filaments.push_back({{"preset", label(filament.preset, truncated)}, {"material", filament.material}});
+        {
+            json entry{{"preset", label(filament.preset, truncated)}, {"material", filament.material}};
+            if (!filament.colour.empty()) entry["colour"] = filament.colour;
+            filaments.push_back(std::move(entry));
+        }
     json result{{"configured", {{"preset", label(configured.preset, truncated)}, {"model", configured.model},
                                 {"nozzleDiameters", configured.nozzle_diameters}, {"plateType", configured.plate_type},
                                 {"filaments", std::move(filaments)}}},

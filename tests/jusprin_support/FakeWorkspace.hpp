@@ -1213,6 +1213,20 @@ public:
         } else if (printer_changes && m_process_incompatible_after_printer) {
             result.substitutions.push_back({"process", m_process_preset, "not made for the new printer"});
         }
+        // Filaments or colours past the last slot add slots, each a copy of
+        // the last one with no colour of its own yet, as the real one does.
+        const std::size_t wanted = std::max(request.filament_presets ? request.filament_presets->size() : 0,
+                                            request.filament_colours ? request.filament_colours->size() : 0);
+        if (wanted > result.resulting.filaments.size() && !result.resulting.filaments.empty()) {
+            result.added_slots = wanted - result.resulting.filaments.size();
+            ConfiguredFilament copy = result.resulting.filaments.back();
+            copy.colour.clear();
+            result.resulting.filaments.resize(wanted, copy);
+        }
+        if (request.filament_colours)
+            for (std::size_t slot = 0; slot < request.filament_colours->size() && slot < result.resulting.filaments.size(); ++slot)
+                if (!(*request.filament_colours)[slot].empty())
+                    result.resulting.filaments[slot].colour = (*request.filament_colours)[slot];
         if (request.filament_presets)
             for (std::size_t slot = 0; slot < request.filament_presets->size(); ++slot) {
                 const std::string& name = (*request.filament_presets)[slot];
@@ -1229,7 +1243,8 @@ public:
                     result.issues.push_back({"invalid_arguments", "Too many filament slots"});
                     break;
                 }
-                result.resulting.filaments[slot] = {name, m_filament_materials.count(name) ? m_filament_materials.at(name) : ""};
+                result.resulting.filaments[slot].preset   = name;
+                result.resulting.filaments[slot].material = m_filament_materials.count(name) ? m_filament_materials.at(name) : "";
             }
         if (request.plate_type) {
             if (std::find(m_plates.begin(), m_plates.end(), *request.plate_type) == m_plates.end())

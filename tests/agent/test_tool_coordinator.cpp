@@ -1239,6 +1239,33 @@ TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][print
     // Once in the list, choosing it again adds nothing.
     CHECK(json::parse(run("printer_setup_preview", json{{"filamentPresets", {"Generic ASA"}}}).result_json)["addedFilaments"].empty());
 
+    // More filaments than slots add slots; each added slot, and a colour
+    // changed on a slot it keeps, is a spool to load at the printer.
+    const auto more = run("printer_setup_preview", json{{"filamentPresets", {"Generic PLA", "Generic PETG"}},
+                                                        {"filamentColours", {"#FFFFFF", "#FF0000"}}});
+    const auto more_preview = json::parse(more.result_json);
+    CHECK(registry.validate_output(*registry.find("printer_setup_preview"), more_preview));
+    CHECK(more_preview["valid"] == true);
+    CHECK(more_preview["addedSlots"] == 1);
+    CHECK(more_preview["resulting"]["filamentPresets"] == json::array({"Generic PLA", "Generic PETG"}));
+    CHECK(more_preview["resulting"]["filamentColours"] == json::array({"#FFFFFF", "#FF0000"}));
+    CHECK(more_preview["needsUserConfirmation"] ==
+          json::array({{{"kind", "filament"}, {"slot", 1}, {"from", "Generic ASA"}, {"to", "Generic PLA #FFFFFF"}},
+                       {{"kind", "filament"}, {"slot", 2}, {"from", ""}, {"to", "Generic PETG #FF0000"}}}));
+    const auto two = run("printer_setup", json{{"filamentPresets", {"Generic PLA", "Generic PETG"}},
+                                               {"filamentColours", {"#FFFFFF", "#FF0000"}}, {"userConfirmed", true}});
+    REQUIRE(two.state == ToolState::Succeeded);
+    const auto two_result = json::parse(two.result_json);
+    CHECK(registry.validate_output(*registry.find("printer_setup"), two_result));
+    REQUIRE(two_result["printer"]["configured"]["filaments"].size() == 2);
+    CHECK(two_result["printer"]["configured"]["filaments"][1]["colour"] == "#FF0000");
+    // The same colour again is no change at the printer.
+    CHECK(json::parse(run("printer_setup_preview", json{{"filamentColours", {"#ffffff"}}}).result_json)["needsUserConfirmation"].empty());
+
+    CHECK(registry.validate_call(*registry.find("printer_setup_preview"), R"({"filamentColours":["","#a0B1c2"]})").valid());
+    CHECK_FALSE(registry.validate_call(*registry.find("printer_setup_preview"), R"({"filamentColours":["red"]})").valid());
+    CHECK_FALSE(registry.validate_call(*registry.find("printer_setup_preview"), R"({"filamentColours":["#FFF"]})").valid());
+    CHECK_FALSE(registry.validate_call(*registry.find("printer_setup_preview"), R"({"filamentColours":[]})").valid());
     CHECK_FALSE(registry.validate_call(*registry.find("printer_setup"), "{}").valid());
     CHECK_FALSE(registry.validate_call(*registry.find("printer_setup"), R"({"printerPreset":"x","unsavedEdits":"discard"})").valid());
     CHECK_FALSE(registry.validate_call(*registry.find("printer_setup"), R"({"confirmFacts":[{"fact":"plate","value":"x","hours":0}]})").valid());

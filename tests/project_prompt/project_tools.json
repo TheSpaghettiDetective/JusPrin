@@ -893,7 +893,7 @@
     "type": "function"
   },
   {
-    "description": "List the physical printers this application knows about: what each is doing, the nozzle and loaded materials it last reported, and when it last said anything (ISO 8601, UTC). A printer it has not heard from is listed as offline, which is a statement about what can be observed rather than a claim about the machine; fields it has not reported are absent rather than zero.",
+    "description": "List the physical printers this application knows about: what each is doing, the nozzle and loaded materials it last reported (materialColours gives each one's colour, \"#RRGGBB\", where the printer says it), and when it last said anything (ISO 8601, UTC). A printer it has not heard from is listed as offline, which is a statement about what can be observed rather than a claim about the machine; fields it has not reported are absent rather than zero.",
     "name": "printer_list",
     "parameters": {
       "additionalProperties": false,
@@ -905,7 +905,7 @@
     "type": "function"
   },
   {
-    "description": "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices. A filament presets_list marks setUp false is added to the user's filament list, under the filament button at the top of the window, and named in addedFilaments; say so in your reply, and when it is a generic profile rather than one from the spool's maker, say that too. A change the user has to make at the printer (another spool, plate, nozzle or printer) needs userConfirmed true: the user asked for it in their own words or said yes when you asked. Without it the call is refused with needs_step and the changes it names; ask the user about those.",
+    "description": "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices. A filament presets_list marks setUp false is added to the user's filament list, under the filament button at the top of the window, and named in addedFilaments; say so in your reply, and when it is a generic profile rather than one from the spool's maker, say that too. filamentPresets and filamentColours (\"#RRGGBB\", or empty to keep a slot's colour) go by slot from the first. A list longer than the project's filament slots adds slots, as Add another filament to this print in the filament menu does; an added slot starts with the last slot's filament. A change the user has to make at the printer (another spool, plate, nozzle or printer) needs userConfirmed true: the user asked for it in their own words or said yes when you asked. Without it the call is refused with needs_step and the changes it names; ask the user about those.",
     "name": "printer_setup",
     "parameters": {
       "additionalProperties": false,
@@ -930,6 +930,15 @@
               "value"
             ],
             "type": "object"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        },
+        "filamentColours": {
+          "items": {
+            "pattern": "^(#[0-9A-Fa-f]{6})?$",
+            "type": "string"
           },
           "maxItems": 16,
           "minItems": 1,
@@ -968,6 +977,15 @@
     "parameters": {
       "additionalProperties": false,
       "properties": {
+        "filamentColours": {
+          "items": {
+            "pattern": "^(#[0-9A-Fa-f]{6})?$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        },
         "filamentPresets": {
           "items": {
             "type": "string"

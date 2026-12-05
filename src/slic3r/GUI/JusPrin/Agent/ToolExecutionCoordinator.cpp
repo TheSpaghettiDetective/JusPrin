@@ -280,6 +280,7 @@ Workspace::PrinterSetupRequest setup_request(const json& arguments)
     if (arguments.contains("plateType")) request.plate_type = arguments["plateType"].get<std::string>();
     if (arguments.contains("processPreset")) request.process_preset = arguments["processPreset"].get<std::string>();
     if (arguments.contains("filamentPresets")) request.filament_presets = arguments["filamentPresets"].get<std::vector<std::string>>();
+    if (arguments.contains("filamentColours")) request.filament_colours = arguments["filamentColours"].get<std::vector<std::string>>();
     return request;
 }
 
@@ -339,10 +340,13 @@ bool changes_printable_project(const ToolDefinition& definition, const ToolActiv
 // What a setup would do, as the card and the staleness check compare it.
 json setup_outcome(const Workspace::PrinterSetupPreview& preview)
 {
-    json filaments = json::array();
-    for (const auto& filament : preview.resulting.filaments) filaments.push_back(filament.preset);
+    json filaments = json::array(), colours = json::array();
+    for (const auto& filament : preview.resulting.filaments) {
+        filaments.push_back(filament.preset);
+        colours.push_back(filament.colour);
+    }
     return {{"printer", preview.resulting.preset}, {"plate", preview.resulting.plate_type},
-            {"process", preview.process_preset}, {"filaments", std::move(filaments)},
+            {"process", preview.process_preset}, {"filaments", std::move(filaments)}, {"colours", std::move(colours)},
             {"substituted", setup_substitutions_result(preview.substitutions)},
             {"discarded", setup_edits_result(preview.unsaved_edits)},
             {"addedFilaments", added_filaments_result(preview.added_filaments)}};
@@ -380,11 +384,20 @@ json setup_changes_at_printer(const Workspace::ConfiguredPrinter& current, const
         changes.push_back(change_at_printer("nozzle", nozzles_text(current.nozzle_diameters), nozzles_text(next.nozzle_diameters)));
     if (!next.plate_type.empty() && !same_plate(next.plate_type, current.plate_type))
         changes.push_back(change_at_printer("plate", current.plate_type, next.plate_type));
+    // Another colour is another spool, so a slot's colour is named where it
+    // changes and on a slot the setup adds.
     for (std::size_t slot = 0; slot < next.filaments.size(); ++slot) {
-        const std::string before = slot < current.filaments.size() ? current.filaments[slot].preset : std::string{};
-        if (next.filaments[slot].preset == before)
+        const Workspace::ConfiguredFilament& after = next.filaments[slot];
+        const bool added      = slot >= current.filaments.size();
+        const bool recoloured = !added && !after.colour.empty() &&
+                                Workspace::ascii_lower(after.colour) != Workspace::ascii_lower(current.filaments[slot].colour);
+        if (!added && after.preset == current.filaments[slot].preset && !recoloured)
             continue;
-        json change = change_at_printer("filament", before, next.filaments[slot].preset);
+        const std::string before = added ? std::string{} :
+                                   recoloured && !current.filaments[slot].colour.empty() ?
+                                                current.filaments[slot].preset + " " + current.filaments[slot].colour :
+                                                current.filaments[slot].preset;
+        json change = change_at_printer("filament", before, (added || recoloured) && !after.colour.empty() ? after.preset + " " + after.colour : after.preset);
         change["slot"] = slot + 1;
         changes.push_back(std::move(change));
     }

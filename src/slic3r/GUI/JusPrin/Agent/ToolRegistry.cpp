@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <charconv>
 #include <cstddef>
 #include <set>
@@ -110,6 +111,13 @@ bool has_only(const json& value, std::initializer_list<std::string_view> allowed
             return false;
     }
     return true;
+}
+
+// "#RRGGBB", the way the project stores a filament's colour.
+bool is_hex_colour(const std::string& value)
+{
+    return value.size() == 7 && value[0] == '#' &&
+           std::all_of(value.begin() + 1, value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
 }
 
 bool is_unsigned_string(const json& value)
@@ -670,8 +678,8 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
 
     if (definition.handler == ToolHandler::PrinterSetupPreview || definition.handler == ToolHandler::PrinterSetup) {
         const bool apply = definition.handler == ToolHandler::PrinterSetup;
-        if (!(apply ? has_only(arguments, {"printerPreset", "plateType", "processPreset", "filamentPresets", "confirmFacts", "userConfirmed"}) :
-                      has_only(arguments, {"printerPreset", "plateType", "processPreset", "filamentPresets"})) ||
+        if (!(apply ? has_only(arguments, {"printerPreset", "plateType", "processPreset", "filamentPresets", "filamentColours", "confirmFacts", "userConfirmed"}) :
+                      has_only(arguments, {"printerPreset", "plateType", "processPreset", "filamentPresets", "filamentColours"})) ||
             arguments.empty())
             return false;
         for (const char* key : {"printerPreset", "plateType", "processPreset"})
@@ -684,6 +692,14 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
                 !std::all_of(names.begin(), names.end(), [](const json& name) {
                     return name.is_string() && !name.get_ref<const std::string&>().empty() &&
                            name.get_ref<const std::string&>().size() <= kToolLabelLimit;
+                }))
+                return false;
+        }
+        if (arguments.contains("filamentColours")) {
+            const json& colours = arguments["filamentColours"];
+            if (!colours.is_array() || colours.empty() || colours.size() > 16 ||
+                !std::all_of(colours.begin(), colours.end(), [](const json& colour) {
+                    return colour.is_string() && (colour.get_ref<const std::string&>().empty() || is_hex_colour(colour.get_ref<const std::string&>()));
                 }))
                 return false;
         }
@@ -892,6 +908,7 @@ std::vector<ToolDefinition> make_definitions()
         {{"id", id}, {"name", string_schema()}, {"model", string_schema()}, {"connection", string_schema()},
          {"activity", {{"type", "string"}, {"enum", json::array({"offline", "idle", "printing"})}}},
          {"materials", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
+         {"materialColours", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
          {"nozzleDiameter", number_schema()}, {"observedAt", string_schema()}, {"progressPercent", integer_schema()},
          {"job", string_schema()}, {"nozzleTemperature", number_schema()}, {"bedTemperature", number_schema()}},
         {"id", "name", "model", "connection", "activity", "materials"});
@@ -900,7 +917,8 @@ std::vector<ToolDefinition> make_definitions()
                                        {"nozzleDiameters", {{"type", "array"}, {"items", number_schema()}}},
                                        {"plateType", string_schema()},
                                        {"filaments", {{"type", "array"}, {"maxItems", 16},
-                                                      {"items", object_schema({{"preset", string_schema()}, {"material", string_schema()}},
+                                                      {"items", object_schema({{"preset", string_schema()}, {"material", string_schema()},
+                                                                               {"colour", string_schema()}},
                                                                               {"preset", "material"})}}}},
                                       {"preset", "model", "nozzleDiameters", "plateType", "filaments"})},
          {"observed", device_summary}, {"plateObservable", boolean_schema()}, {"factKey", string_schema()},
@@ -1021,6 +1039,8 @@ std::vector<ToolDefinition> make_definitions()
                               {"items", object_schema({{"kind", string_schema()}, {"preset", string_schema()}, {"count", integer_schema()}},
                                                       {"kind", "preset", "count"})}};
     const json added_filaments = {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}};
+    const json filament_colours = {{"type", "array"}, {"minItems", 1}, {"maxItems", 16},
+                                   {"items", {{"type", "string"}, {"pattern", "^(#[0-9A-Fa-f]{6})?$"}}}};
     // A change the user makes at the printer: another spool, plate, nozzle or printer.
     const json changes_at_printer = {{"type", "array"}, {"maxItems", 32},
                                      {"items", object_schema({{"kind", {{"type", "string"}, {"enum", {"printer", "nozzle", "plate", "filament"}}}},
@@ -1197,7 +1217,7 @@ std::vector<ToolDefinition> make_definitions()
          setup_record_output,
          ActionClass::Mutation, ToolExposure::InApp, ToolAvailability::Always, ToolHandler::SetupRecord},
         {"printer_list", L("List the printers this app knows"),
-         "List the physical printers this application knows about: what each is doing, the nozzle and loaded materials it last reported, and when it last said anything (ISO 8601, UTC). A printer it has not heard from is listed as offline, which is a statement about what can be observed rather than a claim about the machine; fields it has not reported are absent rather than zero.",
+         "List the physical printers this application knows about: what each is doing, the nozzle and loaded materials it last reported (materialColours gives each one's colour, \"#RRGGBB\", where the printer says it), and when it last said anything (ISO 8601, UTC). A printer it has not heard from is listed as offline, which is a statement about what can be observed rather than a claim about the machine; fields it has not reported are absent rather than zero.",
          object_schema(json::object()),
          object_schema({{"items", array_schema(object_schema({{"id", id}, {"name", string_schema()}, {"model", string_schema()},
                                                               {"connection", string_schema()},
@@ -1205,6 +1225,7 @@ std::vector<ToolDefinition> make_definitions()
                                                                             {"enum", json::array({"offline", "idle", "printing"})}}},
                                                               {"nozzleDiameter", number_schema()},
                                                               {"materials", array_schema(id, 16)},
+                                                              {"materialColours", array_schema(id, 16)},
                                                               {"observedAt", id}},
                                                              {"id", "name", "model", "connection", "activity", "materials"}), 25)},
                         {"truncated", boolean_schema()}, {"sessionId", id}, {"revision", revision}},
@@ -1256,9 +1277,10 @@ std::vector<ToolDefinition> make_definitions()
                        {"projectName", "test", "plateId", "objects", "applied", "messages", "summary", "sessionId", "revision"}),
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::CalibrationGenerate},
         {"printer_setup", L("Set up the printer"),
-         "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices. A filament presets_list marks setUp false is added to the user's filament list, under the filament button at the top of the window, and named in addedFilaments; say so in your reply, and when it is a generic profile rather than one from the spool's maker, say that too." + confirm_rule,
+         "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices. A filament presets_list marks setUp false is added to the user's filament list, under the filament button at the top of the window, and named in addedFilaments; say so in your reply, and when it is a generic profile rather than one from the spool's maker, say that too. filamentPresets and filamentColours (\"#RRGGBB\", or empty to keep a slot's colour) go by slot from the first. A list longer than the project's filament slots adds slots, as Add another filament to this print in the filament menu does; an added slot starts with the last slot's filament." + confirm_rule,
          object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
                         {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"minItems", 1}, {"maxItems", 16}}},
+                        {"filamentColours", filament_colours},
                         {"confirmFacts", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16},
                                           {"items", object_schema({{"fact", string_schema()}, {"value", string_schema()},
                                                                    {"hours", {{"type", "integer"}, {"minimum", 1}}}},
@@ -1272,14 +1294,17 @@ std::vector<ToolDefinition> make_definitions()
         {"printer_setup_preview", L("Preview a printer setup"),
          "Dry run of printer_setup with the same preset and plate inputs: whether it is valid and why not, the resulting printer, plate, process and filaments, what the app would replace on its own because it no longer fits, unsaved preset edits the switch would drop, the filaments it would add to the user's filament list, the changes the user would have to make at the printer (needsUserConfirmation; printer_setup makes them only with userConfirmed), and the mismatches that would remain against the connected printer and the user's confirmed facts. Changes nothing.",
          object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
-                        {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"minItems", 1}, {"maxItems", 16}}}}),
+                        {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"minItems", 1}, {"maxItems", 16}}},
+                        {"filamentColours", filament_colours}}),
          object_schema({{"valid", boolean_schema()},
                         {"issues", {{"type", "array"}, {"maxItems", 32},
                                     {"items", object_schema({{"code", string_schema()}, {"message", string_schema()}}, {"code", "message"})}}},
                         {"resulting", object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()},
                                                      {"processPreset", string_schema()},
-                                                     {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}}},
+                                                     {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
+                                                     {"filamentColours", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}}},
                                                     {"printerPreset", "plateType", "processPreset", "filamentPresets"})},
+                        {"addedSlots", integer_schema()},
                         {"substituted", setup_changes}, {"unsavedEdits", setup_edits}, {"addedFilaments", added_filaments},
                         {"needsUserConfirmation", changes_at_printer},
                         {"mismatches", printer_section["properties"]["mismatches"]},
