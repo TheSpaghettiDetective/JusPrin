@@ -1,0 +1,43 @@
+Background (from the session that started this one):
+JusPrin 2 went public on 2026-11-13. Kenneth had all 984 kept production chats read for common problems, then ranked them. This one is tenth, and it affects the most people (70). An earlier session found the cause and put a decision to Kenneth. He asked for this to be looked into further before deciding.
+
+The chats are real users' personal data. Never put user ids, file names or chat text into commits, GitHub, or any outside service.
+
+Constraints:
+- Commit only to your own branch. Don't push, open a PR, or merge into `jusprin-dev` unless Kenneth says so.
+- Read `agent-docs/jusprin/fork-stewardship.md` before touching OrcaSlicer-owned files.
+- Follow the shared-Mac build rules in `AGENTS.md`: check the load first, and build with `-j4`.
+- Keep reports plain and short, and ask decisions as full questions that start with "Decision needed".
+
+Task:
+Look into why opening a 3MF replaces the person's own printer with the one saved in the file. This hit 70 people in the kept production chats. Then give Kenneth what he needs to decide whether opening a 3MF should switch back to the person's own printer.
+
+Start from the earlier investigation in the notes folder `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/`:
+- `findings-3mf-printer-swap.md`
+- `evidence-swap.json`
+
+What that investigation found:
+- JusPrin sets OrcaSlicer's "Load behavior" preference to "load all" at every start (fork commit `d921c4b3dd`, `ShellController.cpp`). It also opens every file as a new project, so the file's printer always loads.
+- Kenneth chose this on 2026-10-28, because the designer's process and filament settings can't be kept on another printer anyway.
+- In 53 of the 86 chats where the person replied, they named their own printer. In 46 chats the AI switched them back.
+- Three options were put to Kenneth. He hasn't chosen.
+  - Keep today's behaviour.
+  - Switch back to the person's printer after the open.
+  - Load only the geometry.
+
+Build the switch-back option as a prototype on your own branch, so it can be judged on real files instead of on paper. Run it on a built app with an isolated `--datadir`, on a spread of 3MF files:
+- a multi-plate MakerWorld file
+- a file with painted colours
+- a file with per-object settings
+- a file saved for a printer the person also owns
+- a person who has only the "Generic printer" placeholder
+
+For each file, compare today's behaviour with the prototype. What is kept: plates, objects, colours, colour painting, per-object settings? What is lost? What does the person see?
+
+A separate task is checking a likely bug: switching back to your own printer after opening a 3MF may erase colour painting. Your prototype takes the same path, so check that directly.
+
+Don't land the behaviour change. Kenneth decides it.
+
+Done means: the prototype is committed on your own branch, and Kenneth has a "Decision needed" question with the per-file comparison and your pick.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
