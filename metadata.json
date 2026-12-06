@@ -1,0 +1,62 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M96R218T3QMCVTA5T87PA1BC",
+  "strategy": "manual-commit",
+  "branch": "claude/send-print-fails-land",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "src/slic3r/GUI/Jobs/PrintJob.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentProtocol.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProjectStateDocument.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProviderAgent.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolResults.cpp",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/App.test.tsx",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/bridge/protocol.ts",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/components/MessageList.tsx",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/MessageRoutes.cpp",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/MessageRoutes.hpp",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.cpp",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.hpp",
+    "src/slic3r/GUI/JusPrin/PrintIssues/WorkFeed.cpp",
+    "src/slic3r/GUI/JusPrin/PrintIssues/WorkFeed.hpp",
+    "src/slic3r/GUI/JusPrin/PrinterSetup/PrinterDiscovery.cpp",
+    "src/slic3r/GUI/JusPrin/PrinterSetup/PrinterSetupTypes.hpp",
+    "src/slic3r/GUI/JusPrin/Printers/HostLanes.cpp",
+    "src/slic3r/GUI/JusPrin/Printers/HostLanes.hpp",
+    "src/slic3r/GUI/JusPrin/Printers/SendConnection.cpp",
+    "src/slic3r/GUI/JusPrin/Printers/SendConnection.hpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/PlaterProjectState.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/Workspace.hpp",
+    "src/slic3r/GUI/JusPrin/sources.cmake",
+    "src/slic3r/GUI/SelectMachine.cpp",
+    "tests/agent/test_agent_bridge.cpp",
+    "tests/agent/test_provider_agent.cpp",
+    "tests/agent/test_tool_coordinator.cpp",
+    "tests/jusprin/test_host_lanes.cpp",
+    "tests/jusprin/test_printer_catalog.cpp",
+    "tests/project_prompt/project_tools.json",
+    "tests/shell/orca_messages_scenario.inc"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 46,
+    "cache_creation_tokens": 184746,
+    "cache_read_tokens": 4817302,
+    "output_tokens": 10380,
+    "api_call_count": 23
+  }
+}
