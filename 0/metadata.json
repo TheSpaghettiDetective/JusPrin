@@ -1,0 +1,54 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M94PAXXVA34P0AZJS9P5PSSY",
+  "session_id": "73697a87-0e1b-455a-a0e2-c0775f2cce2d",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-06T03:28:38.969677Z",
+  "branch": "claude/suspicious-pare-a4105b",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "src/slic3r/GUI/GUI_App.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentConfiguration.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentConfiguration.hpp",
+    "src/slic3r/GUI/JusPrin/Updates/LaunchRecord.cpp",
+    "src/slic3r/GUI/JusPrin/Updates/LaunchRecord.hpp",
+    "src/slic3r/GUI/JusPrin/Updates/LaunchReport.cpp",
+    "src/slic3r/GUI/JusPrin/Updates/LaunchReport.hpp",
+    "tests/jusprin/test_launch_record.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-1",
+  "turn_id": "60fdac706af4",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 1192,
+    "cache_creation_tokens": 282141,
+    "cache_read_tokens": 6729790,
+    "output_tokens": 50293,
+    "api_call_count": 41
+  },
+  "session_metrics": {
+    "turn_count": 3
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-06T03:28:38.846632Z",
+    "agent_lines": 55,
+    "agent_removed": 5,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 55,
+    "total_lines_changed": 60,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
