@@ -27,10 +27,13 @@ void report_launch()
     reported = true;
 
     AppConfig& config = *wxGetApp().app_config;
-    // The same stealth mode the update check reads: the person asked the app
-    // to make no calls of its own.
-    if (config.get_bool("stealth_mode"))
+    // Stealth mode is the same one the update check reads: the person asked
+    // the app to make no calls of its own. The other two mark a test run or a
+    // developer's run; the header says why those do not report.
+    if (!should_report(config.get_bool("stealth_mode"), wxGetApp().is_datadir_redefined(), Agent::cloud_server_overridden())) {
+        BOOST_LOG_TRIVIAL(info) << "JusPrin's start report not sent: stealth mode, a data folder other than the default, or another server";
         return;
+    }
 
     const std::string body = launch_report_body(install_id(config), version_label(), std::string(wxGetOsDescription().ToUTF8()));
     Http::post(Agent::cloud_launches_url(&config))

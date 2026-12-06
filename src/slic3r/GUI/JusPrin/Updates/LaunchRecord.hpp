@@ -20,6 +20,12 @@ inline constexpr std::size_t kInstallIdLength = 32; // lowercase hex digits
 // The stored id, made and stored first when there is none or it is not an id.
 std::string install_id(AppConfig& config);
 
+// Whether this run reports its start at all: not in stealth mode, not from a
+// data folder other than the default one (--datadir), and not against a
+// server the environment chose. LaunchReport.hpp says why the last two are
+// left out.
+bool should_report(bool stealth_mode, bool custom_datadir, bool server_override);
+
 // The body of the start report, as the server reads it: the install id, the
 // app's version label and what the system calls itself.
 std::string launch_report_body(const std::string& install_id, const std::string& app, const std::string& os);

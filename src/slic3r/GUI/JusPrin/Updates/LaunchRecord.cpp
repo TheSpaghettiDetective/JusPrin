@@ -44,6 +44,11 @@ std::string install_id(AppConfig& config)
     return made;
 }
 
+bool should_report(bool stealth_mode, bool custom_datadir, bool server_override)
+{
+    return !stealth_mode && !custom_datadir && !server_override;
+}
+
 std::string launch_report_body(const std::string& install_id, const std::string& app, const std::string& os)
 {
     return nlohmann::json{{"install", install_id}, {"app", app}, {"os", os}}.dump();

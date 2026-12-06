@@ -375,6 +375,11 @@ std::string cloud_launches_url(const AppConfig* config)
     return cloud_server_from_gateway(endpoint_for(config, account_provider())) + "/ent/jusprin/v2/launches";
 }
 
+bool cloud_server_overridden()
+{
+    return !server_base_url(nullptr).empty() || !agent_endpoint_override().empty();
+}
+
 std::string cloud_account_token(const AppConfig* config)
 {
     return load_provider_api_key(config, account_provider().id);

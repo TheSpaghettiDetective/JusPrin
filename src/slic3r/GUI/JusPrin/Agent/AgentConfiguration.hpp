@@ -72,6 +72,9 @@ bool is_cloud_web_done(const AppConfig* config, const std::string& url);
 std::string cloud_print_reports_url(const AppConfig* config);
 // Where the app says it started (Updates::report_launch); no token goes with it.
 std::string cloud_launches_url(const AppConfig* config);
+// True when the environment points the app at a server other than the
+// settings file's: JUSPRIN_SERVER_URL, or the Agent endpoint override.
+bool cloud_server_overridden();
 std::string cloud_account_token(const AppConfig* config);
 // The signed-in account's number on the server; empty when signed out.
 std::string cloud_account_id(const AppConfig* config);

@@ -1,5 +1,5 @@
 // The start report JusPrin sends its server, without the network: the install
-// id it keeps, and the body the server reads.
+// id it keeps, the body the server reads, and whether a run reports at all.
 
 #include <catch2/catch_all.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -68,4 +68,15 @@ TEST_CASE("A start report the server answered with a fault is reported, one that
     CHECK(launch_failure_report(404, "").has_value());
     // No network, a refused connection or a timeout: nothing answered.
     CHECK_FALSE(launch_failure_report(0, "").has_value());
+}
+
+TEST_CASE("A start is reported only from the default data folder, to the settings file's server, outside stealth mode", "[Updates]")
+{
+    CHECK(should_report(false, false, false));
+    // Stealth mode: the person asked the app to make no calls of its own.
+    CHECK_FALSE(should_report(true, false, false));
+    // --datadir: a test harness, a scratch copy or a developer's run, each with a fresh install id.
+    CHECK_FALSE(should_report(false, true, false));
+    // JUSPRIN_SERVER_URL or the Agent endpoint override: a run against another server.
+    CHECK_FALSE(should_report(false, false, true));
 }
