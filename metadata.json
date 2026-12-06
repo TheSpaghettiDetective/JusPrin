@@ -1,0 +1,31 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M968HAYY4QMD70R7BVJ9RES2",
+  "strategy": "manual-commit",
+  "branch": "claude/send-print-fails",
+  "checkpoints_count": 6,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Printers/SendConnection.cpp",
+    "src/slic3r/GUI/JusPrin/Printers/SendConnection.hpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/Workspace.hpp",
+    "src/slic3r/GUI/JusPrin/sources.cmake"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 334,
+    "cache_creation_tokens": 272337,
+    "cache_read_tokens": 42312993,
+    "output_tokens": 79817,
+    "api_call_count": 167
+  }
+}

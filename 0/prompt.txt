@@ -1,0 +1,21 @@
+<!-- reply 1 -->
+> - Bambu sends are unchecked. I don't know whether a Bambu printer's send errors reach the chat at all.
+> - The "does the selected printer have a connection" field has not been run on a Bambu printer on the built app.
+
+Why didn't you want to do these?
+
+---
+
+Yes, run both
+
+---
+
+Note and a reply
+
+---
+
+Tell it, refuse send
+
+---
+
+Yes, build both
