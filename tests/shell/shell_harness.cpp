@@ -10334,6 +10334,7 @@ private:
         check(wxGetApp().app_config->get_bool("legacy_user_filament_presets_dont_remind"),
               "startup_no_legacy_filament_preset_offer");
         check(!wxGetApp().app_config->get_bool("enable_speed_dial"), "space_does_not_open_speed_dial");
+        check(!wxGetApp().app_config->get_bool("remember_printer_config"), "printer_switch_keeps_project_filaments");
         check(shell->status_row() != nullptr && !shell->status_row()->IsShown(), "status_row_hidden_on_home");
         check(shell->persistence()->document().gcode_record_count() == 0 &&
                   shell->status_row()->project_summary().Find('\n') == wxNOT_FOUND,

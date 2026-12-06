@@ -2209,6 +2209,14 @@ void attach_shell(MainFrame& frame, Notebook* tabpanel, wxSizer* main_sizer)
             // (AppMenus). This is OrcaSlicer's preference for that key; classic
             // view's menu item still opens it.
             wxGetApp().app_config->set_bool("enable_speed_dial", false);
+            // A printer switch keeps the project's filaments, their colours
+            // and, where the new printer takes them, its process settings.
+            // With OrcaSlicer's Remember printer configuration on, a switch
+            // brings back the list last used on that printer instead, one
+            // filament on a printer never used before, and OrcaSlicer then
+            // erases the colour painting and part filaments above that count
+            // without a word. Tab::select_preset reads it on every switch.
+            wxGetApp().app_config->set_bool("remember_printer_config", false);
             // OrcaSlicer's cloud login lives in its encrypted file, never the
             // macOS keychain: a keychain entry made by another build of the
             // app asks for the login password on every read. OrcaSlicer reads

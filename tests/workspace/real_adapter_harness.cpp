@@ -1,3 +1,4 @@
+#include "libslic3r/AppConfig.hpp"
 #include "libslic3r/BoundingBox.hpp"
 #include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
@@ -1451,6 +1452,7 @@ private:
         verify_first_model_is_not_an_edit();
         verify_released_preset_values_are_not_edits();
         verify_project_replaced_after_its_folder();
+        verify_printer_switch_keeps_project_filaments();
 
         check(m_plater->new_project(true, true) != wxID_CANCEL, "new_project_fixture");
         const std::string cube = std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/test_stl/ASCII/20mmbox-LF.stl";
@@ -2295,6 +2297,68 @@ private:
         check(wall_edits() == 1, "edit_after_release_is_logged");
         prints.discard_current_changes();
         tab->load_current_preset();
+    }
+
+    // JusPrin turns OrcaSlicer's Remember printer configuration off at
+    // startup (ShellController), so a printer switch keeps the project's
+    // filaments. With it on, a printer never used before brings back one
+    // filament, and OrcaSlicer erases the colour painting and part filaments
+    // above it. The switch here goes to such a printer with the preference
+    // written under the key JusPrin writes, so it fails if OrcaSlicer stops
+    // reading that key while still bringing back the remembered list.
+    void verify_printer_switch_keeps_project_filaments()
+    {
+        check(m_plater->new_project(true, true) != wxID_CANCEL, "keep_filaments_new_project");
+        AppConfig&        config   = *m_app.app_config;
+        const bool        remember = config.get_bool("remember_printer_config");
+        PresetBundle&     bundle   = *m_app.preset_bundle;
+        PresetCollection& printers = bundle.printers;
+        Tab*              tab      = m_app.get_tab(Preset::TYPE_PRINTER);
+        const std::string original = printers.get_selected_preset_name();
+        const std::size_t slots    = bundle.filament_presets.size();
+        const std::string other    = "Harness Switch Printer";
+        printers.save_current_preset(other);
+        check(tab->select_preset(original) && printers.get_selected_preset_name() == original, "keep_filaments_second_printer_made");
+        config.clear_printer_settings(other);
+        config.set_bool("remember_printer_config", false);
+
+        const std::string cube = std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/test_stl/ASCII/20mmbox-LF.stl";
+        check(m_plater->load_files(std::vector<boost::filesystem::path>{cube},
+              LoadStrategy::LoadModel | LoadStrategy::AddDefaultInstances | LoadStrategy::Silence, false).size() == 1,
+              "keep_filaments_cube_loaded");
+        while (bundle.filament_presets.size() < 3)
+            m_plater->sidebar().add_filament();
+        check(bundle.filament_presets.size() == 3, "keep_filaments_three_filaments");
+
+        ModelVolume&     volume = *m_plater->model().objects[0]->volumes[0];
+        TriangleSelector selector(volume.mesh());
+        selector.set_facet(0, EnforcerBlockerType(3));
+        check(volume.mmu_segmentation_facets.set(selector), "keep_filaments_painted_with_filament_3");
+        const std::string painted = volume.mmu_segmentation_facets.get_triangle_as_string(0);
+
+        OrcaWorkspaceAdapter workspace(*m_plater);
+        PrinterSetupRequest  to_other, back;
+        to_other.printer_preset = other;
+        back.printer_preset     = original;
+        PrinterSetupPreview applied;
+        const auto preview = workspace.preview_printer_setup(to_other);
+        check(preview.valid && preview.resulting.filaments.size() == 3, "printer_switch_preview_keeps_project_filaments");
+        check(workspace.apply_printer_setup(to_other, applied).succeeded() && printers.get_selected_preset_name() == other &&
+                  bundle.filament_presets.size() == 3,
+              "printer_switch_keeps_project_filaments");
+        m_plater->canvas3D()->reload_scene(true, true);
+        check(m_plater->model().objects[0]->volumes[0]->mmu_segmentation_facets.get_triangle_as_string(0) == painted,
+              "printer_switch_keeps_painting");
+
+        check(workspace.apply_printer_setup(back, applied).succeeded() && m_plater->new_project(true, true) != wxID_CANCEL,
+              "keep_filaments_first_printer_reselected");
+        while (bundle.filament_presets.size() > slots)
+            m_plater->sidebar().delete_filament(bundle.filament_presets.size() - 1, 0);
+        config.clear_printer_settings(other);
+        config.set_bool("remember_printer_config", remember);
+        check(printers.delete_preset(other) && bundle.filament_presets.size() == slots &&
+                  printers.get_selected_preset_name() == original,
+              "keep_filaments_fixture_restored");
     }
 
     void verify_plate_type()
