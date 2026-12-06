@@ -1,0 +1,52 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M968HV7G63CGZBZVZH4Y2FCB",
+  "session_id": "07ef01f7-07ee-4235-96e6-98a2554a2d5a",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-06T18:06:13.613223Z",
+  "branch": "claude/send-print-fails",
+  "checkpoints_count": 6,
+  "save_step_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/Jobs/PrintJob.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentProtocol.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProjectStateDocument.cpp",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/App.test.tsx",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/bridge/protocol.ts",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/components/MessageList.tsx",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.cpp",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.hpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.cpp",
+    "src/slic3r/GUI/SelectMachine.cpp",
+    "tests/agent/test_agent_bridge.cpp",
+    "tests/shell/orca_messages_scenario.inc"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "d74cfbdc1f0c",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 1018,
+    "cache_creation_tokens": 1208849,
+    "cache_read_tokens": 116723672,
+    "output_tokens": 269168,
+    "api_call_count": 510
+  },
+  "session_metrics": {
+    "turn_count": 12
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-06T18:06:12.88966Z",
+    "agent_lines": 121,
+    "agent_removed": 3,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 121,
+    "total_lines_changed": 124,
+    "agent_percentage": 100,
+    "metric_version": 2
+  }
+}

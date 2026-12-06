@@ -1,0 +1,39 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M968HV7G63CGZBZVZH4Y2FCB",
+  "strategy": "manual-commit",
+  "branch": "claude/send-print-fails",
+  "checkpoints_count": 6,
+  "files_touched": [
+    "src/slic3r/GUI/Jobs/PrintJob.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentProtocol.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProjectStateDocument.cpp",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/App.test.tsx",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/bridge/protocol.ts",
+    "src/slic3r/GUI/JusPrin/AgentUI/src/components/MessageList.tsx",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.cpp",
+    "src/slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.hpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.cpp",
+    "src/slic3r/GUI/SelectMachine.cpp",
+    "tests/agent/test_agent_bridge.cpp",
+    "tests/shell/orca_messages_scenario.inc"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 1018,
+    "cache_creation_tokens": 1208849,
+    "cache_read_tokens": 116723672,
+    "output_tokens": 269168,
+    "api_call_count": 510
+  }
+}
