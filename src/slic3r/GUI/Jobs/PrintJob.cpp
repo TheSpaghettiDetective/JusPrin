@@ -36,6 +36,7 @@
 #include "slic3r/GUI/DeviceManager.hpp"
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/Jobs/SendJob.hpp"
+#include "slic3r/GUI/JusPrin/OrcaHooks.hpp"
 #include <boost/filesystem.hpp>
 
 namespace fs = boost::filesystem;
@@ -710,6 +711,7 @@ void PrintJob::process(Ctl &ctl)
 
         if (result != BAMBU_NETWORK_ERR_CANCELED) {
             ctl.show_error_info(msg_text, 0, "", "");
+            JusPrin::OrcaMessages::send_failed(msg_text); // JusPrin: the chat's model hears it too
         }
 
         BOOST_LOG_TRIVIAL(error) << "print_job: failed, result = " << result;

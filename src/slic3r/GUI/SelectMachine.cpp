@@ -128,6 +128,7 @@
 #include "libslic3r/Preset.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "slic3r/GUI/Jobs/BindJob.hpp"
+#include "slic3r/GUI/JusPrin/OrcaHooks.hpp"
 #include "slic3r/GUI/Tabbook.hpp"
 #include "slic3r/GUI/Widgets/ComboBox.hpp"
 #include "slic3r/GUI/Widgets/PopupWindow.hpp"
@@ -3824,6 +3825,7 @@ void SelectMachineDialog::on_send_print()
                 MessageDialog dlg(this,
                                   _L("Failed to upload the file to the printer's storage. Please try again."),
                                   _L("Send Failed"), wxOK | wxICON_ERROR);
+                JusPrin::OrcaMessages::send_failed(dlg); // JusPrin: the chat's model hears it too
                 dlg.ShowModal();
             }
             else

@@ -81,6 +81,9 @@ json workspace_json(const AgentRequest& request)
                 {"revision", workspace.revision},
                 {"projectName", workspace.setup.project_name},
                 {"printerPreset", workspace.setup.printer_preset},
+                // Whether a send can reach the printer, so the model knows
+                // before it offers one.
+                {"printerConnection", workspace.setup.printer_connection},
                 {"filamentPreset", workspace.setup.filament_preset},
                 {"selectedObjectIds", std::move(selected)},
                 {"plates", std::move(plates)}};

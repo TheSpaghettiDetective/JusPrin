@@ -13,6 +13,7 @@
 #include "ServerSheet.hpp"
 #include "SetupCommands.hpp"
 #include "slic3r/GUI/JusPrin/Printers/PresetLookup.hpp"
+#include "slic3r/GUI/JusPrin/Printers/SendConnection.hpp"
 #include "slic3r/GUI/JusPrin/PrinterSetup/PrinterPanel.hpp"
 #include "StatusRow.hpp"
 
@@ -630,16 +631,24 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
                                    };
                                    routes.fail_upload = [this](const std::string& notice_text, const std::string& detail) {
                                        if (m_work_feed == nullptr || m_print_issues == nullptr)
-                                           return false;
+                                           return std::string();
                                        // An upload can fail before the feed's next look has
                                        // seen its notification: look now.
                                        m_print_issues->refresh_now();
-                                       if (!m_work_feed->fail_upload(notice_text, detail))
-                                           return false;
-                                       set_agent_pane_collapsed(false);
-                                       return true;
+                                       std::string id = m_work_feed->fail_upload(notice_text, detail);
+                                       if (!id.empty())
+                                           set_agent_pane_collapsed(false);
+                                       return id;
+                                   };
+                                   routes.tell_agent = [this](const std::string& id) {
+                                       if (m_agent_pane != nullptr)
+                                           m_agent_pane->web_view().host().tell_failed_work(id);
                                    };
                                    OrcaMessages::route(message, routes);
+                               },
+                               [this](const std::string& words) {
+                                   if (m_agent_pane != nullptr)
+                                       m_agent_pane->web_view().host().tell_failed_send(words);
                                }});
         plater->set_before_project_release([this] {
             // A calibration generator's own new_project: the person's project
@@ -1963,6 +1972,10 @@ ShellController::open_print_dialog(const Agent::ToolExecutionCoordinator::PrintD
         if (matches.size() > 1)
             return Outcome{"invalid_arguments", "More than one G-code in the print history starts with " + request.gcode +
                                                     "; give more of its digits.", {}};
+        // print_again_state asks only about a print host: a Bambu printer the
+        // send window does not list is asked about here.
+        if (!Printers::selected_printer_has_connection())
+            return Outcome{"no_printer", "No printer connection is set up for the selected printer.", {}};
         switch (m_gcode_history->print_again_state(document.project_id(), matches.front())) {
         case GcodeHistoryRecorder::PrintAgain::Ready: break;
         case GcodeHistoryRecorder::PrintAgain::NotKept:
@@ -1983,8 +1996,7 @@ ShellController::open_print_dialog(const Agent::ToolExecutionCoordinator::PrintD
     }
 
     // A plate's slice, the way the header's Print sends it.
-    const auto* host = presets.printers.get_edited_preset().config.option<ConfigOptionString>("print_host");
-    if (!presets.use_bbl_network() && (host == nullptr || host->value.empty()))
+    if (!Printers::selected_printer_has_connection())
         return Outcome{"no_printer", "No printer connection is set up for the selected printer. The sliced file can be "
                                      "exported instead.", {}};
     m_frame->CallAfter(reported("showing a plate", [this, plate = *request.plate] {

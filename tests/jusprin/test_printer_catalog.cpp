@@ -3,6 +3,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -10,6 +11,7 @@
 #include "../jusprin_support/CommaLocale.hpp"
 #include "slic3r/GUI/JusPrin/PrinterSetup/PrinterBackend.hpp"
 #include "slic3r/GUI/JusPrin/PrinterSetup/PrinterCatalog.hpp"
+#include "slic3r/GUI/JusPrin/PrinterSetup/PrinterSetupTypes.hpp"
 
 using namespace Slic3r::GUI::JusPrin::PrinterSetup;
 
@@ -47,4 +49,20 @@ TEST_CASE("printer nozzle sizes and bed sizes read the same in a language that w
 
     // Its printable area runs to 233.5 x 228 mm.
     CHECK(printer(printers, "OpenEYE/OpenEYE Peacock V2").build_volume == "233.5 × 228 × 200 mm");
+}
+
+TEST_CASE("a printer is last heard when its last message came, and never when none has", "[PrinterSetup]")
+{
+    using std::chrono::system_clock;
+    const system_clock::time_point never{};
+    const system_clock::time_point lan{std::chrono::milliseconds(1789000000000)};
+    const system_clock::time_point cloud{std::chrono::milliseconds(1789000005000)};
+
+    // A device entry the app made but nothing on it ever spoke.
+    CHECK(last_heard_ms(never, never) == 0);
+    CHECK(last_heard_ms(lan, never) == 1789000000000);
+    CHECK(last_heard_ms(never, cloud) == 1789000005000);
+    // The later of the two ways it can speak.
+    CHECK(last_heard_ms(lan, cloud) == 1789000005000);
+    CHECK(last_heard_ms(cloud, lan) == 1789000005000);
 }

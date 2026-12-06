@@ -12,6 +12,8 @@
 //   is titled with the printer's name as JusPrin names it.
 // - A failed upload ends the upload's own entry, which follows OrcaSlicer's
 //   progress notification, instead of adding a second one.
+// - The chat's model reads every entry that ends failed here and replies to
+//   it (AgentHost::tell_failed_work).
 // - Any other message is titled as OrcaSlicer's window would have been.
 // - One whose cause tells the person itself (Cause::told_elsewhere): nothing
 //   more.
@@ -34,8 +36,10 @@ struct Routes
     std::function<std::string(const std::string& kind, const std::string& title)>                    begin_entry;
     std::function<void(const std::string& id, const std::string& state, const std::string& detail)> finish_entry;
     // Ends the entry of the upload whose notification has these words as
-    // failed with `detail`; false when there is none.
-    std::function<bool(const std::string& notice_text, const std::string& detail)> fail_upload;
+    // failed with `detail`, and returns its id; empty when there is none.
+    std::function<std::string(const std::string& notice_text, const std::string& detail)> fail_upload;
+    // Has the chat's model answer an entry that ended failed.
+    std::function<void(const std::string& id)> tell_agent;
 };
 
 // The kinds of chat entry a taken message makes.

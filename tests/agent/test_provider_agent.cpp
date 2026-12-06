@@ -5,6 +5,7 @@
 
 #include <catch2/catch_all.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -437,6 +438,19 @@ TEST_CASE("the workspace carries the recent print history", "[agent][loop]")
     h.agent->cancel();
     REQUIRE(h.agent->start(request_fixture()));
     CHECK(h.last_body()["items"][1]["parts"][1]["text"].get<std::string>().find("printHistory") == std::string::npos);
+}
+
+TEST_CASE("the workspace says whether the selected printer has a connection to send to", "[agent][loop]")
+{
+    const bool   connected = GENERATE(true, false);
+    Harness      h;
+    AgentRequest request                       = request_fixture();
+    request.workspace.setup.printer_connection = connected;
+    REQUIRE(h.agent->start(request));
+
+    const std::string block = h.body(0)["items"][1]["parts"][1]["text"].get<std::string>();
+    const json workspace    = json::parse(block.substr(block.find('\n') + 1, block.rfind('\n') - block.find('\n') - 1));
+    CHECK(workspace["printerConnection"] == connected);
 }
 
 TEST_CASE("a final SSE frame without a trailing delimiter is consumed", "[agent][loop]")

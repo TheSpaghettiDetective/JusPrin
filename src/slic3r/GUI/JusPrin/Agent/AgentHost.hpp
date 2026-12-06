@@ -461,6 +461,14 @@ public:
     // `state` is done, cancelled or failed. Unknown ids are ignored: the
     // project that owned the entry may have been replaced meanwhile.
     void        finish_work(const std::string& id, const std::string& state, const std::string& detail = {});
+    // A failed entry the model should answer: what OrcaSlicer or a printer
+    // said went wrong. The model reads the entry's title and detail as a
+    // note in the entry's conversation and replies to it.
+    void        tell_failed_work(const std::string& id);
+    // A send that failed in OrcaSlicer's send window, with the words the
+    // window showed the person. The model reads them as a note in the active
+    // conversation, which the page does not draw, and replies to it.
+    void        tell_failed_send(const std::string& words);
     // The page's cancel button on a running entry.
     void        set_work_cancel_handler(std::function<void(const std::string& id)> handler) { m_work_cancel = std::move(handler); }
 

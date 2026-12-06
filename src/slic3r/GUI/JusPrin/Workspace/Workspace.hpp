@@ -290,13 +290,19 @@ struct WorkspaceSetup
     bool        process_preset_dirty{false};
     // Any selected preset carries edits that are not saved.
     bool        presets_dirty{false};
+    // The selected printer can be sent to: Bambu's send window lists a
+    // printer for it, or a print host is set up for it
+    // (Printers::selected_printer_has_connection). Without one
+    // print_dialog_open refuses, and the slice can only be exported.
+    bool        printer_connection{false};
 
     friend bool operator==(const WorkspaceSetup& lhs, const WorkspaceSetup& rhs)
     {
         return lhs.project_name == rhs.project_name && lhs.project_dirty == rhs.project_dirty &&
                lhs.presets_dirty == rhs.presets_dirty &&
                lhs.project_path == rhs.project_path && lhs.printer_preset == rhs.printer_preset && lhs.filament_preset == rhs.filament_preset &&
-               lhs.process_preset == rhs.process_preset && lhs.process_preset_dirty == rhs.process_preset_dirty;
+               lhs.process_preset == rhs.process_preset && lhs.process_preset_dirty == rhs.process_preset_dirty &&
+               lhs.printer_connection == rhs.printer_connection;
     }
 };
 
@@ -1273,7 +1279,8 @@ struct PrinterDevice
     std::string model;
     std::string connection; // lan, cloud, or empty when it has not said
     // offline, idle, or printing -- what this application can observe, not a
-    // claim about the machine.
+    // claim about the machine. Empty when what it observes does not say: a
+    // print host that answers without saying what its printer is doing.
     std::string activity{"offline"};
     std::optional<double>    nozzle_diameter;
     std::vector<std::string> materials;
@@ -1291,6 +1298,9 @@ struct PrinterDevice
     std::optional<double>    bed_temperature;
     // Milliseconds since the epoch, absent when the device has never reported.
     std::optional<std::int64_t> observed_at_ms;
+    // Whether `model` is what the printer said it is. Only Bambu Lab printers
+    // say; any other's model is the app's copy of a preset's.
+    bool model_reported{false};
 };
 
 // One filament's share of a sliced plate. Lengths and weights are derived the

@@ -452,6 +452,24 @@ describe('App', () => {
     expect(document.querySelectorAll('.message.note')).toHaveLength(0);
   });
 
+  it('draws nothing for the note that tells the Agent about a failed entry, which the thread already shows', () => {
+    render(<App getTransport={() => host.transport} />);
+    connect(host);
+    host.deliver('message_added', { message: { id: 'n-1', role: 'note', state: 'complete',
+      text: 'plate_1.gcode -> 127.0.0.1:5030: Error uploading to print host: Forbidden', attempt: 1, failedWork: 'work-1' } });
+    expect(document.querySelectorAll('.message.note')).toHaveLength(0);
+    expect(screen.queryByText(/Forbidden/)).not.toBeInTheDocument();
+  });
+
+  it('draws nothing for the note that tells the Agent about a send that failed in the send window', () => {
+    render(<App getTransport={() => host.transport} />);
+    connect(host);
+    host.deliver('message_added', { message: { id: 'n-1', role: 'note', state: 'complete',
+      text: "Failed to upload the file to the printer's storage. Please try again.", attempt: 1, shownInWindow: true } });
+    expect(document.querySelectorAll('.message.note')).toHaveLength(0);
+    expect(screen.queryByText(/Failed to upload/)).not.toBeInTheDocument();
+  });
+
   it('does not call a saved project reopening with its chat new, and names the Agent when it opened the file', () => {
     render(<App getTransport={() => host.transport} />);
     connect(host, emptyState({ conversation: [

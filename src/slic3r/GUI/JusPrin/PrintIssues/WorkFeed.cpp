@@ -133,16 +133,17 @@ void WorkFeed::sync(const PrintIssueSnapshot& snapshot)
         failed = held.count(*failed) != 0 ? std::next(failed) : m_failed.erase(failed);
 }
 
-bool WorkFeed::fail_upload(const std::string& notice_text, const std::string& detail)
+std::string WorkFeed::fail_upload(const std::string& notice_text, const std::string& detail)
 {
     for (auto running = m_noticed.begin(); running != m_noticed.end(); ++running)
         if (running->second.kind == int(NotificationType::PrintHostUpload) && running->second.title == first_line(notice_text)) {
-            m_sink.finish(running->second.id, "failed", detail);
+            const std::string id = running->second.id;
+            m_sink.finish(id, "failed", detail);
             m_failed.insert(running->first);
             m_noticed.erase(running);
-            return true;
+            return id;
         }
-    return false;
+    return {};
 }
 
 void WorkFeed::cancel(const std::string& id)

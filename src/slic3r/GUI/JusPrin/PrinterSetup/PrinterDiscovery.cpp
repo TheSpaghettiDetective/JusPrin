@@ -1,4 +1,5 @@
 #include "PrinterDiscovery.hpp"
+#include "PrinterSetupTypes.hpp"
 #include "libslic3r/AppConfig.hpp"
 
 #include "slic3r/GUI/DeviceCore/DevBed.h"
@@ -7,6 +8,8 @@
 #include "slic3r/GUI/DeviceCore/DevManager.h"
 #include "slic3r/GUI/DeviceManager.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/GUI/JusPrin/Testing/FakeBambuAgent.hpp"
+#include "slic3r/Utils/NetworkAgentFactory.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -85,10 +88,9 @@ DiscoveredPrinter snapshot(const std::string& id, MachineObject& machine, const 
     printer.activity = !printer.connected              ? PrinterActivity::Offline :
                        machine.is_in_printing()         ? PrinterActivity::Printing :
                                                           PrinterActivity::Idle;
-    if (machine.last_update_time.time_since_epoch().count() != 0)
-        printer.observed_at_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                     machine.last_update_time.time_since_epoch())
-                                     .count();
+    printer.observed_at_ms = last_heard_ms(machine.last_lan_msg_time_, machine.last_cloud_msg_time_);
+    printer.model_reported = machine.printer_agent_id == BBL_PRINTER_AGENT_ID ||
+                             machine.printer_agent_id == JUSPRIN_FAKE_BAMBU_AGENT_ID;
     printer.selected = &machine == selected;
     read_reported_hardware(machine, printer);
     return printer;

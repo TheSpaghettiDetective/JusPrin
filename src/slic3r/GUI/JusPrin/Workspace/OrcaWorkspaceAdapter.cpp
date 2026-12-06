@@ -29,6 +29,7 @@
 #include "slic3r/GUI/GLCanvas3D.hpp"
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/DeviceCore/DevManager.h"
+#include "slic3r/GUI/DeviceManager.hpp"
 #include "slic3r/GUI/GLToolbar.hpp"
 #include "slic3r/GUI/GUI.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
@@ -42,8 +43,11 @@
 #include "slic3r/GUI/PresetComboBoxes.hpp"
 #include "slic3r/GUI/Plater.hpp"
 #include "slic3r/GUI/JusPrin/PrinterSetup/PrinterDiscovery.hpp"
+#include "slic3r/GUI/JusPrin/Printers/HostLaneReader.hpp"
+#include "slic3r/GUI/JusPrin/Printers/HostLanes.hpp"
 #include "slic3r/GUI/JusPrin/Printers/NamedPrinters.hpp"
 #include "slic3r/GUI/JusPrin/Printers/PresetLookup.hpp"
+#include "slic3r/GUI/JusPrin/Printers/SendConnection.hpp"
 #include "slic3r/GUI/JusPrin/Printers/PrinterNames.hpp"
 #include "slic3r/GUI/JusPrin/Shell/SetupCommands.hpp"
 #include "slic3r/GUI/MainFrame.hpp"
@@ -64,10 +68,12 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -574,6 +580,7 @@ OrcaWorkspaceAdapter::OrcaWorkspaceAdapter(Plater& plater) : m_plater(plater)
     // refuses a plate inside the call that asked for the slice, and a failed
     // run's error is in its completion event.
     m_plater.Bind(EVT_PROCESS_COMPLETED, &OrcaWorkspaceAdapter::on_process_completed, this);
+    m_plater.Bind(EVT_EXPORT_BEGAN, &OrcaWorkspaceAdapter::on_export_began, this);
     add_slice_declined_listener(this, [this] { on_slice_declined(); });
     m_known_slice_state = current_slice_state();
     remember_current_ids();
@@ -590,6 +597,7 @@ OrcaWorkspaceAdapter::~OrcaWorkspaceAdapter()
     m_open_answers.reset();
     m_active_load.reset();
     remove_slice_declined_listener(this);
+    m_plater.Unbind(EVT_EXPORT_BEGAN, &OrcaWorkspaceAdapter::on_export_began, this);
     m_plater.Unbind(EVT_PROCESS_COMPLETED, &OrcaWorkspaceAdapter::on_process_completed, this);
     m_plater.Unbind(EVT_SLICE_STATUS_CHANGED, &OrcaWorkspaceAdapter::on_slice_status_changed, this);
     m_project_subscription.reset();
@@ -1039,6 +1047,16 @@ void OrcaWorkspaceAdapter::on_process_completed(SlicingProcessCompletedEvent& ev
     }
 }
 
+void OrcaWorkspaceAdapter::on_export_began(wxCommandEvent& event)
+{
+    event.Skip();
+    // OrcaSlicer's own handler of this event runs next and may list the
+    // slice's warnings in a box. They are print issues already, and the
+    // chat's model heard them when the slice finished; in the chat the box
+    // read as a failed send while the send went on.
+    OrcaMessages::note_cause({OrcaMessages::Cause::Kind::Slice, {}, {}, true});
+}
+
 void OrcaWorkspaceAdapter::on_slice_declined()
 {
     wxASSERT(wxIsMainThread());
@@ -1121,6 +1139,8 @@ WorkspaceSnapshot OrcaWorkspaceAdapter::snapshot() const
     result.setup.project_path  = into_u8(m_plater.get_project_filename(".3mf"));
     if (const PresetBundle* presets = wxGetApp().preset_bundle; presets != nullptr) {
         result.setup.printer_preset = presets->printers.get_selected_preset().name;
+        // The test print_dialog_open makes (ShellController::open_print_dialog).
+        result.setup.printer_connection = Printers::selected_printer_has_connection();
         if (presets->printers.get_edited_preset().printer_technology() == ptFFF) {
             result.setup.process_preset = presets->prints.get_edited_preset().name;
             Search::OptionsSearcher& searcher = m_plater.sidebar().get_searcher();
@@ -2430,6 +2450,18 @@ std::vector<PrinterDevice> OrcaWorkspaceAdapter::printers() const
 {
     wxASSERT(wxIsMainThread());
     std::vector<PrinterDevice> result;
+    // The app reads each named printer's print host itself, as the printer's
+    // card on Home and the printer menu do. Orca's device entry for the host
+    // hears from the printer only when the profile's printer agent follows
+    // it, which Orca's default agent never does.
+    std::map<std::string, std::string> host_printers; // device id -> named printer
+    for (const Printers::NamedPrinter& named : Printers::named_printers())
+        if (const Preset* preset = wxGetApp().preset_bundle->printers.find_preset(named.name, false, true)) {
+            const std::string& host = preset->config.opt_string("print_host");
+            if (!host.empty())
+                host_printers.emplace(MachineObject::dev_id_from_address(host, preset->config.opt_string("printhost_port")),
+                                      named.name);
+        }
     // The fork's own discovery, asked to include what it normally hides:
     // setup offers printers you can connect to now, but "what printers do I
     // have" is a different question and an unreachable one is a real answer.
@@ -2439,6 +2471,7 @@ std::vector<PrinterDevice> OrcaWorkspaceAdapter::printers() const
         device.name       = found.name;
         device.model      = found.device_model_id;
         device.connection = found.connection;
+        device.model_reported = found.model_reported;
         device.activity   = found.activity == PrinterSetup::PrinterActivity::Printing ? "printing" :
                             found.activity == PrinterSetup::PrinterActivity::Idle     ? "idle" :
                                                                                         "offline";
@@ -2447,6 +2480,19 @@ std::vector<PrinterDevice> OrcaWorkspaceAdapter::printers() const
             device.nozzle_diameter = std::round(found.nozzle_diameter * 100.) / 100.;
         if (found.observed_at_ms != 0)
             device.observed_at_ms = found.observed_at_ms;
+        if (const auto named = host_printers.find(found.stable_id); !found.connected && named != host_printers.end())
+            if (const auto status = Printers::host_status(named->second)) {
+                switch (Printers::listed_activity(*status)) {
+                case Printers::ListedActivity::Unknown: device.activity.clear(); break;
+                case Printers::ListedActivity::Offline: device.activity = "offline"; break;
+                case Printers::ListedActivity::Idle: device.activity = "idle"; break;
+                case Printers::ListedActivity::Printing: device.activity = "printing"; break;
+                }
+                if (status->last_connected)
+                    device.observed_at_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                status->last_connected->time_since_epoch())
+                                                .count();
+            }
         for (const auto& spool : found.spools) {
             device.materials.push_back(spool.name);
             device.material_types.push_back(spool.material);

@@ -173,6 +173,8 @@ private:
     void on_slice_status_changed(wxCommandEvent& event);
     void follow_slice_status();
     void on_process_completed(SlicingProcessCompletedEvent& event);
+    // A sliced file starts being written, to export or to send.
+    void on_export_began(wxCommandEvent& event);
     // OrcaSlicer was asked to slice and started nothing (SliceRequests.hpp).
     void on_slice_declined();
     // Records on the active plate why its slice did not succeed, as the

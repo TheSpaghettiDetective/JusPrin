@@ -56,8 +56,9 @@ public:
     void cancel(const std::string& id);
     // The upload whose notification has these words failed: its entry ends
     // failed with `detail`, and does not start again while OrcaSlicer holds
-    // the notification. False when no such upload is running.
-    bool fail_upload(const std::string& notice_text, const std::string& detail);
+    // the notification. Returns the entry's id; empty when no such upload
+    // is running.
+    std::string fail_upload(const std::string& notice_text, const std::string& detail);
 
 private:
     struct Running

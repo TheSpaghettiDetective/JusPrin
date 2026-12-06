@@ -5218,6 +5218,59 @@ TEST_CASE("the page's cancel reaches the app only while the work can be stopped"
     CHECK(last_work(harness)["state"] == "failed");
 }
 
+TEST_CASE("the model answers a failure the chat shows as a failed entry, from a note the page does not draw", "[agent][work]")
+{
+    auto agent_owner = std::make_unique<RecordingAgent>();
+    RecordingAgent* agent = agent_owner.get();
+    Harness harness{AgentServicePtr(std::move(agent_owner))};
+    harness.handshake();
+
+    const std::string upload = harness.host.begin_work("upload", "plate_1.gcode -> 127.0.0.1:5030", false);
+    harness.host.finish_work(upload, "failed", "Error uploading to print host: Forbidden");
+    CHECK(agent->requests.empty());
+    harness.host.tell_failed_work(upload);
+
+    const json* added = harness.last_of_type("message_added");
+    REQUIRE(added != nullptr);
+    const json& note = (*added)["payload"]["message"];
+    CHECK(note["role"] == "note");
+    CHECK(note["failedWork"] == upload);
+    // The model replies on its own, to the entry's words.
+    harness.pump_all();
+    REQUIRE(agent->requests.size() >= 1);
+    CHECK(agent->requests.front().note ==
+          "This failed, and the app showed it in the chat. plate_1.gcode -> 127.0.0.1:5030: Error uploading to print host: Forbidden");
+
+    // The note keeps what it reports when the chat is read back.
+    const auto stored = harness.host.conversation();
+    CHECK(std::any_of(stored.begin(), stored.end(),
+                      [&upload](const ConversationMessage& message) { return message.failed_work == upload; }));
+}
+
+TEST_CASE("the model answers a send that failed in OrcaSlicer's send window, from a note the page does not draw", "[agent][work]")
+{
+    auto agent_owner = std::make_unique<RecordingAgent>();
+    RecordingAgent* agent = agent_owner.get();
+    Harness harness{AgentServicePtr(std::move(agent_owner))};
+    harness.handshake();
+
+    harness.host.tell_failed_send("Failed to upload the file to the printer's storage. Please try again.");
+
+    const json* added = harness.last_of_type("message_added");
+    REQUIRE(added != nullptr);
+    const json& note = (*added)["payload"]["message"];
+    CHECK(note["role"] == "note");
+    CHECK(note["shownInWindow"] == true);
+    // The model replies on its own, to the window's words.
+    harness.pump_all();
+    REQUIRE(agent->requests.size() >= 1);
+    CHECK(agent->requests.front().note ==
+          "This failed, and the app showed it in the send window. Failed to upload the file to the printer's storage. Please try again.");
+
+    const auto stored = harness.host.conversation();
+    CHECK(std::any_of(stored.begin(), stored.end(), [](const ConversationMessage& message) { return message.shown_in_window; }));
+}
+
 TEST_CASE("work cut off when its project was closed reads as interrupted", "[agent][work]")
 {
     Harness harness{std::make_unique<RecordingAgent>()};

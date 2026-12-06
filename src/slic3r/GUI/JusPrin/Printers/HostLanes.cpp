@@ -263,6 +263,22 @@ HostActivity host_activity(const KlipperState& state)
     return HostActivity::Ready;
 }
 
+ListedActivity listed_activity(const HostStatus& status)
+{
+    if (status.link == HostLink::Unreachable)
+        return ListedActivity::Offline;
+    if (status.link != HostLink::Reachable || !status.klipper)
+        return ListedActivity::Unknown;
+    switch (host_activity(*status.klipper)) {
+    case HostActivity::Ready: return ListedActivity::Idle;
+    case HostActivity::Printing:
+    case HostActivity::Paused: return ListedActivity::Printing;
+    case HostActivity::Starting: return ListedActivity::Unknown;
+    case HostActivity::KlipperDown: return ListedActivity::Offline;
+    }
+    return ListedActivity::Unknown;
+}
+
 HostStatus HostReadings::status(const std::string& key, Clock::time_point now) const
 {
     std::lock_guard<std::mutex> lock(m_mutex);

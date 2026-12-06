@@ -1017,13 +1017,16 @@ TEST_CASE("printers are listed with what they reported and when", "[tools][print
     // A printer the app has heard nothing from is still a printer the user
     // has, and reports nothing rather than zeros.
     const Workspace::PrinterDevice silent{"OLD002", "Shelf printer", "X1", "cloud", "offline"};
-    h.workspace.set_printers_for_testing({busy, silent});
+    // A print host that answers without saying what its printer is doing.
+    const Workspace::PrinterDevice host{"192.168.1.30", "192.168.1.30", "Flashforge AD5X", "", ""};
+    h.workspace.set_printers_for_testing({busy, silent, host});
 
     const std::string action = h.coordinator.submit({"printer_list", "{}"}, "m-1").action_id;
     h.pump_to_completion(action);
     const auto result = json::parse(h.coordinator.find(action)->result_json);
     CHECK(registry.validate_output(*registry.find("printer_list"), result));
-    REQUIRE(result["items"].size() == 2);
+    REQUIRE(result["items"].size() == 3);
+    CHECK_FALSE(result["items"][2].contains("activity"));
     CHECK(result["items"][0]["activity"] == "printing");
     CHECK(result["items"][0]["nozzleDiameter"] == 0.4);
     CHECK(result["items"][0]["materials"][0] == "Bambu PLA Basic");
@@ -1104,6 +1107,38 @@ TEST_CASE("the printer section sets what is configured beside what the machine s
     configured.plate_type       = "smooth pei plate";
     h.workspace.set_configured_printer_for_testing(configured);
     CHECK(inspect()["mismatches"].empty());
+}
+
+TEST_CASE("a model the printer did not report is never a mismatch", "[tools][printer]")
+{
+    Harness h;
+    FakeProductState store;
+    h.coordinator.set_product_state(&store);
+    auto inspect = [&h]() {
+        const std::string id = h.coordinator.submit({"workspace_inspect", R"({"sections":["printer"]})"}, "m-1").action_id;
+        h.coordinator.pump();
+        REQUIRE(h.coordinator.find(id)->state == ToolState::Succeeded);
+        return json::parse(h.coordinator.find(id)->result_json)["printer"];
+    };
+
+    Workspace::ConfiguredPrinter configured;
+    configured.preset = "Creality K2 Pro 0.4 nozzle";
+    configured.model  = "Creality_K2_Pro";
+    h.workspace.set_configured_printer_for_testing(configured);
+
+    // A print host's device entry carries the model of the preset that was
+    // selected when the app made it, here one a file had switched to.
+    Workspace::PrinterDevice device;
+    device.id = "192.168.1.20"; device.model = "Creality Hi"; device.selected = true;
+    h.workspace.set_printers_for_testing({device});
+    CHECK(inspect()["mismatches"].empty());
+
+    // A Bambu Lab printer says what it is.
+    device.model_reported = true;
+    h.workspace.set_printers_for_testing({device});
+    const auto mismatches = inspect()["mismatches"];
+    REQUIRE(mismatches.size() == 1);
+    CHECK(mismatches[0] == json{{"what", "model"}, {"configured", "Creality_K2_Pro"}, {"observed", "Creality Hi"}, {"source", "device"}});
 }
 
 TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][printer][setup]")

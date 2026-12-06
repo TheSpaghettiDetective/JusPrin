@@ -858,6 +858,35 @@
             std::cerr << "HARNESS MESSAGE NOTE printer '" << printer << "' start G-code edit dropped\n";
         }, self->om_quiet_and(), {}});
 
+        // -- A sliced file starts being written. Plater's handler lists the
+        //    slice's warnings in a box, which the print issues say already;
+        //    in the chat it read as a failed send while the send went on. --
+        steps.push_back({"om_export_began", [self] {
+            wxCommandEvent began(EVT_EXPORT_BEGAN);
+            began.SetEventObject(wxGetApp().plater());
+            wxGetApp().plater()->GetEventHandler()->ProcessEvent(began);
+            const OrcaMessages::Cause cause = OrcaMessages::current_cause();
+            self->check(cause.kind == OrcaMessages::Cause::Kind::Slice, "export_warnings_are_about_the_slice");
+            self->check(cause.told_elsewhere, "export_warnings_are_told_by_the_print_issues");
+        }, self->om_quiet_and(), {}});
+
+        // -- A send to a Bambu printer fails in OrcaSlicer's send window, as
+        //    PrintJob says it from its worker thread. The window shows it;
+        //    the chat's model reads it in a note the page does not draw. ---
+        steps.push_back({"om_bambu_send_failed", [self] {
+            self->om_mark();
+            std::thread([] { OrcaMessages::send_failed("Failed to send the print job. Please try again."); }).join();
+        }, self->om_quiet_and(), [self] {
+            const Agent::ProjectStateDocument& document = self->persistence().document();
+            const auto messages = document.messages(document.active_conversation_id());
+            const bool told = std::any_of(messages.begin(), messages.end(), [](const Agent::ConversationMessage& message) {
+                return message.role == Agent::MessageRole::Note && message.shown_in_window &&
+                       message.text == "Failed to send the print job. Please try again.";
+            });
+            self->check(told, "bambu_send_failure_is_a_note_for_the_model");
+            self->check(self->om_new_entries().empty(), "bambu_send_failure_makes_no_chat_entry");
+        }});
+
         // -- The printer refuses a print job while the person is on Home,
         //    with the chat pane collapsed. ---------------------------------
         steps.push_back({"om_on_home", [self] {

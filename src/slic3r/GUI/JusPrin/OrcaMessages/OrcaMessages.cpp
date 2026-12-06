@@ -351,6 +351,20 @@ std::optional<int> take_modal(wxDialog& dialog, bool shown_by_listener)
     return std::nullopt;
 }
 
+void send_failed(const std::string& words)
+{
+    BOOST_LOG_TRIVIAL(info) << "OrcaSlicer's send window says the send failed: " << words;
+    if (wxTheApp == nullptr)
+        return;
+    // PrintJob says it from its worker thread.
+    wxTheApp->CallAfter([words] {
+        if (taking() && g_view.tell_send_failure)
+            g_view.tell_send_failure(words);
+    });
+}
+
+void send_failed(wxDialog& box) { send_failed(Workspace::read_dialog(box).text); }
+
 void note_refused_page(const std::string& page) { take(TakenMessage::From::PageSwitch, {}, page); }
 
 const std::vector<TakenMessage>& taken_messages() { return taken_store(); }

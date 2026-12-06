@@ -145,6 +145,14 @@ void write_message_fields(json& entry, const ConversationMessage& message)
         entry["forModel"] = message.for_model;
     else
         entry.erase("forModel");
+    if (!message.failed_work.empty())
+        entry["failedWork"] = message.failed_work;
+    else
+        entry.erase("failedWork");
+    if (message.shown_in_window)
+        entry["shownInWindow"] = true;
+    else
+        entry.erase("shownInWindow");
 }
 
 // Nothing for a message whose role a newer build added: this build cannot say
@@ -177,6 +185,8 @@ std::optional<ConversationMessage> read_message(const json& entry)
     message.issue_context    = entry.value("issueContext", "");
     message.receipt          = entry.value("receipt", "");
     message.for_model        = entry.value("forModel", "");
+    message.failed_work      = entry.value("failedWork", "");
+    message.shown_in_window  = entry.value("shownInWindow", false);
     return message;
 }
 

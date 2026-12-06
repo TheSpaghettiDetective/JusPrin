@@ -152,6 +152,14 @@ struct HostStatus
     std::optional<std::chrono::system_clock::time_point> last_connected;
 };
 
+// What a printer behind a print host is doing, from the host's latest
+// reading, as the app's list of printers gives it to the AI: Unknown while
+// nothing has been read lately, while Klipper is starting, and for a host
+// that answers without saying what its printer is doing.
+enum class ListedActivity { Unknown, Offline, Idle, Printing };
+
+ListedActivity listed_activity(const HostStatus& status);
+
 // A reading counts for as long as a Bambu printer's pushed data does
 // (PrinterSetup::has_recent_printer_data): three missed polls.
 inline constexpr std::chrono::seconds kHostReadingFresh{30};

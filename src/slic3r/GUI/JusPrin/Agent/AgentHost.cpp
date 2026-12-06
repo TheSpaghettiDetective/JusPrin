@@ -31,6 +31,7 @@
 #include <fstream>
 #include <ios>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -127,6 +128,10 @@ json message_json(const ConversationMessage& message)
         result["issueContext"] = json::parse(message.issue_context, nullptr, false);
     if (!message.receipt.empty())
         result["receipt"] = json::parse(message.receipt, nullptr, false);
+    if (!message.failed_work.empty())
+        result["failedWork"] = message.failed_work;
+    if (message.shown_in_window)
+        result["shownInWindow"] = true;
     return result;
 }
 
@@ -2187,6 +2192,54 @@ void AgentHost::finish_work(const std::string& id, const std::string& state, con
     if (const std::optional<WorkEntry> finished = m_persistence.document().finish_work(id, state, detail, m_persistence.timestamp())) {
         send_work(*finished);
     }
+}
+
+void AgentHost::tell_failed_work(const std::string& id)
+{
+    ProjectStateDocument& document = m_persistence.document();
+    std::optional<WorkEntry> failed;
+    for (const WorkEntry& entry : document.work())
+        if (entry.id == id)
+            failed = entry;
+    // Gone with the project that owned it, as finish_work allows.
+    if (!failed)
+        return;
+    if (failed->state != "failed")
+        throw std::logic_error("jusprin-agent-bridge: telling the model about work that did not fail: " + id);
+
+    ConversationMessage note;
+    note.id          = document.allocate_message_id();
+    note.role        = MessageRole::Note;
+    note.state       = MessageState::Complete;
+    note.text        = failed->title + ": " + failed->detail;
+    note.for_model   = "This failed, and the app showed it in the chat. " + note.text;
+    note.failed_work = id;
+    note.created_at  = m_persistence.timestamp();
+    document.append_message(failed->conversation_id, note, note.created_at);
+    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    // As a finished slice is: the model speaks to it without the person
+    // asking. Without a model to answer, the note waits for the person's
+    // next message.
+    if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready())
+        start_turn(note.id);
+}
+
+void AgentHost::tell_failed_send(const std::string& words)
+{
+    ProjectStateDocument& document = m_persistence.document();
+    ConversationMessage   note;
+    note.id              = document.allocate_message_id();
+    note.role            = MessageRole::Note;
+    note.state           = MessageState::Complete;
+    note.text            = words;
+    note.for_model       = "This failed, and the app showed it in the send window. " + words;
+    note.shown_in_window = true;
+    note.created_at      = m_persistence.timestamp();
+    document.append_message(document.active_conversation_id(), note, note.created_at);
+    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    // As tell_failed_work: the model speaks to it without the person asking.
+    if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready())
+        start_turn(note.id);
 }
 
 void AgentHost::send_work(const WorkEntry& work)

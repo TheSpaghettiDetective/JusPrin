@@ -173,6 +173,12 @@ export interface WireMessage {
   // could not speak about it (fileReportCard).
   fileReport?: FileReport;
   fileReportCard?: boolean;
+  // Notes: the failed work entry this note tells the model about. The page
+  // draws the entry, so it draws nothing for the note.
+  failedWork?: string;
+  // Notes: a failure the person saw in one of OrcaSlicer's own windows, such
+  // as a send the send window says failed. The page draws nothing for it.
+  shownInWindow?: boolean;
   // User messages sent from a print-issue bubble on the canvas: the issue,
   // its target and the freshness of the evidence, for the model. The page
   // draws the message's text and nothing from here.

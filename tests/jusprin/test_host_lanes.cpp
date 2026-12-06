@@ -7,6 +7,7 @@
 
 #include "slic3r/GUI/JusPrin/Printers/HostLanes.hpp"
 
+#include <optional>
 #include <string>
 
 using namespace Slic3r::GUI::JusPrin::Printers;
@@ -371,4 +372,25 @@ TEST_CASE("a reading keeps what Klipper said, and when the printer was last conn
     CHECK_FALSE(status.camera);
     REQUIRE(status.last_connected);
     CHECK(*status.last_connected == wall);
+}
+
+TEST_CASE("the printer list says what a print host's reading says, and nothing it does not", "[host-lanes]")
+{
+    const auto with = [](HostLink link, std::optional<std::string> klippy, std::string print = "standby") {
+        HostStatus status;
+        status.link = link;
+        if (klippy)
+            status.klipper = KlipperState{*klippy, "", print};
+        return status;
+    };
+    // Not read lately: nothing is known.
+    CHECK(listed_activity(with(HostLink::Checking, std::nullopt)) == ListedActivity::Unknown);
+    CHECK(listed_activity(with(HostLink::Unreachable, std::nullopt)) == ListedActivity::Offline);
+    // OctoPrint, Flashforge and the like answer without saying what they do.
+    CHECK(listed_activity(with(HostLink::Reachable, std::nullopt)) == ListedActivity::Unknown);
+    CHECK(listed_activity(with(HostLink::Reachable, "ready")) == ListedActivity::Idle);
+    CHECK(listed_activity(with(HostLink::Reachable, "ready", "printing")) == ListedActivity::Printing);
+    CHECK(listed_activity(with(HostLink::Reachable, "ready", "paused")) == ListedActivity::Printing);
+    CHECK(listed_activity(with(HostLink::Reachable, "startup")) == ListedActivity::Unknown);
+    CHECK(listed_activity(with(HostLink::Reachable, "shutdown", "printing")) == ListedActivity::Offline);
 }

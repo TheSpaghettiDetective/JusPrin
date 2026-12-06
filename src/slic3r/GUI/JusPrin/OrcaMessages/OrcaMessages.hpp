@@ -123,6 +123,9 @@ struct View
     std::function<bool()> save_before_dropping_changes;
     // Told of each message as it is taken.
     std::function<void(const TakenMessage&)> show;
+    // Told of a send that failed in OrcaSlicer's send window, with the words
+    // the window showed (send_failed).
+    std::function<void(const std::string& words)> tell_send_failure;
 };
 void install(View view);
 void uninstall();
@@ -165,6 +168,13 @@ bool take_app_message(const wxString& text);
 bool take_printer_message(const MachineObject* printer, const wxString& text, const wxString& title);
 // GUI::show_error, through report_error_box (Workspace/FileLoads.hpp).
 bool take_error(const std::string& text, wxWindow* parent);
+// A send to a Bambu printer failed, and OrcaSlicer's send window shows the
+// person these words: PrintJob::process's error line, SelectMachineDialog's
+// "Send Failed" box. The window still shows them; the chat's model is told.
+// Any thread.
+void send_failed(const std::string& words);
+// The same for a box that says it, with the words the box shows. GUI thread.
+void send_failed(wxDialog& box);
 
 // The modal hook's rule for a window no listener answered: the id ShowModal
 // returns instead of showing it, or nothing to show it. A window a listener

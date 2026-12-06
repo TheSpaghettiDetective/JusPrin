@@ -911,7 +911,7 @@ std::vector<ToolDefinition> make_definitions()
          {"materialColours", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
          {"nozzleDiameter", number_schema()}, {"observedAt", string_schema()}, {"progressPercent", integer_schema()},
          {"job", string_schema()}, {"nozzleTemperature", number_schema()}, {"bedTemperature", number_schema()}},
-        {"id", "name", "model", "connection", "activity", "materials"});
+        {"id", "name", "model", "connection", "materials"});
     const json printer_section = object_schema(
         {{"configured", object_schema({{"preset", string_schema()}, {"model", string_schema()},
                                        {"nozzleDiameters", {{"type", "array"}, {"items", number_schema()}}},
@@ -1227,7 +1227,7 @@ std::vector<ToolDefinition> make_definitions()
                                                               {"materials", array_schema(id, 16)},
                                                               {"materialColours", array_schema(id, 16)},
                                                               {"observedAt", id}},
-                                                             {"id", "name", "model", "connection", "activity", "materials"}), 25)},
+                                                             {"id", "name", "model", "connection", "materials"}), 25)},
                         {"truncated", boolean_schema()}, {"sessionId", id}, {"revision", revision}},
                        {"items", "truncated", "sessionId", "revision"}),
          ActionClass::ReadOnly, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::PrinterList},
@@ -1668,7 +1668,7 @@ std::vector<ToolDefinition> make_definitions()
                        {"handle", "started", "slicing", "sessionId", "revision"}),
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::SliceStart},
         {"print_dialog_open", L("Open the print dialog"),
-         "Open the app's own send dialog, the way the Print button does: Select Machine for a printer on Bambu's network, the upload dialog for a print host. Call it only when the person asks to print; getting a print ready never opens it. With plateId (default the active plate) it sends that plate's current slice, and is refused with needs_step naming slice_start when the plate has no valid slice. With gcode, a G-code from the workspace's printHistory (its 8 hex digits), it prints that G-code again from the copy the project kept, byte for byte, not a fresh slice; it is refused when the copy is gone or is not kept for the printer selected now (slice again instead). The dialog fills itself in and the call sets nothing in it. It opens after the call returns, and the call reports nothing about a send: the person presses Send there. Changes no project state.",
+         "Open the app's own send dialog, the way the Print button does: Select Machine for a printer on Bambu's network, the upload dialog for a print host. Call it only when the person asks to print; getting a print ready never opens it. It is refused when the workspace's printerConnection is false: the selected printer has no connection set up, and the sliced file can only be exported. With plateId (default the active plate) it sends that plate's current slice, and is refused with needs_step naming slice_start when the plate has no valid slice. With gcode, a G-code from the workspace's printHistory (its 8 hex digits), it prints that G-code again from the copy the project kept, byte for byte, not a fresh slice; it is refused when the copy is gone or is not kept for the printer selected now (slice again instead). The dialog fills itself in and the call sets nothing in it. It opens after the call returns, and the call reports nothing about a send: the person presses Send there. Changes no project state.",
          object_schema({{"plateId", id}, {"gcode", {{"type", "string"}, {"pattern", "^[0-9a-f]{8,64}$"}}}}),
          object_schema({{"opened", boolean_schema()}, {"dialog", {{"type", "string"}, {"enum", json::array({"select_machine", "print_host"})}}},
                         {"note", string_schema()}, {"sessionId", id}, {"revision", revision}},

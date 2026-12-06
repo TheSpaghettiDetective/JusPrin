@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -24,6 +26,10 @@ struct DiscoveredPrinter
     // Zero when it never has: a printer known from a previous session but not
     // heard from since is a real state, and a fabricated timestamp is not.
     std::int64_t observed_at_ms{0};
+    // Whether device_model_id is the printer's own word. Only Bambu Lab
+    // printers announce their model; for any other, the device entry holds
+    // the model of a preset the app selected when it made the entry.
+    bool model_reported{false};
     // What the printer reported about itself; zero or empty when it has not said.
     double nozzle_diameter{0.};
     std::string ams_name;
@@ -43,6 +49,19 @@ struct DiscoveredPrinter
     std::optional<double> nozzle_temperature;
     std::optional<double> bed_temperature;
 };
+
+// When a device last said anything, from the times its last messages came in
+// over the local network and the cloud, as milliseconds since the epoch; zero
+// when neither ever has. A device entry's own update time is not used: Orca
+// resets it whenever the entry is selected, which no message from the printer
+// caused.
+inline std::int64_t last_heard_ms(std::chrono::system_clock::time_point lan, std::chrono::system_clock::time_point cloud)
+{
+    const auto latest = std::max(lan, cloud);
+    if (latest.time_since_epoch().count() == 0)
+        return 0;
+    return std::chrono::duration_cast<std::chrono::milliseconds>(latest.time_since_epoch()).count();
+}
 
 struct PrinterCandidate
 {

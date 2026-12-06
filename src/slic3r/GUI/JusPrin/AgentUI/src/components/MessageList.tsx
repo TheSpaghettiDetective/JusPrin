@@ -293,6 +293,10 @@ export function MessageList({
   // when the load replaced the project, as the Chat/System Line; an import
   // into the open project has its change row ("Import Object: …") already.
   const bubble = (message: Message, after?: ReactNode): ReactNode => {
+    // A failure the chat already shows as a failed entry, or one OrcaSlicer's
+    // own window showed: the note is the model's copy, and the model's reply
+    // follows it.
+    if (message.role === 'note' && (message.failedWork || message.shownInWindow)) return null;
     if (message.role === 'note' && message.fileReport) {
       if (message.fileReportCard) return <FileNotesCard report={message.fileReport} />;
       return message.fileReport.projectOpened ? openedLine(message, message.fileReport, messages[0]?.id === message.id) : null;

@@ -273,7 +273,8 @@ json printer_device_result(const Workspace::PrinterDevice& device)
 {
     bool truncated = false;
     json entry{{"id", device.id}, {"name", label(device.name, truncated)}, {"model", device.model},
-               {"connection", device.connection}, {"activity", device.activity}, {"materials", json::array()}};
+               {"connection", device.connection}, {"materials", json::array()}};
+    if (!device.activity.empty()) entry["activity"] = device.activity;
     for (const std::string& material : device.materials)
         if (entry["materials"].size() < 16) entry["materials"].push_back(label(material, truncated));
     // Beside materials, entry for entry, once any spool says its colour.
@@ -334,7 +335,9 @@ json printer_section_result(const Workspace::ConfiguredPrinter& configured,
         if (device->bed_temperature) observed["bedTemperature"] = *device->bed_temperature;
         result["observed"] = std::move(observed);
 
-        if (!configured.model.empty() && !device->model.empty() && configured.model != device->model)
+        // A model the printer did not report is the app's own copy of some
+        // preset's, so it says nothing about the machine.
+        if (device->model_reported && !configured.model.empty() && !device->model.empty() && configured.model != device->model)
             mismatch("model", configured.model, device->model, "device");
         if (device->nozzle_diameter && !configured.nozzle_diameters.empty() &&
             std::abs(*device->nozzle_diameter - configured.nozzle_diameters.front()) > 1e-3) {

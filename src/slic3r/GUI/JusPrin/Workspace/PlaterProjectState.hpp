@@ -27,6 +27,9 @@ namespace Slic3r::GUI {
 // compiling or linking; it cannot go quietly wrong. PrintIssueMonitor is the
 // one listener.
 wxDECLARE_EVENT(EVT_PROCESS_COMPLETED, Slic3r::SlicingProcessCompletedEvent);
+// The same for the event that starts writing a sliced file, to export or send:
+// Plater's handler of it lists the slice's warnings in a box.
+wxDECLARE_EVENT(EVT_EXPORT_BEGAN, wxCommandEvent);
 
 class PlaterProjectState
 {

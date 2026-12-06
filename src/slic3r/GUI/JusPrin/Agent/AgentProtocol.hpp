@@ -333,6 +333,12 @@ struct ConversationMessage
     // Notes: what the model reads in place of the text, when the line the
     // page draws says less than the model needs.
     std::string               for_model;
+    // Notes: the failed work entry this note tells the model about. The page
+    // draws the entry, so it draws nothing for the note.
+    std::string               failed_work;
+    // Notes: a failure the person saw in one of OrcaSlicer's own windows, such
+    // as a send the send window says failed. The page draws nothing for it.
+    bool                      shown_in_window{false};
     // User messages sent from a print-issue bubble: the issue, its target and
     // the freshness of the evidence (JSON), which the model reads beside the
     // text and the page does not draw.
