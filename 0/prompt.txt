@@ -1,0 +1,19 @@
+Yes, add it
+
+---
+
+<!-- reply 1 -->
+> The send result: not quite. The tool does exactly what it tells the AI. Its description says it "reports nothing about a send: the person presses Send there". That follows your decision on 2026-10-26 that the AI only opens OrcaSlicer's own send window and never sends. What's missing is a step after that: nothing tells the AI later that an upload failed. One line in the tool's answer is half-true. It says "A send that happens shows in the print history", but a failed send shows nowhere the AI can see. In two chats the person had to type the printer's error in.
+
+Sounds like the correct solution here is to listen to the events coming back from the printer and feed the events back to the original chat, right? Is it even possible to do that? If not, what's the solution?
+
+---
+
+<!-- reply 1 -->
+> Three things on screen for one failure. The person already gets OrcaSlicer's own error box and the failed entry in the chat. The AI's reply would be a third. The reply is the useful one, though, because it says what to do next.
+
+if there is already a failed entry in the chat, why do we still need to do anything here? Shouldn't the AI model respond to the new failure?
+
+---
+
+My understanding is that events like this should coming as a developer notes, right? I am pretty sure at some point we have made decision on this. Check git log and session history to see why they're not happening already.
