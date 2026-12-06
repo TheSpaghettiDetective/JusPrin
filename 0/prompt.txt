@@ -1,0 +1,81 @@
+After you are done, capture the screenshots for how it'll work in a real chat so that I can see if the user experience is intuitive.
+
+---
+
+<task-notification>
+<task-id>bxavmrnue</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/bxavmrnue.output</output-file>
+<status>completed</status>
+<summary>Background command "Build the shell harness and the app with 4 jobs" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b022tvw87</task-id>
+<tool-use-id>toolu_01LmCoLNgV66SDSYyWW9uB2n</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/b022tvw87.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the shell harness messages scenario" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bza0bku5r</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/bza0bku5r.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the harness messages scenario with an output folder" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>biqnh36w5</task-id>
+<tool-use-id>toolu_01NgELFJuRZYczX7n2uXCoQN</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/biqnh36w5.output</output-file>
+<status>completed</status>
+<summary>Background command "Remove my harness data folder and launch the rebuilt test copy" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bwnqfzjkj</task-id>
+<tool-use-id>toolu_01Da28BSi4KNFnF9e4AS1B85</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/bwnqfzjkj.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the include check on the branch's changes" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bl6akpeai</task-id>
+<tool-use-id>toolu_018JxNoDyV1CaxqNrYSGWeXG</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/bl6akpeai.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the include check with the job count fixed" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bhjfppgf7</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/bhjfppgf7.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the include check, installing the CI's clang-tidy version" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bfzx5f5ih</task-id>
+<tool-use-id>toolu_01Ao6HAwor4Z1eftmcSwXc9T</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/07ef01f7-07ee-4235-96e6-98a2554a2d5a/tasks/bfzx5f5ih.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the include check again" completed (exit code 0)</summary>
+</task-notification>
