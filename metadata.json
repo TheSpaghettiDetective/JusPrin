@@ -1,0 +1,24 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9772K771SQE1B8JWZ5NQZPK",
+  "strategy": "manual-commit",
+  "branch": "om-printer-switch-keeps-edits",
+  "checkpoints_count": 3,
+  "files_touched": null,
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 1214,
+    "cache_creation_tokens": 1544391,
+    "cache_read_tokens": 131823906,
+    "output_tokens": 310947,
+    "api_call_count": 607
+  }
+}
