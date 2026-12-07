@@ -1,0 +1,13 @@
+<task-notification>
+<task-id>b9sgoex4u</task-id>
+<summary>Monitor event: "parent-commit harness build finishes"</summary>
+<event>[Monitor expired after 30m with no events delivered. Re-arm it if you still need the watch — and widen the filter if silence was unexpected.]</event>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bo7j6wnj5</task-id>
+<summary>Monitor event: "parent-commit harness build finishes"</summary>
+<event>[Monitor expired after 30m with no events delivered. Re-arm it if you still need the watch — and widen the filter if silence was unexpected.]</event>
+</task-notification>

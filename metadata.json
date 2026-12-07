@@ -3,8 +3,10 @@
   "checkpoint_id": "01M9772K771SQE1B8JWZ5NQZPK",
   "strategy": "manual-commit",
   "branch": "om-printer-switch-keeps-edits",
-  "checkpoints_count": 3,
-  "files_touched": null,
+  "checkpoints_count": 7,
+  "files_touched": [
+    "tests/shell/orca_messages_scenario.inc"
+  ],
   "sessions": [
     {
       "metadata": "/0/metadata.json",
@@ -12,13 +14,20 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 1214,
-    "cache_creation_tokens": 1544391,
-    "cache_read_tokens": 131823906,
-    "output_tokens": 310947,
-    "api_call_count": 607
+    "input_tokens": 1304,
+    "cache_creation_tokens": 1767796,
+    "cache_read_tokens": 138096571,
+    "output_tokens": 328420,
+    "api_call_count": 652
   }
 }
