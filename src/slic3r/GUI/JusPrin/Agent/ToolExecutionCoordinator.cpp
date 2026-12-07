@@ -20,6 +20,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 
 #include "libslic3r/format.hpp"
@@ -131,7 +132,8 @@ Workspace::ExportRequest export_request(const json& arguments)
     const Workspace::ProjectSessionId session(std::stoull(arguments["sessionId"].get<std::string>()));
     Workspace::ExportRequest request;
     request.kind      = arguments["kind"];
-    request.path      = arguments["path"];
+    // None: the person picks the place in the system's Save window.
+    request.path      = arguments.value("path", std::string());
     request.overwrite = arguments.value("overwrite", false);
     if (arguments.contains("plateId"))
         request.plate = Workspace::PlateId(session, std::stoull(arguments["plateId"].get<std::string>()));
@@ -162,6 +164,44 @@ std::vector<std::string> export_slice_warnings(Workspace::IWorkspace& workspace,
     if (report.toolpath_outside)
         warnings.push_back("A toolpath leaves the printable area.");
     return warnings;
+}
+
+// The export's card: what is written where, the license that limits it and
+// what the slice says is wrong with it. With no path yet, what is written.
+ActivityTitle export_title(Workspace::IWorkspace& workspace, const Workspace::ExportRequest& request)
+{
+    std::vector<ActivityTitle> parts;
+    if (request.path.empty()) {
+        parts.push_back(title_of(request.kind == "gcode"       ? L("Export the G-code") :
+                                 request.kind == "sliced_3mf"  ? L("Export the sliced plate") :
+                                 request.kind == "project_3mf" ? L("Export the project") :
+                                 request.kind == "stl"         ? L("Export an STL") :
+                                                                 L("Export the presets in use")));
+    } else {
+        std::error_code error;
+        const bool replaces = std::filesystem::exists(std::filesystem::u8path(request.path), error) && request.kind != "presets";
+        // TRN %1% is a file's path.
+        const char* words = request.kind == "gcode"       ? (replaces ? L("Export the G-code to %1%, replacing it") : L("Export the G-code to %1%")) :
+                            // TRN %1% is a file's path.
+                            request.kind == "sliced_3mf"  ? (replaces ? L("Export the sliced plate to %1%, replacing it") : L("Export the sliced plate to %1%")) :
+                            // TRN %1% is a file's path.
+                            request.kind == "project_3mf" ? (replaces ? L("Export the project to %1%, replacing it") : L("Export the project to %1%")) :
+                            // TRN %1% is a file's path.
+                            request.kind == "stl"         ? (replaces ? L("Export an STL to %1%, replacing it") : L("Export an STL to %1%")) :
+                                                            // TRN %1% is a file's path.
+                                                            L("Export the presets in use to %1%");
+        parts.push_back(title_of(words, request.path));
+    }
+    const std::string license = workspace.project_details().license;
+    if (license_restricts(license))
+        // TRN %1% is a license's name, such as CC BY-NC.
+        parts.push_back(title_of(L("the project's license is %1%"), license));
+    const auto warnings = export_slice_warnings(workspace, request);
+    if (!warnings.empty())
+        // TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
+        parts.push_back(plural_title("the slice has %1% warning: %2%", "the slice has %1% warnings, first: %2%", warnings.size(),
+                                     warnings.front()));
+    return joined_titles(parts, "; ");
 }
 
 Workspace::DivideRequest divide_request(const json& arguments)
@@ -910,37 +950,15 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
 
     if (definition->handler == ToolHandler::ExportFile) {
         // The path is checked, and the card says it, before anything is
-        // written; the license is read from the project now.
-        const auto arguments = json::parse(stored.arguments_json);
-        const auto request   = export_request(arguments);
-        const auto checked   = m_workspace.check_export(request);
+        // written; the license is read from the project now. A call with no
+        // path is checked for all but the place, which the person picks next.
+        const auto request = export_request(json::parse(stored.arguments_json));
+        const auto checked = m_workspace.check_export(request);
         if (!checked.succeeded()) {
             fail(stored, workspace_error_code(checked.error), checked.message);
             return stored;
         }
-        std::error_code error;
-        const bool replaces = std::filesystem::exists(std::filesystem::u8path(request.path), error) && request.kind != "presets";
-        // TRN %1% is a file's path.
-        const char* words = request.kind == "gcode"       ? (replaces ? L("Export the G-code to %1%, replacing it") : L("Export the G-code to %1%")) :
-                            // TRN %1% is a file's path.
-                            request.kind == "sliced_3mf"  ? (replaces ? L("Export the sliced plate to %1%, replacing it") : L("Export the sliced plate to %1%")) :
-                            // TRN %1% is a file's path.
-                            request.kind == "project_3mf" ? (replaces ? L("Export the project to %1%, replacing it") : L("Export the project to %1%")) :
-                            // TRN %1% is a file's path.
-                            request.kind == "stl"         ? (replaces ? L("Export an STL to %1%, replacing it") : L("Export an STL to %1%")) :
-                                                            // TRN %1% is a file's path.
-                                                            L("Export the presets in use to %1%");
-        std::vector<ActivityTitle> parts{title_of(words, request.path)};
-        const std::string license = m_workspace.project_details().license;
-        if (license_restricts(license))
-            // TRN %1% is a license's name, such as CC BY-NC.
-            parts.push_back(title_of(L("the project's license is %1%"), license));
-        const auto warnings = export_slice_warnings(m_workspace, request);
-        if (!warnings.empty())
-            // TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
-            parts.push_back(plural_title("the slice has %1% warning: %2%", "the slice has %1% warnings, first: %2%", warnings.size(),
-                                         warnings.front()));
-        set_title(stored, joined_titles(parts, "; "));
+        set_title(stored, export_title(m_workspace, request));
     }
 
     if (definition->handler == ToolHandler::ObjectMerge) {
@@ -1354,9 +1372,73 @@ bool ToolExecutionCoordinator::finish_pending(const std::string& action_id, Exte
         return true;
     }
     activity->result_json = std::move(outcome.result_json);
-    activity->state       = ToolState::Succeeded;
+    activity->state       = outcome.cancelled ? ToolState::Cancelled : ToolState::Succeeded;
     notify(*activity);
     return true;
+}
+
+ToolExecutionCoordinator::ExtensionResult ToolExecutionCoordinator::run_export(const Workspace::ExportRequest& request)
+{
+    ExtensionResult outcome;
+    outcome.handled = true;
+    Workspace::ExportResult exported;
+    const auto done = m_workspace.export_file(request, exported);
+    if (!done.succeeded()) {
+        outcome.error = ToolError{workspace_error_code(done.error), done.message};
+        return outcome;
+    }
+    const std::string license  = m_workspace.project_details().license;
+    const auto        snapshot = m_workspace.snapshot();
+    json              files    = json::array();
+    for (const std::string& file : exported.files)
+        if (files.size() < 32)
+            files.push_back(file);
+    json result{{"kind", request.kind}, {"files", std::move(files)}, {"bytes", exported.bytes},
+                {"license", license}, {"licenseRestricted", license_restricts(license)},
+                {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}};
+    if (request.kind == "gcode" || request.kind == "sliced_3mf") {
+        result["sliceWarnings"] = json::array();
+        for (const std::string& warning : export_slice_warnings(m_workspace, request))
+            if (result["sliceWarnings"].size() < 8)
+                result["sliceWarnings"].push_back(warning.substr(0, 512));
+    }
+    outcome.result_json = result.dump();
+    return outcome;
+}
+
+bool ToolExecutionCoordinator::export_chosen(const std::string& action_id, std::optional<Workspace::ExportRequest> chosen)
+{
+    const ToolActivity* waiting = find(action_id);
+    if (m_pending.count(action_id) == 0 || waiting == nullptr || waiting->state != ToolState::Running)
+        return false;
+    ExtensionResult outcome;
+    outcome.handled = true;
+    if (!chosen) {
+        // The person's choice, not a failure: nothing to report, and nothing
+        // for the model to try again.
+        outcome.cancelled   = true;
+        outcome.result_json = json{{"saved", false},
+                                   {"message", "The person closed the Save window without saving. Nothing was written. "
+                                               "Do not export again unless they ask."}}
+                                  .dump();
+        return finish_pending(action_id, std::move(outcome));
+    }
+    if (chosen->path.empty())
+        throw std::logic_error("The Save window gave an empty path");
+    // The card names the place now; the app's dialogs the export meets are
+    // answered and listed, as during any call.
+    retitle_pending(action_id, export_title(m_workspace, *chosen));
+    answer_dialogs_while_pending(action_id);
+    // As pump() ends a call whose own code throws: the app's failure, under
+    // the code the host reports, instead of a call that never ends.
+    try {
+        outcome = run_export(*chosen);
+    } catch (const std::exception& error) {
+        outcome       = ExtensionResult{};
+        outcome.handled = true;
+        outcome.error = ToolError{"failed", error.what()};
+    }
+    return finish_pending(action_id, std::move(outcome));
 }
 
 bool ToolExecutionCoordinator::retitle_pending(const std::string& action_id, const ActivityTitle& title)
@@ -2131,28 +2213,20 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
 
     if (definition->handler == ToolHandler::ExportFile) {
         const auto request = export_request(json::parse(activity.arguments_json));
-        Workspace::ExportResult exported;
-        const auto done = m_workspace.export_file(request, exported);
-        if (!done.succeeded()) {
-            fail(activity, workspace_error_code(done.error), done.message);
+        if (request.path.empty()) {
+            // The person picks the place; the call waits for the Save window.
+            if (!m_export_place_chooser)
+                throw std::logic_error("export_file was called with no path and no host shows the Save window");
+            m_pending.emplace(activity.action_id, Pending{});
+            m_export_place_chooser(activity.action_id, request);
             return;
         }
-        const std::string license  = m_workspace.project_details().license;
-        const auto        snapshot = m_workspace.snapshot();
-        json              files    = json::array();
-        for (const std::string& file : exported.files)
-            if (files.size() < 32)
-                files.push_back(file);
-        json result{{"kind", request.kind}, {"files", std::move(files)}, {"bytes", exported.bytes},
-                    {"license", license}, {"licenseRestricted", license_restricts(license)},
-                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}};
-        if (request.kind == "gcode" || request.kind == "sliced_3mf") {
-            result["sliceWarnings"] = json::array();
-            for (const std::string& warning : export_slice_warnings(m_workspace, request))
-                if (result["sliceWarnings"].size() < 8)
-                    result["sliceWarnings"].push_back(warning.substr(0, 512));
+        ExtensionResult outcome = run_export(request);
+        if (outcome.error) {
+            fail(activity, std::move(outcome.error->code), std::move(outcome.error->message));
+            return;
         }
-        activity.result_json = result.dump();
+        activity.result_json = std::move(outcome.result_json);
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2885,8 +2959,12 @@ void ToolExecutionCoordinator::invalidate_pending(const Workspace::WorkspaceChan
     // export of a sliced file was prepared from the previous slice.
     if (Workspace::has_reason(change.reasons, WorkspaceChangeReasons::Slicing))
         for (ToolActivity& activity : m_activities)
-            if (activity.state == ToolState::Running && activity.action_id != m_executing && exports_slice(activity))
+            if (activity.state == ToolState::Running && activity.action_id != m_executing && exports_slice(activity)) {
+                // One waiting for the Save window ends too; the place chosen
+                // afterwards is not used.
+                m_pending.erase(activity.action_id);
                 fail(activity, "stale_workspace", "Nothing was written: the slice this export would write changed. Read the workspace again, then call again.");
+            }
     if ((change.reasons & kInvalidatingReasons) == WorkspaceChangeReasons::None)
         return;
     m_last_invalidating_revision = change.revision;

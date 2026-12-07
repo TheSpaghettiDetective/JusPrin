@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 22:25-0800\n"
+"POT-Creation-Date: 2026-12-07 10:31-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -571,6 +571,89 @@ msgid "The %1% API key was rejected. Update the AI configuration and try again."
 msgstr "%1% API 金鑰遭到拒絕。請更新 AI 設定後再試一次。"
 
 # AI Translated
+msgid "Export the G-code"
+msgstr "匯出 G-code"
+
+# AI Translated
+msgid "Export the sliced plate"
+msgstr "匯出已切片的列印板"
+
+# AI Translated
+msgid "Export the project"
+msgstr "匯出專案"
+
+# AI Translated
+msgid "Export an STL"
+msgstr "匯出 STL"
+
+# AI Translated
+msgid "Export the presets in use"
+msgstr "匯出使用中的預設"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the G-code to %1%, replacing it"
+msgstr "匯出 G-code 至 %1%，並取代原檔"
+
+# AI Translated
+#, boost-format
+msgid "Export the G-code to %1%"
+msgstr "匯出 G-code 至 %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the sliced plate to %1%, replacing it"
+msgstr "匯出已切片的列印板至 %1%，並取代原檔"
+
+# AI Translated
+#, boost-format
+msgid "Export the sliced plate to %1%"
+msgstr "匯出已切片的列印板至 %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the project to %1%, replacing it"
+msgstr "匯出專案至 %1%，並取代原檔"
+
+# AI Translated
+#, boost-format
+msgid "Export the project to %1%"
+msgstr "匯出專案至 %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export an STL to %1%, replacing it"
+msgstr "匯出 STL 至 %1%，並取代原檔"
+
+# AI Translated
+#, boost-format
+msgid "Export an STL to %1%"
+msgstr "匯出 STL 至 %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the presets in use to %1%"
+msgstr "匯出使用中的預設至 %1%"
+
+# AI Translated
+#. TRN %1% is a license's name, such as CC BY-NC.
+#, boost-format
+msgid "the project's license is %1%"
+msgstr "專案的授權為 %1%"
+
+# AI Translated
+#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
+#, boost-format
+msgid "the slice has %1% warning: %2%"
+msgid_plural "the slice has %1% warnings, first: %2%"
+msgstr[0] "切片有 %1% 個警告，第一個：%2%"
+
+# AI Translated
 #. TRN %1% is how many settings, %2% an object's name or a preset's name in quotes, %3% the settings' keys.
 #, boost-format
 msgid "Change %1% setting of %2%: %3%"
@@ -793,69 +876,6 @@ msgstr "以通過 (%2%)、朝向 (%3%) 的平面切割 %1%，下半塊保留為�
 #, boost-format
 msgid "Cut %1% by the plane through (%2%) facing (%3%), keeping the lower piece: %4%"
 msgstr "以通過 (%2%)、朝向 (%3%) 的平面切割 %1%，保留下半塊：%4%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the G-code to %1%, replacing it"
-msgstr "匯出 G-code 至 %1%，並取代原檔"
-
-# AI Translated
-#, boost-format
-msgid "Export the G-code to %1%"
-msgstr "匯出 G-code 至 %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the sliced plate to %1%, replacing it"
-msgstr "匯出已切片的列印板至 %1%，並取代原檔"
-
-# AI Translated
-#, boost-format
-msgid "Export the sliced plate to %1%"
-msgstr "匯出已切片的列印板至 %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the project to %1%, replacing it"
-msgstr "匯出專案至 %1%，並取代原檔"
-
-# AI Translated
-#, boost-format
-msgid "Export the project to %1%"
-msgstr "匯出專案至 %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export an STL to %1%, replacing it"
-msgstr "匯出 STL 至 %1%，並取代原檔"
-
-# AI Translated
-#, boost-format
-msgid "Export an STL to %1%"
-msgstr "匯出 STL 至 %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the presets in use to %1%"
-msgstr "匯出使用中的預設至 %1%"
-
-# AI Translated
-#. TRN %1% is a license's name, such as CC BY-NC.
-#, boost-format
-msgid "the project's license is %1%"
-msgstr "專案的授權為 %1%"
-
-# AI Translated
-#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
-#, boost-format
-msgid "the slice has %1% warning: %2%"
-msgid_plural "the slice has %1% warnings, first: %2%"
-msgstr[0] "切片有 %1% 個警告，第一個：%2%"
 
 # AI Translated
 #. TRN %1% is a list of objects' names, %2% the last name.

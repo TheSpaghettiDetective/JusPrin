@@ -120,6 +120,11 @@ public:
     SliceInspection inspect_slice(const SliceInspectRequest& request) const override;
     CommandResult check_export(const ExportRequest& request) const override;
     CommandResult export_file(const ExportRequest& request, ExportResult& result) override;
+    // The system's Save window for an export the AI asked for with no path,
+    // as OrcaSlicer's own exports show it: their titles and file types, the
+    // last export's folder, a name from the project and plate. The request
+    // with the place the person chose, or nothing when they closed it.
+    std::optional<ExportRequest> choose_export_place(const ExportRequest& request);
     CommandResult cancel_slice(bool& stopped) override;
     CommandResult cancel_job(const std::string& handle, bool& stopped) override;
     CommandResult preview_divide(ObjectId id, const DivideRequest& request, DivideResult& result) const override;

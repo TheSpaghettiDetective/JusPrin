@@ -6,9 +6,11 @@
 #include "OrcaWorkspaceAdapter.hpp"
 #include "ProjectAutosave.hpp"
 #include "ProjectVersionStore.hpp"
+#include "slic3r/GUI/JusPrin/OrcaMessages/OwnDialogs.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
 
+#include "libslic3r/AppConfig.hpp"
 #include "libslic3r/ExtrusionEntity.hpp"
 #include "libslic3r/Format/STL.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
@@ -21,13 +23,18 @@
 #include "slic3r/GUI/GLCanvas3D.hpp"
 #include "slic3r/GUI/GUI.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/Jobs/Worker.hpp"
 #include "slic3r/GUI/PartPlate.hpp"
 #include "slic3r/GUI/Plater.hpp"
 
 #include <boost/algorithm/string/case_conv.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/filesystem/operations.hpp>
 #include <boost/nowide/fstream.hpp>
+#include <wx/defs.h>
+#include <wx/dirdlg.h>
+#include <wx/filedlg.h>
 #include <wx/image.h>
 #include <wx/mstream.h>
 #include <wx/thread.h>
@@ -35,7 +42,9 @@
 #include <algorithm>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 
 namespace Slic3r::GUI::JusPrin::Workspace {
@@ -304,29 +313,31 @@ SliceInspection OrcaWorkspaceAdapter::inspect_slice(const SliceInspectRequest& r
 CommandResult OrcaWorkspaceAdapter::check_export(const ExportRequest& request) const
 {
     wxASSERT(wxIsMainThread());
-    const fs::path path = fs::path(request.path);
-    boost::system::error_code error;
-    if (!path.is_absolute())
-        return CommandResult::failure(WorkspaceError::InvalidArgument, "The export path must be absolute");
-    const bool folder = request.kind == "presets";
-    const fs::path directory = folder ? path : path.parent_path();
-    if (!fs::is_directory(directory, error))
-        return CommandResult::failure(WorkspaceError::InvalidArgument, "The path " + directory.generic_string() + " is not a folder" + (error ? ": " + error.message() : std::string()));
-    // The app's own folders are not export destinations.
-    if (inside(path, fs::path(data_dir())) || inside(path, fs::path(auxiliary_data_dir())))
-        return CommandResult::failure(WorkspaceError::InvalidArgument, "The app's own data folders are not an export destination");
-    const std::string extension = lower_extension(path);
     const std::map<std::string, std::string> wanted{{"gcode", ".gcode"}, {"sliced_3mf", ".3mf"}, {"project_3mf", ".3mf"}, {"stl", ".stl"}};
-    if (!folder) {
-        const auto expected = wanted.find(request.kind);
-        if (expected == wanted.end())
-            return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + request.kind + "\" is not an export kind");
-        if (extension != expected->second)
-            return CommandResult::failure(WorkspaceError::InvalidArgument, "A " + request.kind + " file ends in " + expected->second);
-        if (fs::exists(path, error) && !request.overwrite)
-            return CommandResult::failure(WorkspaceError::InvalidArgument, path.generic_string() + " exists; pass overwrite to replace it");
-        if (fs::is_directory(path, error))
-            return CommandResult::failure(WorkspaceError::InvalidArgument, path.generic_string() + " is a folder");
+    const bool folder = request.kind == "presets";
+    if (!folder && wanted.count(request.kind) == 0)
+        return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + request.kind + "\" is not an export kind");
+    // With no path, the person picks the place next, in the Save window.
+    if (!request.path.empty()) {
+        const fs::path path = fs::path(request.path);
+        boost::system::error_code error;
+        if (!path.is_absolute())
+            return CommandResult::failure(WorkspaceError::InvalidArgument, "The export path must be absolute");
+        const fs::path directory = folder ? path : path.parent_path();
+        if (!fs::is_directory(directory, error))
+            return CommandResult::failure(WorkspaceError::InvalidArgument, "The path " + directory.generic_string() + " is not a folder" + (error ? ": " + error.message() : std::string()));
+        // The app's own folders are not export destinations.
+        if (inside(path, fs::path(data_dir())) || inside(path, fs::path(auxiliary_data_dir())))
+            return CommandResult::failure(WorkspaceError::InvalidArgument, "The app's own data folders are not an export destination");
+        if (!folder) {
+            const std::string& expected = wanted.at(request.kind);
+            if (lower_extension(path) != expected)
+                return CommandResult::failure(WorkspaceError::InvalidArgument, "A " + request.kind + " file ends in " + expected);
+            if (fs::exists(path, error) && !request.overwrite)
+                return CommandResult::failure(WorkspaceError::InvalidArgument, path.generic_string() + " exists; pass overwrite to replace it");
+            if (fs::is_directory(path, error))
+                return CommandResult::failure(WorkspaceError::InvalidArgument, path.generic_string() + " is a folder");
+        }
     }
     if (request.kind == "gcode" || request.kind == "sliced_3mf") {
         PartPlateList& plates = m_plater.get_partplate_list();
@@ -353,6 +364,8 @@ CommandResult OrcaWorkspaceAdapter::check_export(const ExportRequest& request) c
 CommandResult OrcaWorkspaceAdapter::export_file(const ExportRequest& request, ExportResult& result)
 {
     wxASSERT(wxIsMainThread());
+    if (request.path.empty())
+        throw std::logic_error("An export was asked to write with no path");
     if (CommandResult checked = check_export(request); !checked.succeeded())
         return checked;
     const fs::path path = fs::path(request.path);
@@ -445,6 +458,85 @@ CommandResult OrcaWorkspaceAdapter::export_file(const ExportRequest& request, Ex
         m_plater.ProcessWindowEvent(exported);
     }
     return CommandResult::success();
+}
+
+std::optional<ExportRequest> OrcaWorkspaceAdapter::choose_export_place(const ExportRequest& request)
+{
+    wxASSERT(wxIsMainThread());
+    AppConfig&     config = *wxGetApp().app_config;
+    ExportRequest  chosen = request;
+    const auto     app_folder = [this](const std::string& folder) {
+        return inside(fs::path(folder), fs::path(data_dir())) || inside(fs::path(folder), fs::path(auxiliary_data_dir()));
+    };
+    if (request.kind == "presets") {
+        // As OrcaSlicer's own export of the presets in use asks for a folder.
+        std::string start = config.get_last_dir();
+        if (app_folder(start))
+            start.clear();
+        wxDirDialog dialog(&m_plater, _L("Choose a directory"), from_u8(start), wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST);
+        if (OrcaMessages::show_own_modal(dialog) != wxID_OK)
+            return std::nullopt;
+        chosen.path = into_u8(dialog.GetPath());
+        return chosen;
+    }
+
+    // check_export refused any other kind before the call waited.
+    if (request.kind != "gcode" && request.kind != "sliced_3mf" && request.kind != "stl" && request.kind != "project_3mf")
+        throw std::logic_error("\"" + request.kind + "\" is not an export kind");
+
+    // The window, the file type and the name's ending of OrcaSlicer's own
+    // exports (Plater::export_gcode, export_gcode_3mf, get_export_file).
+    struct Kind { GUI::FileType type; wxString title; std::string ending; std::string checked; };
+    const Kind kind = request.kind == "gcode"      ? Kind{FT_GCODE, _L("Save G-code file as:"), ".gcode", ".gcode"} :
+                      request.kind == "sliced_3mf" ? Kind{FT_GCODE_3MF, _L("Save Sliced file as:"), ".gcode.3mf", ".3mf"} :
+                      request.kind == "stl"        ? Kind{FT_STL, _L("Export STL file:"), ".stl", ".stl"} :
+                                                     Kind{FT_3MF, _L("Save file as"), ".3mf", ".3mf"};
+
+    // The name: the object's for one object, else the project's, with the
+    // plate as OrcaSlicer names a plate's G-code (Plater::priv::
+    // get_export_gcode_filename): its name, or its number when there are
+    // several.
+    std::string name = into_u8(m_plater.get_project_name());
+    PartPlateList& plates = m_plater.get_partplate_list();
+    if (request.kind == "stl" && request.objects.size() == 1) {
+        if (const auto object = resolve(request.objects.front()))
+            name = std::filesystem::u8path(m_plater.model().objects[object->index]->name).stem().u8string();
+    } else if (request.kind != "project_3mf") {
+        const int index = plate_index_of(plates, request.plate, m_session);
+        if (index >= 0) {
+            const std::string plate = plates.get_plate(index)->get_plate_name();
+            if (!plate.empty())
+                name += "_" + plate;
+            else if (plates.get_plate_count() > 1)
+                name += "_plate_" + std::to_string(index + 1);
+        }
+    }
+    name = sanitize_file_basename(name);
+    if (name.empty())
+        name = into_u8(_L("Untitled"));
+
+    // The last export's folder, as OrcaSlicer's exports start in; else the
+    // project's, never the app's own.
+    const fs::path project = into_path(m_plater.get_project_filename(".3mf"));
+    std::string    start   = config.get_last_output_dir(project.parent_path().string(), false);
+    if (app_folder(start))
+        start.clear();
+
+    wxFileDialog dialog(&m_plater, kind.title, from_u8(start), from_u8(name + kind.ending), file_wildcards(kind.type),
+                        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    if (OrcaMessages::show_own_modal(dialog) != wxID_OK)
+        return std::nullopt;
+    chosen.path = into_u8(dialog.GetPath());
+    // The window asked before replacing the file it returned. A name typed
+    // without its ending gets it, as OrcaSlicer's exports add it, and the
+    // window never asked about that file.
+    chosen.overwrite = true;
+    if (lower_extension(into_path(dialog.GetPath())) != kind.checked) {
+        chosen.path += kind.checked;
+        chosen.overwrite = false;
+    }
+    config.update_last_output_dir(into_path(dialog.GetPath()).parent_path().string(), false);
+    return chosen;
 }
 
 CommandResult OrcaWorkspaceAdapter::cancel_slice(bool& stopped)

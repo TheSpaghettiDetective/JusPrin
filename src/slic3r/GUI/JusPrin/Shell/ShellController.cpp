@@ -798,6 +798,19 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
             [this](const Agent::ToolExecutionCoordinator::PrintDialogRequest& request) {
                 return open_print_dialog(request);
             });
+        // An export the AI asked for with no path: the person picks the place
+        // in the system's Save window, once the call has returned.
+        m_agent_pane->web_view().host().tools().set_export_place_chooser(
+            [this](const std::string& action_id, const Workspace::ExportRequest& request) {
+                m_frame->CallAfter(reported("choosing where to export", [this, action_id, request] {
+                    if (!m_installed)
+                        return;
+                    std::optional<Workspace::ExportRequest> chosen = m_workspace->choose_export_place(request);
+                    // The window is modal; the app may have closed meanwhile.
+                    if (m_installed)
+                        m_agent_pane->web_view().host().tools().export_chosen(action_id, std::move(chosen));
+                }));
+            });
         m_agent_pane->web_view().host().tools().set_document_boundary_callback(
             [this](const Agent::ToolActivity&) {
                 if (!m_autosave->save_now())

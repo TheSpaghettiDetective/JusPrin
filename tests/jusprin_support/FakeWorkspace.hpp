@@ -428,10 +428,12 @@ public:
 
     CommandResult check_export(const ExportRequest& request) const override
     {
-        if (!std::filesystem::u8path(request.path).is_absolute())
+        // With no path, the person picks the place next, in the Save window.
+        if (!request.path.empty() && !std::filesystem::u8path(request.path).is_absolute())
             return CommandResult::failure(WorkspaceError::InvalidArgument, "The export path must be absolute");
         std::error_code error;
-        if (request.kind != "presets" && std::filesystem::exists(std::filesystem::u8path(request.path), error) && !request.overwrite)
+        if (request.kind != "presets" && !request.path.empty() && std::filesystem::exists(std::filesystem::u8path(request.path), error) &&
+            !request.overwrite)
             return CommandResult::failure(WorkspaceError::InvalidArgument, request.path + " exists; pass overwrite to replace it");
         if (request.plate && std::none_of(m_snapshot.plates.begin(), m_snapshot.plates.end(), [&](const auto& p) { return p.id == *request.plate; }))
             return CommandResult::failure(WorkspaceError::NotFound, "That plate is not in the open project. Read workspace_inspect for the plate ids.");

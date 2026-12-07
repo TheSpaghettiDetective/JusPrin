@@ -9,7 +9,7 @@ How JusPrin keeps your work, and how to open, save and export it.
 
 Names in bold are the words on screen. On a Mac the menus named here are in the menu bar. On Windows and Linux the **File** menu is the **File** button in the title bar, and the other menus are in the menu beside it.
 
-These are the by-hand steps. I can open a file the person attached for them; I cannot save, restore or export a project myself, so for those I give these steps.
+These are the by-hand steps. I can open a file the person attached for them, and export the project as a 3MF file when they ask: the app opens the Save window, where they pick the folder and name, so I never ask them to type a path. I cannot save or restore a project myself, so for those I give these steps.
 
 ## Start a project or open a file
 

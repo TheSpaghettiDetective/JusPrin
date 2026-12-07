@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 22:25-0800\n"
+"POT-Creation-Date: 2026-12-07 10:31-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -578,6 +578,92 @@ msgid "The %1% API key was rejected. Update the AI configuration and try again."
 msgstr "Ключ API %1% відхилено. Оновіть налаштування ШІ та спробуйте ще раз."
 
 # AI Translated
+msgid "Export the G-code"
+msgstr "Експортувати G-code"
+
+# AI Translated
+msgid "Export the sliced plate"
+msgstr "Експортувати нарізану пластину"
+
+# AI Translated
+msgid "Export the project"
+msgstr "Експортувати проєкт"
+
+# AI Translated
+msgid "Export an STL"
+msgstr "Експортувати STL"
+
+# AI Translated
+msgid "Export the presets in use"
+msgstr "Експортувати пресети, що використовуються"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the G-code to %1%, replacing it"
+msgstr "Експортувати G-code у %1% із заміною файлу"
+
+# AI Translated
+#, boost-format
+msgid "Export the G-code to %1%"
+msgstr "Експортувати G-code у %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the sliced plate to %1%, replacing it"
+msgstr "Експортувати нарізану пластину в %1% із заміною файлу"
+
+# AI Translated
+#, boost-format
+msgid "Export the sliced plate to %1%"
+msgstr "Експортувати нарізану пластину в %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the project to %1%, replacing it"
+msgstr "Експортувати проєкт у %1% із заміною файлу"
+
+# AI Translated
+#, boost-format
+msgid "Export the project to %1%"
+msgstr "Експортувати проєкт у %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export an STL to %1%, replacing it"
+msgstr "Експортувати STL у %1% із заміною файлу"
+
+# AI Translated
+#, boost-format
+msgid "Export an STL to %1%"
+msgstr "Експортувати STL у %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the presets in use to %1%"
+msgstr "Експортувати пресети, що використовуються, у %1%"
+
+# AI Translated
+#. TRN %1% is a license's name, such as CC BY-NC.
+#, boost-format
+msgid "the project's license is %1%"
+msgstr "ліцензія проєкту: %1%"
+
+# AI Translated
+#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
+#, boost-format
+msgid "the slice has %1% warning: %2%"
+msgid_plural "the slice has %1% warnings, first: %2%"
+msgstr[0] "у нарізці %1% попередження: %2%"
+msgstr[1] "у нарізці %1% попередження, перше: %2%"
+msgstr[2] "у нарізці %1% попереджень, перше: %2%"
+msgstr[3] "у нарізці %1% попередження, перше: %2%"
+
+# AI Translated
 #. TRN %1% is how many settings, %2% an object's name or a preset's name in quotes, %3% the settings' keys.
 #, boost-format
 msgid "Change %1% setting of %2%: %3%"
@@ -811,72 +897,6 @@ msgstr "Розрізати %1% площиною через (%2%) у напрям
 #, boost-format
 msgid "Cut %1% by the plane through (%2%) facing (%3%), keeping the lower piece: %4%"
 msgstr "Розрізати %1% площиною через (%2%) у напрямку (%3%), залишивши нижню половину: %4%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the G-code to %1%, replacing it"
-msgstr "Експортувати G-code у %1% із заміною файлу"
-
-# AI Translated
-#, boost-format
-msgid "Export the G-code to %1%"
-msgstr "Експортувати G-code у %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the sliced plate to %1%, replacing it"
-msgstr "Експортувати нарізану пластину в %1% із заміною файлу"
-
-# AI Translated
-#, boost-format
-msgid "Export the sliced plate to %1%"
-msgstr "Експортувати нарізану пластину в %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the project to %1%, replacing it"
-msgstr "Експортувати проєкт у %1% із заміною файлу"
-
-# AI Translated
-#, boost-format
-msgid "Export the project to %1%"
-msgstr "Експортувати проєкт у %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export an STL to %1%, replacing it"
-msgstr "Експортувати STL у %1% із заміною файлу"
-
-# AI Translated
-#, boost-format
-msgid "Export an STL to %1%"
-msgstr "Експортувати STL у %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the presets in use to %1%"
-msgstr "Експортувати пресети, що використовуються, у %1%"
-
-# AI Translated
-#. TRN %1% is a license's name, such as CC BY-NC.
-#, boost-format
-msgid "the project's license is %1%"
-msgstr "ліцензія проєкту: %1%"
-
-# AI Translated
-#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
-#, boost-format
-msgid "the slice has %1% warning: %2%"
-msgid_plural "the slice has %1% warnings, first: %2%"
-msgstr[0] "у нарізці %1% попередження: %2%"
-msgstr[1] "у нарізці %1% попередження, перше: %2%"
-msgstr[2] "у нарізці %1% попереджень, перше: %2%"
-msgstr[3] "у нарізці %1% попередження, перше: %2%"
 
 # AI Translated
 #. TRN %1% is a list of objects' names, %2% the last name.

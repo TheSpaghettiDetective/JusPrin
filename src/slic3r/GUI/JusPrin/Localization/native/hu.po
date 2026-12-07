@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 22:25-0800\n"
+"POT-Creation-Date: 2026-12-07 10:31-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -573,6 +573,90 @@ msgid "The %1% API key was rejected. Update the AI configuration and try again."
 msgstr "A(z) %1% API-kulcsot elutasították. Frissítsd az AI-beállításokat, és próbáld újra."
 
 # AI Translated
+msgid "Export the G-code"
+msgstr "G-code exportálása"
+
+# AI Translated
+msgid "Export the sliced plate"
+msgstr "Szeletelt tálca exportálása"
+
+# AI Translated
+msgid "Export the project"
+msgstr "Projekt exportálása"
+
+# AI Translated
+msgid "Export an STL"
+msgstr "STL exportálása"
+
+# AI Translated
+msgid "Export the presets in use"
+msgstr "A használt beállítások exportálása"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the G-code to %1%, replacing it"
+msgstr "G-code exportálása ide: %1%, a meglévő fájl felülírásával"
+
+# AI Translated
+#, boost-format
+msgid "Export the G-code to %1%"
+msgstr "G-code exportálása ide: %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the sliced plate to %1%, replacing it"
+msgstr "Szeletelt tálca exportálása ide: %1%, a meglévő fájl felülírásával"
+
+# AI Translated
+#, boost-format
+msgid "Export the sliced plate to %1%"
+msgstr "Szeletelt tálca exportálása ide: %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the project to %1%, replacing it"
+msgstr "Projekt exportálása ide: %1%, a meglévő fájl felülírásával"
+
+# AI Translated
+#, boost-format
+msgid "Export the project to %1%"
+msgstr "Projekt exportálása ide: %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export an STL to %1%, replacing it"
+msgstr "STL exportálása ide: %1%, a meglévő fájl felülírásával"
+
+# AI Translated
+#, boost-format
+msgid "Export an STL to %1%"
+msgstr "STL exportálása ide: %1%"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the presets in use to %1%"
+msgstr "A használt beállítások exportálása ide: %1%"
+
+# AI Translated
+#. TRN %1% is a license's name, such as CC BY-NC.
+#, boost-format
+msgid "the project's license is %1%"
+msgstr "a projekt licence: %1%"
+
+# AI Translated
+#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
+#, boost-format
+msgid "the slice has %1% warning: %2%"
+msgid_plural "the slice has %1% warnings, first: %2%"
+msgstr[0] "a szeletelés %1% figyelmeztetést adott: %2%"
+msgstr[1] "a szeletelés %1% figyelmeztetést adott, az első: %2%"
+
+# AI Translated
 #. TRN %1% is how many settings, %2% an object's name or a preset's name in quotes, %3% the settings' keys.
 #, boost-format
 msgid "Change %1% setting of %2%: %3%"
@@ -796,70 +880,6 @@ msgstr "%1% vágása a (%2%) ponton átmenő, (%3%) irányba néző síkkal, az 
 #, boost-format
 msgid "Cut %1% by the plane through (%2%) facing (%3%), keeping the lower piece: %4%"
 msgstr "%1% vágása a (%2%) ponton átmenő, (%3%) irányba néző síkkal, az alsó darab megtartása: %4%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the G-code to %1%, replacing it"
-msgstr "G-code exportálása ide: %1%, a meglévő fájl felülírásával"
-
-# AI Translated
-#, boost-format
-msgid "Export the G-code to %1%"
-msgstr "G-code exportálása ide: %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the sliced plate to %1%, replacing it"
-msgstr "Szeletelt tálca exportálása ide: %1%, a meglévő fájl felülírásával"
-
-# AI Translated
-#, boost-format
-msgid "Export the sliced plate to %1%"
-msgstr "Szeletelt tálca exportálása ide: %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the project to %1%, replacing it"
-msgstr "Projekt exportálása ide: %1%, a meglévő fájl felülírásával"
-
-# AI Translated
-#, boost-format
-msgid "Export the project to %1%"
-msgstr "Projekt exportálása ide: %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export an STL to %1%, replacing it"
-msgstr "STL exportálása ide: %1%, a meglévő fájl felülírásával"
-
-# AI Translated
-#, boost-format
-msgid "Export an STL to %1%"
-msgstr "STL exportálása ide: %1%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the presets in use to %1%"
-msgstr "A használt beállítások exportálása ide: %1%"
-
-# AI Translated
-#. TRN %1% is a license's name, such as CC BY-NC.
-#, boost-format
-msgid "the project's license is %1%"
-msgstr "a projekt licence: %1%"
-
-# AI Translated
-#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
-#, boost-format
-msgid "the slice has %1% warning: %2%"
-msgid_plural "the slice has %1% warnings, first: %2%"
-msgstr[0] "a szeletelés %1% figyelmeztetést adott: %2%"
-msgstr[1] "a szeletelés %1% figyelmeztetést adott, az első: %2%"
 
 # AI Translated
 #. TRN %1% is a list of objects' names, %2% the last name.

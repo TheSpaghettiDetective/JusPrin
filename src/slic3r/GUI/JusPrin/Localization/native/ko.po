@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 22:25-0800\n"
+"POT-Creation-Date: 2026-12-07 10:31-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -569,6 +569,89 @@ msgid "The %1% API key was rejected. Update the AI configuration and try again."
 msgstr "%1% API 키가 거부되었습니다. AI 구성을 업데이트하고 다시 시도하세요."
 
 # AI Translated
+msgid "Export the G-code"
+msgstr "G-code 내보내기"
+
+# AI Translated
+msgid "Export the sliced plate"
+msgstr "슬라이스된 플레이트 내보내기"
+
+# AI Translated
+msgid "Export the project"
+msgstr "프로젝트 내보내기"
+
+# AI Translated
+msgid "Export an STL"
+msgstr "STL 내보내기"
+
+# AI Translated
+msgid "Export the presets in use"
+msgstr "사용 중인 사전 설정 내보내기"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the G-code to %1%, replacing it"
+msgstr "G-code를 %1%에 내보내기(덮어쓰기)"
+
+# AI Translated
+#, boost-format
+msgid "Export the G-code to %1%"
+msgstr "G-code를 %1%에 내보내기"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the sliced plate to %1%, replacing it"
+msgstr "슬라이스된 플레이트를 %1%에 내보내기(덮어쓰기)"
+
+# AI Translated
+#, boost-format
+msgid "Export the sliced plate to %1%"
+msgstr "슬라이스된 플레이트를 %1%에 내보내기"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the project to %1%, replacing it"
+msgstr "프로젝트를 %1%에 내보내기(덮어쓰기)"
+
+# AI Translated
+#, boost-format
+msgid "Export the project to %1%"
+msgstr "프로젝트를 %1%에 내보내기"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export an STL to %1%, replacing it"
+msgstr "STL을 %1%에 내보내기(덮어쓰기)"
+
+# AI Translated
+#, boost-format
+msgid "Export an STL to %1%"
+msgstr "STL을 %1%에 내보내기"
+
+# AI Translated
+#. TRN %1% is a file's path.
+#, boost-format
+msgid "Export the presets in use to %1%"
+msgstr "사용 중인 사전 설정을 %1%에 내보내기"
+
+# AI Translated
+#. TRN %1% is a license's name, such as CC BY-NC.
+#, boost-format
+msgid "the project's license is %1%"
+msgstr "프로젝트 라이센스는 %1%"
+
+# AI Translated
+#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
+#, boost-format
+msgid "the slice has %1% warning: %2%"
+msgid_plural "the slice has %1% warnings, first: %2%"
+msgstr[0] "슬라이스 경고 %1%개, 첫 번째: %2%"
+
+# AI Translated
 #. TRN %1% is how many settings, %2% an object's name or a preset's name in quotes, %3% the settings' keys.
 #, boost-format
 msgid "Change %1% setting of %2%: %3%"
@@ -789,69 +872,6 @@ msgstr "(%2%)을(를) 지나고 (%3%) 방향을 향하는 평면으로 %1% 자�
 #, boost-format
 msgid "Cut %1% by the plane through (%2%) facing (%3%), keeping the lower piece: %4%"
 msgstr "(%2%)을(를) 지나고 (%3%) 방향을 향하는 평면으로 %1% 자르기, 아래쪽 조각 유지: %4%"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the G-code to %1%, replacing it"
-msgstr "G-code를 %1%에 내보내기(덮어쓰기)"
-
-# AI Translated
-#, boost-format
-msgid "Export the G-code to %1%"
-msgstr "G-code를 %1%에 내보내기"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the sliced plate to %1%, replacing it"
-msgstr "슬라이스된 플레이트를 %1%에 내보내기(덮어쓰기)"
-
-# AI Translated
-#, boost-format
-msgid "Export the sliced plate to %1%"
-msgstr "슬라이스된 플레이트를 %1%에 내보내기"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the project to %1%, replacing it"
-msgstr "프로젝트를 %1%에 내보내기(덮어쓰기)"
-
-# AI Translated
-#, boost-format
-msgid "Export the project to %1%"
-msgstr "프로젝트를 %1%에 내보내기"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export an STL to %1%, replacing it"
-msgstr "STL을 %1%에 내보내기(덮어쓰기)"
-
-# AI Translated
-#, boost-format
-msgid "Export an STL to %1%"
-msgstr "STL을 %1%에 내보내기"
-
-# AI Translated
-#. TRN %1% is a file's path.
-#, boost-format
-msgid "Export the presets in use to %1%"
-msgstr "사용 중인 사전 설정을 %1%에 내보내기"
-
-# AI Translated
-#. TRN %1% is a license's name, such as CC BY-NC.
-#, boost-format
-msgid "the project's license is %1%"
-msgstr "프로젝트 라이센스는 %1%"
-
-# AI Translated
-#. TRN %1% is how many warnings, %2% the first one, in OrcaSlicer's words.
-#, boost-format
-msgid "the slice has %1% warning: %2%"
-msgid_plural "the slice has %1% warnings, first: %2%"
-msgstr[0] "슬라이스 경고 %1%개, 첫 번째: %2%"
 
 # AI Translated
 #. TRN %1% is a list of objects' names, %2% the last name.

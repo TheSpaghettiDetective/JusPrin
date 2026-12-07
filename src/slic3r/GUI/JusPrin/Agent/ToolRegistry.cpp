@@ -469,9 +469,11 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
         static const std::set<std::string> kinds{"gcode", "sliced_3mf", "project_3mf", "stl", "presets"};
         if (!has_only(arguments, {"sessionId", "kind", "path", "plateId", "objectIds", "overwrite"}) ||
             !arguments.contains("sessionId") || !is_unsigned_string(arguments["sessionId"]) || !arguments.contains("kind") ||
-            !arguments["kind"].is_string() || !kinds.count(arguments["kind"].get<std::string>()) || !arguments.contains("path") ||
-            !arguments["path"].is_string() || arguments["path"].get_ref<const std::string&>().empty() ||
-            arguments["path"].get_ref<const std::string&>().size() > 1024)
+            !arguments["kind"].is_string() || !kinds.count(arguments["kind"].get<std::string>()))
+            return false;
+        // No path: the person picks the place in the Save window.
+        if (arguments.contains("path") && (!arguments["path"].is_string() || arguments["path"].get_ref<const std::string&>().empty() ||
+                                           arguments["path"].get_ref<const std::string&>().size() > 1024))
             return false;
         if (arguments.contains("plateId") && (!is_unsigned_string(arguments["plateId"]) || arguments["kind"] == "project_3mf" ||
                                               arguments["kind"] == "presets"))
@@ -1431,13 +1433,13 @@ std::vector<ToolDefinition> make_definitions()
                        {"handle", "kind", "cancelled", "message", "sessionId", "revision"}),
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::ActivityCancel},
         {"export_file", L("Export a file"),
-         "Write a file to an absolute path the user chose: gcode (a sliced plate's G-code, .gcode), sliced_3mf (a sliced plate with its G-code, .3mf), project_3mf (the whole project, .3mf, without changing which file the project is), stl (objectIds, or a plate's objects, as placed, .stl), or presets (the printer, filament and process presets in use, as files in the folder path). plateId picks the plate for gcode, sliced_3mf and stl (default the active plate). An existing file is replaced only with overwrite. For gcode and sliced_3mf, inspect the current slice with slice_report first and explain unresolved issues relevant to the user's requirements. Other export kinds do not require a slice check.",
+         "Write a file: gcode (a sliced plate's G-code, .gcode), sliced_3mf (a sliced plate with its G-code, .3mf), project_3mf (the whole project, .3mf, without changing which file the project is), stl (objectIds, or a plate's objects, as placed, .stl), or presets (the printer, filament and process presets in use, as files in a folder). Without path, the app opens the system's Save window and the person picks the folder and name there, so when they ask for an export, call this directly; never ask them to type a path. The result lists the file written, or, when they closed the window, says nothing was written. Pass path (absolute; a folder for presets) only when the person named one. plateId picks the plate for gcode, sliced_3mf and stl (default the active plate). A file at path is replaced only with overwrite; the Save window asks the person itself. For gcode and sliced_3mf, inspect the current slice with slice_report first and explain unresolved issues relevant to the user's requirements. Other export kinds do not require a slice check.",
          object_schema({{"sessionId", id},
                         {"kind", {{"type", "string"}, {"enum", json::array({"gcode", "sliced_3mf", "project_3mf", "stl", "presets"})}}},
                         {"path", id}, {"plateId", id},
                         {"objectIds", {{"type", "array"}, {"items", id}, {"minItems", 1}, {"maxItems", 64}}},
                         {"overwrite", boolean_schema()}},
-                       {"sessionId", "kind", "path"}),
+                       {"sessionId", "kind"}),
          object_schema({{"kind", id}, {"files", array_schema(string_schema(), 32)}, {"bytes", integer_schema()},
                         {"license", string_schema()}, {"licenseRestricted", boolean_schema()},
                         {"sliceWarnings", array_schema(string_schema(), 8)},

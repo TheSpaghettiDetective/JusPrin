@@ -79,7 +79,7 @@
     "type": "function"
   },
   {
-    "description": "Write a file to an absolute path the user chose: gcode (a sliced plate's G-code, .gcode), sliced_3mf (a sliced plate with its G-code, .3mf), project_3mf (the whole project, .3mf, without changing which file the project is), stl (objectIds, or a plate's objects, as placed, .stl), or presets (the printer, filament and process presets in use, as files in the folder path). plateId picks the plate for gcode, sliced_3mf and stl (default the active plate). An existing file is replaced only with overwrite. For gcode and sliced_3mf, inspect the current slice with slice_report first and explain unresolved issues relevant to the user's requirements. Other export kinds do not require a slice check.",
+    "description": "Write a file: gcode (a sliced plate's G-code, .gcode), sliced_3mf (a sliced plate with its G-code, .3mf), project_3mf (the whole project, .3mf, without changing which file the project is), stl (objectIds, or a plate's objects, as placed, .stl), or presets (the printer, filament and process presets in use, as files in a folder). Without path, the app opens the system's Save window and the person picks the folder and name there, so when they ask for an export, call this directly; never ask them to type a path. The result lists the file written, or, when they closed the window, says nothing was written. Pass path (absolute; a folder for presets) only when the person named one. plateId picks the plate for gcode, sliced_3mf and stl (default the active plate). A file at path is replaced only with overwrite; the Save window asks the person itself. For gcode and sliced_3mf, inspect the current slice with slice_report first and explain unresolved issues relevant to the user's requirements. Other export kinds do not require a slice check.",
     "name": "export_file",
     "parameters": {
       "additionalProperties": false,
@@ -117,8 +117,7 @@
       },
       "required": [
         "sessionId",
-        "kind",
-        "path"
+        "kind"
       ],
       "type": "object"
     },

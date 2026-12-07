@@ -9,7 +9,7 @@ How to turn a project into a print: slice it, check it, and send it to the print
 
 Names in bold are the words on screen. On a Mac the menus named here are in the menu bar. On Windows and Linux they are in the menu beside the **File** button in the title bar.
 
-These are the by-hand steps. I can slice and check a plate myself with my tools, and open the window that sends a print; the person always sends the print themselves.
+These are the by-hand steps. I can slice and check a plate myself with my tools, and open the window that sends a print; the person always sends the print themselves. When they ask for the G-code as a file, I export it myself: the app opens the Save window, where they pick the folder and name, so I never ask them to type a path.
 
 ## Slice and print
 

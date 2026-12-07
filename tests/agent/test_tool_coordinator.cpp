@@ -10,6 +10,7 @@
 #include "slic3r/GUI/JusPrin/Agent/ToolErrors.hpp"
 #include "slic3r/GUI/JusPrin/Mcp/McpProtocol.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/StoredFormat.hpp"
+#include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 #include "../jusprin_support/CommaLocale.hpp"
 #include "../jusprin_support/FakeProductState.hpp"
 #include "../jusprin_support/FakeWorkspace.hpp"
@@ -2755,6 +2756,81 @@ TEST_CASE("pictures, attachments, slice detail, cancels and exports", "[tools][o
     CHECK(registry.find("export_file")->action_class == ActionClass::Destructive);
     CHECK_FALSE(registry.validate_call(*registry.find("export_file"), json{{"sessionId", session}, {"kind", "project_3mf"}, {"path", target}, {"plateId", "1"}}.dump()).valid());
     CHECK_FALSE(registry.validate_call(*registry.find("export_file"), json{{"sessionId", session}, {"kind", "gcode"}, {"path", target}, {"objectIds", {"1"}}}.dump()).valid());
+    std::filesystem::remove_all(folder);
+}
+
+TEST_CASE("an export with no path waits for the Save window and ends with what the person chose there", "[tools][outputs]")
+{
+    Harness h;
+    const auto& registry = ToolRegistry::instance();
+    const std::string session = std::to_string(h.workspace.snapshot().session.value());
+    const auto plate = h.workspace.snapshot().plates.at(0).id;
+    std::vector<std::pair<std::string, Workspace::ExportRequest>> asked;
+    h.coordinator.set_export_place_chooser(
+        [&asked](const std::string& action_id, const Workspace::ExportRequest& request) { asked.emplace_back(action_id, request); });
+    const auto folder = unique_temp_path("export-place-test");
+    std::filesystem::create_directories(folder);
+    const std::string target = (folder / "plate.gcode").u8string();
+    const json no_path{{"sessionId", session}, {"kind", "gcode"}};
+
+    // A plate with no slice is refused before the window opens.
+    h.workspace.set_plate_sliced(plate, false);
+    const ToolActivity unsliced = h.coordinator.submit({"export_file", no_path.dump()}, "m-1");
+    REQUIRE(unsliced.state == ToolState::Failed);
+    CHECK(unsliced.error->code == "needs_step");
+    CHECK(asked.empty());
+    h.workspace.set_plate_sliced(plate, true);
+    CHECK(registry.validate_call(*registry.find("export_file"), no_path.dump()).valid());
+
+    // The call waits while the window is open, and its card names no place.
+    const ToolActivity cancelled = h.coordinator.submit({"export_file", no_path.dump()}, "m-2");
+    CHECK(cancelled.title == "Export the G-code");
+    for (int tick = 0; tick < 20; ++tick)
+        h.coordinator.pump();
+    REQUIRE(asked.size() == 1);
+    CHECK(asked[0].first == cancelled.action_id);
+    CHECK(asked[0].second.kind == "gcode");
+    CHECK(asked[0].second.path.empty());
+    CHECK(h.coordinator.find(cancelled.action_id)->state == ToolState::Running);
+
+    // Closing the window ends the call cancelled, nothing written, and the
+    // model told so; a late answer changes nothing.
+    REQUIRE(h.coordinator.export_chosen(cancelled.action_id, std::nullopt));
+    const ToolActivity& closed = *h.coordinator.find(cancelled.action_id);
+    REQUIRE(closed.state == ToolState::Cancelled);
+    CHECK_FALSE(closed.error.has_value());
+    const json closed_result = json::parse(closed.result_json);
+    CHECK(closed_result["saved"] == false);
+    CHECK(closed_result["message"].get<std::string>().find("Nothing was written") != std::string::npos);
+    CHECK(h.workspace.exports == 0);
+    Workspace::ExportRequest late = asked[0].second;
+    late.path = target;
+    CHECK_FALSE(h.coordinator.export_chosen(cancelled.action_id, late));
+    CHECK_FALSE(std::filesystem::exists(std::filesystem::u8path(target)));
+
+    // A place chosen in the window is written, and the card names it.
+    const ToolActivity saved = h.coordinator.submit({"export_file", no_path.dump()}, "m-3");
+    h.coordinator.pump();
+    REQUIRE(asked.size() == 2);
+    Workspace::ExportRequest chosen = asked[1].second;
+    chosen.path = target;
+    REQUIRE(h.coordinator.export_chosen(saved.action_id, chosen));
+    const ToolActivity& written = *h.coordinator.find(saved.action_id);
+    REQUIRE(written.state == ToolState::Succeeded);
+    CHECK(written.title == "Export the G-code to " + target);
+    const json written_result = json::parse(written.result_json);
+    CHECK(registry.validate_output(*registry.find("export_file"), written_result));
+    CHECK(written_result["files"] == json::array({target}));
+    CHECK(h.workspace.exports == 1);
+
+    // A path the person gave in the chat is written with no window.
+    const std::string typed = (folder / "typed.gcode").u8string();
+    const ToolActivity direct = h.coordinator.submit({"export_file", json{{"sessionId", session}, {"kind", "gcode"}, {"path", typed}}.dump()}, "m-4");
+    h.pump_to_completion(direct.action_id);
+    REQUIRE(h.coordinator.find(direct.action_id)->state == ToolState::Succeeded);
+    CHECK(json::parse(h.coordinator.find(direct.action_id)->result_json)["files"] == json::array({typed}));
+    CHECK(asked.size() == 2);
+    CHECK(h.workspace.exports == 2);
     std::filesystem::remove_all(folder);
 }
 

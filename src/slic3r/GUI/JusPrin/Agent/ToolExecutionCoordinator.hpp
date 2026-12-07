@@ -102,6 +102,10 @@ public:
         // until finish_pending() gives its outcome, which reaches the model
         // in the same turn.
         bool pending{false};
+        // finish_pending() only: the person closed what the call waited for,
+        // and the call did nothing. It ends cancelled, with result_json saying
+        // so to the model.
+        bool cancelled{false};
     };
     // Typed native extensions still execute inside this coordinator and its
     // state machine. The host uses this for durable manufacturing
@@ -235,6 +239,17 @@ public:
         m_print_dialog_opener = std::move(opener);
     }
 
+    // export_file's way to the system's Save window, which the host owns, for
+    // a call that gave no path. The host shows it after the call returns; the
+    // call waits meanwhile, and the host ends it with export_chosen(): the
+    // request with the place the person chose, or nothing when they closed
+    // the window.
+    using ExportPlaceChooser = std::function<void(const std::string& action_id, const Workspace::ExportRequest& request)>;
+    void set_export_place_chooser(ExportPlaceChooser chooser) { m_export_place_chooser = std::move(chooser); }
+    // False when the call no longer waits: it was cancelled, or went with its
+    // project.
+    bool export_chosen(const std::string& action_id, std::optional<Workspace::ExportRequest> chosen);
+
     // The project chat's rule for saving a preset: the person saves it. A
     // settings preview with persistAs from the in-app Agent then carries a
     // proposal (ToolActivity::proposal_json) the page draws as a card with
@@ -296,6 +311,8 @@ private:
     ToolActivity* find_mutable(const std::string& action_id);
     void          start_running(ToolActivity& activity);
     void          execute(ToolActivity& activity);
+    // export_file's export to a path, as its tool result or its error.
+    ExtensionResult run_export(const Workspace::ExportRequest& request);
     void          fail(ToolActivity& activity, std::string code, std::string message, std::string details_json = "{}");
     // The ids of the regions whose geometry is still found, and, after a
     // change, those of them that no longer are: what a place, divide or
@@ -355,6 +372,7 @@ private:
     std::function<void(const Workspace::LoadReport&)>                m_agent_project_opened;
     CalibrationProject                                               m_calibration;
     std::function<PrintDialogOutcome(const PrintDialogRequest&)>     m_print_dialog_opener;
+    ExportPlaceChooser                                               m_export_place_chooser;
     std::function<void(const ToolActivity&)>                         m_proposal_saved;
     bool                             m_saves_need_approval{false};
     // The preview an approve_proposal is submitting the apply for.
