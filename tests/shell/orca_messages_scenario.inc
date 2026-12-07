@@ -1092,9 +1092,12 @@
         }});
 
         // -- A printer switch with unsaved changes in the printer, the
-        //    filament and the process, to a printer that keeps the same
-        //    filament and process: OrcaSlicer's Discard drops all three. The
-        //    person rewinds. ----------------------------------------------------
+        //    filament and the process, to a printer that takes the same
+        //    filament and process: OrcaSlicer's Discard drops the printer's
+        //    changes. The filament and process stay selected with theirs,
+        //    because JusPrin turns off Remember printer configuration, which
+        //    would load the filament and process last used on that printer.
+        //    The person rewinds. ------------------------------------------------
         steps.push_back({"om_edits_before_printer_switch", [self] {
             if (!om_taking())
                 return;
@@ -1121,8 +1124,11 @@
             const OmProjectState after = self->om_state();
             om_log_state("printer_switch_after", after);
             self->check(!opened, "printer_switch_all_edits_asks_nothing");
-            self->check(after.printer == self->m_om_named && !after.printer_dirty && !after.filament_dirty && !after.process_dirty,
-                        "printer_switch_all_edits_drops_all_three");
+            self->check(after.printer == self->m_om_named && !after.printer_dirty, "printer_switch_all_edits_drops_the_printer_changes");
+            const OmProjectState& before = self->m_om_before;
+            self->check(after.filament == before.filament && after.filament_dirty && after.notes == before.notes &&
+                            after.process == before.process && after.process_dirty && after.density == before.density,
+                        "printer_switch_all_edits_keeps_the_filament_and_process_changes");
         }});
         steps.push_back({"om_rewind_printer_switch", [self] {
             if (om_taking())
