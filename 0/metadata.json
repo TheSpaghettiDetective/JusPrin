@@ -1,0 +1,111 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9BMA7FV1MVAD1TSN09H6PJV",
+  "session_id": "0002cc60-5d8c-4924-89f9-69e16a1e92a9",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-08T20:07:57.699448Z",
+  "branch": "claude/guide-question-export-action",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "scripts/check_guide.py"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "a37250004a4c",
+  "checkpoint_transcript_start": 376,
+  "transcript_lines_at_start": 376,
+  "compact_transcript_start": 39,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01NtcZSNC4argb5KEnP7LaiM",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "obico-account-ops"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "a37250004a4c",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 112,
+        "end": 113,
+        "entry_ids": [
+          "59fd7356-d8ea-441e-8200-ea69fa19b76d"
+        ],
+        "tool_use_id": "toolu_01NtcZSNC4argb5KEnP7LaiM"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01NtcZSNC4argb5KEnP7LaiM"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: obico-account-ops",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "claude-skill-toolu_01L5M6Yt8Ag1xi9jjSch1xGC",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "obico-gmail"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "a37250004a4c",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 326,
+        "end": 327,
+        "entry_ids": [
+          "c1093763-01e9-4ae3-b41e-1c90bd7e6d4a"
+        ],
+        "tool_use_id": "toolu_01L5M6Yt8Ag1xi9jjSch1xGC"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01L5M6Yt8Ag1xi9jjSch1xGC"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: obico-gmail",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "initial_attribution": {
+    "calculated_at": "2026-12-08T20:07:57.625055Z",
+    "agent_lines": 7,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 7,
+    "total_lines_changed": 7,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
