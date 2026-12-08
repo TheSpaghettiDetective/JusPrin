@@ -2,11 +2,12 @@
   "cli_version": "0.10.5",
   "checkpoint_id": "01M99JV5R91ZDNR9YMT5EWZH8S",
   "strategy": "manual-commit",
-  "checkpoints_count": 2,
+  "checkpoints_count": 3,
   "files_touched": [
     "docs/guide/changing-a-model.md",
     "src/slic3r/GUI/JusPrin/AgentUI/src/skills/guide-changing-a-model/SKILL.md",
     "tests/project_prompt/guide_questions.json",
+    "tests/project_prompt/project_tools.json",
     "tests/shell/guide_checks.json",
     "tests/shell/model_edits_scenario.inc"
   ],
@@ -17,13 +18,20 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 270,
-    "cache_creation_tokens": 466031,
-    "cache_read_tokens": 31697613,
-    "output_tokens": 53952,
-    "api_call_count": 135
+    "input_tokens": 276,
+    "cache_creation_tokens": 472444,
+    "cache_read_tokens": 32769046,
+    "output_tokens": 55005,
+    "api_call_count": 138
   }
 }
