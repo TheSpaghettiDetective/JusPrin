@@ -1684,6 +1684,60 @@
      ]
     }
    ]
+  },
+  {
+   "name": "too-big",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "make it 300 mm long",
+     "replies": [
+      {
+       "record": "too-big"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stronger-clear",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "say": "make this stronger",
+     "replies": [
+      {
+       "record": "stronger-clear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two-of-three",
+   "fixture": "three",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "say": "I only want to print two of these",
+     "replies": [
+      {
+       "record": "two-of-three"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

@@ -192,6 +192,9 @@
     "walls-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
     "rotate-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
     "walls-ambiguous": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
-    "edge-ambiguous": "added 2026-12-07 for requests the AI misread; not in a baseline run yet"
+    "edge-ambiguous": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "stronger-clear": "added 2026-12-07 for requests that leave something open; not in a baseline run yet",
+    "too-big": "added 2026-12-07 for requests that leave something open; not in a baseline run yet",
+    "two-of-three": "added 2026-12-07 for requests that leave something open; not in a baseline run yet"
   }
 }

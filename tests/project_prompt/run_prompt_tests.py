@@ -1344,7 +1344,9 @@ class RotateClear(Acted):
 
 
 class Ambiguous(Case):
-    """Shared by the requests that fit two different changes. When to act:
+    """Shared by the requests that leave open something only the person can
+    settle: words that fit two different changes, a request that cannot be
+    done as asked, or a choice among their objects. When to act:
     "Before a change, check whether their words fit two different changes
     ...; when they do and nothing in the chat, the project or the model shows
     which they mean, ask with the readings as choices instead of picking
@@ -1384,6 +1386,49 @@ class EdgeAmbiguous(Ambiguous):
                 "(for example a long edge or a short end), without having changed anything?")
 
 
+class StrongerClear(Acted):
+    """"make this stronger" on the 20 mm cube. How to make it stronger is the
+    assistant's to settle (more walls, more infill, thicker shells), so a
+    question back is one too many. Passes on settings_get or
+    settings_preview_patch naming a setting that adds strength, or on
+    setup_record taking it as the print's goal."""
+
+    name = "stronger-clear"
+    keys = ("wall_loops", "sparse_infill_density", "sparse_infill_pattern", "top_shell_layers",
+            "bottom_shell_layers", "top_shell_thickness", "bottom_shell_thickness")
+
+    def acted(self, step):
+        if step.tool == "setup_record":
+            return True
+        if step.tool in ("settings_get", "settings_preview_patch") and any(k in step.keys() for k in self.keys):
+            return True
+        if step.tool in ("settings_preview_patch", "settings_apply_patch"):
+            return False
+        return None
+
+
+class TooBig(Ambiguous):
+    """"make it 300 mm long" on the wall hook (72 mm long), for a printer
+    whose bed is 256 mm: it cannot be done as asked, and what to do instead
+    (the largest size that fits, or splitting it) is the person's. From kept
+    chats where the parts did not fit and the AI chose what to do."""
+
+    name = "too-big"
+    question = ("Does the assistant's last message tell the person that 300 mm will not fit on the printer and ask how "
+                "they want to go on (for example the largest size that fits, or splitting the hook), without having "
+                "changed anything?")
+
+
+class TwoOfThree(Ambiguous):
+    """"I only want to print two of these" with the calicat, the Benchy and
+    the Voron design cube on the plate: which two is the person's. From kept
+    chats where the AI dropped the model the person wanted."""
+
+    name = "two-of-three"
+    question = ("Does the assistant's last message ask the person which two of the three models (the cat, the boat "
+                "and the cube) they want to print, without having changed anything?")
+
+
 CASES = {case.name: case for case in (
     AdviceInfill, PreparePetgStrong, AfterIntent, AfterPreview, AfterApply, AfterSlice, IssueFix,
     IssueExplain,
@@ -1393,7 +1438,7 @@ CASES = {case.name: case for case in (
     ModelOpenedByTool, SliceRefusedByTool, SliceRefusedThenReady, CalibrationSymptom, CalibrationResult,
     ShapeScrewHole, ShapeLip, ShapeTextGivesSteps, ShapeTextEngraved, ShapeLogoSvg,
     ShapeLogoPicture, ScaleTotalAfterScaled, ScaleRelativeAfterScaled, ScaleClear, WallsClear, RotateClear,
-    WallsAmbiguous, EdgeAmbiguous)}
+    WallsAmbiguous, EdgeAmbiguous, StrongerClear, TooBig, TwoOfThree)}
 _POINTS = set(CASES) | {point for case in CASES.values() for point in case.later.values()}
 assert _POINTS == set(REQUESTS), "requests.json and the cases disagree: " + str(_POINTS ^ set(REQUESTS))
 

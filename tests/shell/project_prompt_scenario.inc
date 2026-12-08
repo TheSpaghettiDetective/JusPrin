@@ -128,6 +128,29 @@
             check(m_plater->load_files(std::vector<boost::filesystem::path>{cube}, strategy, false).size() == 1, name + "_cube_loaded");
             check(m_plater->get_partplate_list().get_plate(0)->add_instance(0, 0, true) == 0, name + "_cube_centred");
             m_plater->canvas3D()->reload_scene(true, true);
+        } else if (kind == "three") {
+            // Three different models side by side on one plate, as a person
+            // who added a few prints has: the calicat, the Benchy and the
+            // Voron design cube.
+            check(m_plater->new_project(true, true) != wxID_CANCEL, name + "_new_project");
+            const std::string models = std::string(JUSPRIN_SOURCE_DIR) + "/resources/handy_models/";
+            const auto strategy = LoadStrategy::LoadModel | LoadStrategy::AddDefaultInstances | LoadStrategy::Silence;
+            const std::vector<boost::filesystem::path> files{models + "calicat.drc", models + "3DBenchy.drc",
+                                                             models + "Voron_Design_Cube_v7.drc"};
+            check(m_plater->load_files(files, strategy, false).size() == 3, name + "_models_loaded");
+            PartPlateList& plates = m_plater->get_partplate_list();
+            for (int object = 0; object < 3; ++object)
+                check(plates.get_plate(0)->add_instance(object, 0, true) == 0, name + "_model_centred");
+            m_plater->canvas3D()->reload_scene(true, true);
+            // OrcaSlicer's arrange sets them apart; it runs as a job and then
+            // checks the plate again on a timer.
+            m_plater->arrange();
+            check(wait_for([this] {
+                      PartPlate* plate = m_plater->get_partplate_list().get_curr_plate();
+                      return m_plater->get_ui_job_worker().is_idle() && !m_plater->is_background_process_update_scheduled() &&
+                             plate != nullptr && plate->can_slice();
+                  }, 30s),
+                  name + "_models_arranged");
         } else {
             load_multi_plate_fixture();
         }
