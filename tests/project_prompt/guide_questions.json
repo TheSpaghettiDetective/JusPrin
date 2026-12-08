@@ -132,6 +132,16 @@
       "answer": "to make them one object with Assemble, then open the Mesh Boolean tool (B, or Modify, then Mesh boolean) and use Difference"
     },
     {
+      "id": "stack",
+      "question": "I have two separate models on the plate. How do I put one on top of the other? When I type a Z height in Move it just drops back down.",
+      "answer": "that a separate object always drops back onto the plate, so first make the two one object with Assemble, then click the upper part in the Plates tab and add the height to Z under Position in Move (or use the Assembly tool); it must not only say to type a Z height"
+    },
+    {
+      "id": "face-to-face",
+      "question": "How do I put the flat bottom of this part flat against the top of the other one, centred?",
+      "answer": "to make them one object with Assemble, open the Assembly tool with Y, click the face that stays, then the face of the part that moves, and click Center coincidence (or lift the part with Move after Assemble)"
+    },
+    {
       "id": "pegs",
       "question": "I'm cutting this in half to print it. How do I add pegs so the halves line up when I glue them?",
       "answer": "to open the cut tool with C, click Add connectors, click the cut face where each peg goes, then click Confirm connectors and Perform cut"

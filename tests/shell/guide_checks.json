@@ -120,18 +120,22 @@
   "changing-a-model": [
     {
       "covers": ["Make a hole or a slot", "Add a box, cylinder or other shape", "Join two parts, or take one out of the other",
-                 "Cut an object in two with pegs", "Give a model fewer triangles"],
+                 "Put one part on top of another", "Cut an object in two with pegs",
+                 "Give a model fewer triangles"],
       "args": ["--model-edits-capture", "{dir}"],
       "checks": ["me_add_negative_cylinder_chosen", "me_cylinder_size_window_shown", "me_negative_part_has_the_typed_size",
                  "me_negative_part_is_selected", "me_m_opens_move_on_the_part", "me_position_zero_centres_the_hole_in_the_object",
                  "me_plates_tab_lists_the_selected_negative_part", "me_cube_part_has_the_typed_size",
                  "me_add_primitive_adds_an_object", "me_b_opens_mesh_boolean", "me_difference_makes_a_new_part",
                  "me_delete_input_removes_the_cube_part", "me_simplify_model_opens_simplify", "me_apply_leaves_fewer_triangles",
-                 "me_assemble_makes_one_object", "me_c_opens_cut", "me_add_connectors_pressed", "me_cut_makes_two_objects",
+                 "me_assemble_makes_one_object", "me_typed_height_drops_a_separate_object_back",
+                 "me_plates_tab_click_selects_the_part", "me_typed_height_stacks_the_part_on_the_other",
+                 "me_stacked_object_stays_on_the_plate", "me_y_opens_the_assembly_tool", "me_c_opens_cut", "me_add_connectors_pressed", "me_cut_makes_two_objects",
                  "me_cut_leaves_a_peg_and_its_hole", "captured_model-edits-hole-parts"],
       "pictures": {
         "hole-parts.png": {"from": "model-edits-hole-parts.png", "crop": [0, 60, 200, 330], "atScreenSize": true},
         "hole-move.png": {"from": "model-edits-hole-move.png", "crop": [0, 0, 1110, 760]},
+        "stacked.png": {"from": "model-edits-stacked.png", "crop": [0, 0, 1110, 1200]},
         "boolean.png": {"from": "model-edits-boolean.png", "crop": [0, 0, 1110, 1180]},
         "connectors.png": {"from": "model-edits-connectors.png", "crop": [0, 0, 1110, 1300]}
       }

@@ -10,6 +10,9 @@
 //   take one part out of another: Mesh Boolean's Difference, Delete input;
 //     then Assemble on two objects
 //   fewer triangles: Modify › Simplify Model, Apply
+//   one part on another: a height typed under Move for an object on its own,
+//     which drops back; then, once assembled, for the part, which stays up;
+//     and Y opens the Assembly tool on the object
 //   cut in two with pegs: Cut, Add connectors, a click on the cut face,
 //     Confirm connectors, Perform cut
 //
@@ -405,7 +408,28 @@
             std::cerr << "HARNESS MODEL EDITS triangles before=" << self->m_me_triangles << " after=" << after << '\n';
             self->check(after < self->m_me_triangles, "me_apply_leaves_fewer_triangles");
             self->check(self->open_tool() == GLGizmosManager::Undefined, "me_apply_closes_simplify");
-            self->model_edits_assemble();
+            self->model_edits_drop_back();
+        });
+    }
+
+    // A height typed under Move for an object on its own: the app drops it
+    // back onto the plate.
+    void model_edits_drop_back()
+    {
+        m_me_sphere_name = m_plater->model().objects[1]->volumes.front()->name;
+        select_then(1, "me_drop_back_object_selected", [self = shared_from_this()] {
+            self->press_canvas_char('m');
+            self->wait_until_settled("me_drop_back_move_open", [self] {
+                self->check(self->open_tool() == GLGizmosManager::Move, "me_m_opens_move_on_the_object");
+                self->type_into_field("##position_z", "30");
+                self->wait_until_settled("me_drop_back_typed", [self] {
+                    const double bottom = self->m_plater->model().objects[1]->instance_bounding_box(0).min.z();
+                    std::cerr << "HARNESS MODEL EDITS separate object bottom after typing 30: " << bottom << '\n';
+                    self->check(std::abs(bottom) < 0.01, "me_typed_height_drops_a_separate_object_back");
+                    self->press_canvas_char('m');
+                    self->wait_until_settled("me_drop_back_move_closed", [self] { self->model_edits_assemble(); });
+                });
+            });
         });
     }
 
@@ -420,7 +444,88 @@
         wait_until_settled("me_assembled", [self = shared_from_this()] {
             self->check(self->m_plater->model().objects.size() == 1, "me_assemble_makes_one_object");
             self->check(self->m_plater->model().objects.front()->volumes.size() >= 3, "me_assembled_object_holds_the_parts");
-            self->model_edits_cut();
+            self->model_edits_stack();
+        });
+    }
+
+    // The sphere, now a part of the assembled object, clicked in the Plates
+    // tab and lifted with Move onto the top of the box.
+    void model_edits_stack()
+    {
+        const ModelObject* mo = m_plater->model().objects.front();
+        m_me_sphere = mo->volumes.size();
+        m_me_box    = mo->volumes.size();
+        for (std::size_t i = 0; i < mo->volumes.size(); ++i)
+            if (mo->volumes[i]->is_model_part())
+                (mo->volumes[i]->name == m_me_sphere_name ? m_me_sphere : m_me_box) = i;
+        check(m_me_sphere < mo->volumes.size() && m_me_box < mo->volumes.size(), "me_assembled_object_has_the_sphere_and_the_box");
+        if (m_me_sphere >= mo->volumes.size() || m_me_box >= mo->volumes.size()) {
+            finish();
+            return;
+        }
+        LeftPane* pane = installed_shell()->left_pane();
+        const auto find_row = [pane](PaneRow::Kind kind, const std::string& name) -> std::optional<PaneRow> {
+            pane->refresh_from_workspace();
+            pane->snapshot();
+            for (const PaneRow& row : pane->rows())
+                if (row.kind == kind && (name.empty() || row.name == name))
+                    return row;
+            return std::nullopt;
+        };
+        if (!find_row(PaneRow::Kind::Volume, m_me_sphere_name))
+            if (const auto object = find_row(PaneRow::Kind::Object, {}); object && !object->expanded)
+                pane->toggle_row(*object);
+        const auto part = find_row(PaneRow::Kind::Volume, m_me_sphere_name);
+        check(part.has_value(), "me_plates_tab_lists_the_sphere_part");
+        if (!part) {
+            finish();
+            return;
+        }
+        pane->activate_row(*part);
+        wait_until_settled("me_stack_part_selected", [self = shared_from_this()] {
+            const Selection& selection = self->prepare_canvas().get_selection();
+            self->check(selection.is_single_volume() && selection.get_first_volume()->volume_idx() == int(self->m_me_sphere),
+                        "me_plates_tab_click_selects_the_part");
+            self->press_canvas_char('m');
+            self->wait_until_settled("me_stack_move_open", [self] {
+                self->check(self->open_tool() == GLGizmosManager::Move, "me_m_opens_move_on_the_sphere");
+                const ModelObject* mo     = self->m_plater->model().objects.front();
+                const double       lift   = self->volume_world_box(0, self->m_me_box).max.z() -
+                                    self->volume_world_box(0, self->m_me_sphere).min.z();
+                const double       target = mo->volumes[self->m_me_sphere]->get_offset().z() + lift;
+                char               typed[32];
+                std::snprintf(typed, sizeof(typed), "%.2f", target);
+                std::cerr << "HARNESS MODEL EDITS sphere lifted by " << lift << ", Z typed " << typed << '\n';
+                self->type_into_field("##position_z", typed);
+                self->wait_until_settled("me_stack_typed", [self] { self->model_edits_stacked(); });
+            });
+        });
+    }
+
+    void model_edits_stacked()
+    {
+        const BoundingBoxf3 box = volume_world_box(0, m_me_box), sphere = volume_world_box(0, m_me_sphere);
+        std::cerr << "HARNESS MODEL EDITS box top=" << box.max.z() << " sphere bottom=" << sphere.min.z() << '\n';
+        check(std::abs(sphere.min.z() - box.max.z()) < 0.05, "me_typed_height_stacks_the_part_on_the_other");
+        check(std::abs(m_plater->model().objects.front()->instance_bounding_box(0).min.z()) < 0.01,
+              "me_stacked_object_stays_on_the_plate");
+        BoundingBoxf3 both = m_plater->model().objects.front()->instance_bounding_box(0);
+        both.offset(10.);
+        // From the front, where the height between the parts shows.
+        prepare_canvas().select_view("front");
+        prepare_canvas().zoom_to_box(both);
+        check(write_canvas_pixels("model-edits-stacked"), "me_captured_stacked");
+        prepare_canvas().select_view("iso");
+        press_canvas_char('m');
+        wait_until_settled("me_stack_move_closed", [self = shared_from_this()] {
+            self->select_then(0, "me_assembly_object_selected", [self] {
+                self->press_canvas_char('y');
+                self->wait_until_settled("me_assembly_open", [self] {
+                    self->check(self->open_tool() == GLGizmosManager::Assembly, "me_y_opens_the_assembly_tool");
+                    self->press_canvas_char('y');
+                    self->wait_until_settled("me_assembly_closed", [self] { self->model_edits_cut(); });
+                });
+            });
         });
     }
 
@@ -489,6 +594,9 @@
     std::size_t                m_me_triangles{0};
     int                        m_me_tries{0};
     std::size_t                m_me_cut_object{0};
+    std::string                m_me_sphere_name;
+    std::size_t                m_me_sphere{0};
+    std::size_t                m_me_box{0};
     std::string                m_me_cut_window;
     wxTimer                    m_me_retry;
     bool                       m_me_retry_bound{false};
