@@ -1,0 +1,55 @@
+Background (from the session that started this one):
+JusPrin 2 went public on 2026-11-13. Kenneth had all 984 kept production chats read for common problems, then ranked them. This one is eighth.
+
+The chats are real users' personal data. Never put user ids, file names, IP addresses or chat text into commits, GitHub, or any outside service.
+
+Constraints:
+- Commit only to your own branch. Don't push, open a PR, or merge into `jusprin-dev` unless Kenneth says so.
+- Follow the shared-Mac build rules in `AGENTS.md`: check the load first, and build with `-j4`.
+- Don't fix a bug you haven't reproduced.
+- Keep reports plain and short, and ask decisions as full questions that start with "Decision needed".
+- Paid model runs need Kenneth's yes first.
+
+Task:
+Look into why JusPrin users get stuck with one filament slot (21 people in the kept production chats), and fix what turns out to be a bug.
+
+Evidence, in the notes folder `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/`:
+- `per-issue/answers_filament_slots.md`: an earlier read of every case, split into what was verified and what was inferred.
+- `per-issue/T17.json`: the 47 problems, each with its chat file and evidence. The transcripts are under `transcripts/`.
+
+What that read found:
+1. 6 people have single-filament printers, where one slot is expected.
+2. 13 people have a printer with an automatic filament changer (Bambu AMS and similar). Their project still starts with one slot, and the AI has no way to add one. The filament button's "Add another filament to this print" can add one. Find why the project starts with one slot. Is it a printer used for the first time? A preset that doesn't say how many filaments the printer holds? Then decide whether the project should start with the printer's real slot count, or whether the AI needs a way to add slots.
+3. A likely bug, read in the code but never run: open a 3MF saved for another printer, then switch back to your own printer, and the model's colour painting is silently erased. This would have hit 5 people. Reproduce it on a built app before changing anything. A separate task may make opening a 3MF switch back to the person's printer automatically. That would hit this same path, so share what you find.
+4. In 6 chats the AI gave wrong directions about filaments or colours. Check what it said against the app and the guide in `docs/guide/`, and fix the guide or the prompt where it's wrong.
+
+Work on a built app with an isolated `--datadir`. For the AMS case, use the fake Bambu printer described in `src/slic3r/GUI/JusPrin/Testing/README.md`. Fix every bug you reproduce, on your own branch, with tests. Bring Kenneth any change that needs new behaviour or new on-screen text as a "Decision needed" question first.
+
+Done means: each of the four points has an answer, and every fix is committed and was checked on the built app.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<!-- reply 1 -->
+> The one thing still waiting on you is the printer chip saying "from the file" for any printer that isn't one of yours. The options are: the same words for every case, tracking where the printer came from, or leaving it.
+
+Explain this to me again.
+
+---
+
+<!-- reply 1 -->
+> The app shows this label whenever the selected printer isn't one of the printers you set up. Nothing checks where the printer actually came from. The words fit the most common case, where you open a 3MF made for someone else's printer and the project switches to that printer. They're wrong whenever something else picks a printer you haven't set up, such as the AI. The printer menu says the same thing in its top line, "From the file · not one of your printers". This has been in jusprin-dev all along, and the filament fix didn't change it.
+
+I don't understand what you are trying to say here. The first you said it was correct, and then you say exactly the same thing, but then you say it's wrong.
+
+---
+
+<!-- reply 1 -->
+> The first claim is true, but the second is false: the AI chose the printer, not a file.
+
+Why did AI choose a printer that the user has never set up? Was the AI going rogue or something?
+
+---
+
+Leave it as it is
