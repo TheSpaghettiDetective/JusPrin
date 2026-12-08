@@ -54,6 +54,13 @@ def main():
     if npx is None:
         sys.exit("npx is not on PATH: the page checks need node")
 
+    if not args.skip_app:
+        try:
+            import PIL  # noqa: F401  run_guide_checks.py needs it to keep the pictures, after the first walk
+        except ImportError:
+            sys.exit(f"{sys.executable} has no Pillow, which the walk needs to keep its pictures.\n"
+                     f"Install it (pip install pillow), or run this script with a Python that has it.")
+
     results = {}
     if not args.skip_app:
         results["the app walk and pictures"] = step(
