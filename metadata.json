@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9BHC6ZPG307C1GKG4XXDAMR",
   "strategy": "manual-commit",
   "branch": "claude/printer-states-for-ai",
-  "checkpoints_count": 3,
+  "checkpoints_count": 9,
   "files_touched": [
     "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp",
     "src/slic3r/GUI/JusPrin/Agent/ToolResults.cpp",
@@ -28,13 +28,27 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 0,
-    "cache_creation_tokens": 0,
-    "cache_read_tokens": 0,
-    "output_tokens": 0,
-    "api_call_count": 0
+    "input_tokens": 140,
+    "cache_creation_tokens": 169677,
+    "cache_read_tokens": 12021575,
+    "output_tokens": 37931,
+    "api_call_count": 70,
+    "subagent_tokens": {
+      "input_tokens": 184,
+      "cache_creation_tokens": 350678,
+      "cache_read_tokens": 13194830,
+      "output_tokens": 47100,
+      "api_call_count": 91
+    }
   }
 }
