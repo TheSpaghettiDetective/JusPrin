@@ -1,0 +1,22 @@
+{
+  "changeSeq": 0,
+  "createdAt": "2026-12-08T06:37:12Z",
+  "id": "1796711832003-32077915859b4a7e",
+  "objects": [
+    {
+      "backupId": 1,
+      "entry": "3D/Objects/Exaltação: 24.11.2026_1.model",
+      "facets": 12,
+      "objectId": 2563,
+      "resource": "1796711832028-6de885931f335ef2",
+      "resourceEntry": "3D/Objects/Exaltação: 24.11.2026_1.model"
+    }
+  ],
+  "openedDigest": "",
+  "openedFrom": "",
+  "projectName": "Exaltação: 24.11",
+  "regions": [],
+  "revision": 1,
+  "schema": 1,
+  "sourcePath": ""
+}

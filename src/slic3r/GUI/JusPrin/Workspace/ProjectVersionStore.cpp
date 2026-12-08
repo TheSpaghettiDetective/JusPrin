@@ -21,6 +21,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 #include <tuple>
 
@@ -91,7 +92,9 @@ bool safe_entry(const std::string& entry)
 
 std::string entry_for(const ModelObject& object)
 {
-    const std::string entry = "3D/Objects/" + object.name + "_" + std::to_string(object.get_backup_id()) + ".model";
+    // The 3MF writer's own name for the object's file, so this is the entry it wrote.
+    const std::string entry = "3D/Objects/" + object_model_file_name(object.name) + "_" +
+                              std::to_string(object.get_backup_id()) + ".model";
     require(safe_entry(entry), "object name cannot be represented safely in a project version: " + object.name);
     return entry;
 }

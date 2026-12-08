@@ -271,6 +271,10 @@ extern bool store_bbs_3mf(const char* path,
 
 extern bool store_bbs_3mf(StoreParams& store_params);
 
+// The name store_bbs_3mf gives an object's own file, before its "_<id>.model" ending: the object's
+// name with the characters a file name cannot hold replaced by '_'.
+extern std::string object_model_file_name(const std::string& object_name);
+
 extern void release_PlateData_list(PlateDataPtrs& plate_data_list);
 
 // backup & restore project

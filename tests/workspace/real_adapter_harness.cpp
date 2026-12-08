@@ -46,6 +46,7 @@
 
 #include <boost/any.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/nowide/filesystem.hpp>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -2814,7 +2815,103 @@ private:
         verify_unknown_preset_checkpoint(*autosave);
         verify_released_project_store(*autosave);
         verify_double_click_opens_once(*autosave);
+        verify_object_name_with_file_name_characters(*autosave);
+        verify_project_saved_with_raw_object_file_name(*autosave);
         verify_slice_failure();
+    }
+
+    // OrcaSlicer's Text tool names a part after its text, and "Split to
+    // Objects" names each new object after its part, so an object's name can
+    // hold characters a file name cannot. OrcaSlicer's 3MF writer puts the
+    // name into the path of the object's own file, which the version store
+    // unpacks to disk. The project still saves, restores with the exact name,
+    // and exports. The name is "Exaltação: 24/11/2026" in UTF-8 plus the rest
+    // of the characters OrcaSlicer's own rename refuses.
+    void verify_object_name_with_file_name_characters(ProjectAutosave& autosave)
+    {
+        const std::string name = "Exalta\xC3\xA7\xC3\xA3o: 24/11/2026  <a>\\b|c?d*\"e\"";
+        check(m_plater->new_project(true, true) != wxID_CANCEL, "object_name_new_project");
+        const std::string cube = std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/test_stl/ASCII/20mmbox-LF.stl";
+        check(m_plater->load_files(std::vector<boost::filesystem::path>{cube},
+              LoadStrategy::LoadModel | LoadStrategy::AddDefaultInstances | LoadStrategy::Silence, false).size() == 1,
+              "object_name_cube_loaded");
+        // Saved under the file's name first, so the renamed version reuses a
+        // stored object file that was written under another name.
+        check(autosave.save_now(), "object_name_plain_saved");
+        m_plater->model().objects.front()->name = name;
+        check(autosave.save_now(), "object_name_with_file_name_characters_saved");
+        const std::string named_version = autosave.current_version();
+        m_plater->model().objects.front()->name = "plain";
+        check(autosave.save_now(), "object_name_renamed_back_saved");
+        check(autosave.restore(named_version), "object_name_version_restored");
+        check(m_plater->model().objects.size() == 1, "object_name_restored_one_object");
+        check(!m_plater->model().objects.empty() && m_plater->model().objects.front()->name == name,
+              "object_name_restored_exactly");
+
+        const std::filesystem::path exported = std::filesystem::path(data_dir()) / "object-name-export.3mf";
+        check(autosave.export_copy(exported), "object_name_project_exported");
+        check(m_plater->new_project(true, true) != wxID_CANCEL, "object_name_export_new_project");
+        ShownDialogs dialogs;
+        dialogs.Register();
+        const auto loaded = m_plater->load_files(std::vector<boost::filesystem::path>{exported.string()},
+                                                 LoadStrategy::LoadModel | LoadStrategy::LoadConfig, false);
+        dialogs.Unregister();
+        dialogs.print("OBJECT_NAME_EXPORT_DIALOGS");
+        check(!loaded.empty() && m_plater->model().objects.size() == 1, "object_name_export_opened");
+        check(!m_plater->model().objects.empty() && m_plater->model().objects.front()->name == name,
+              "object_name_export_keeps_name");
+    }
+
+    // tests/data/jusprin_project_store_raw_object_name holds a project saved
+    // before the writer cleaned the object's file name: its files keep the
+    // raw name ("3D/Objects/Exaltação: 24.11.2026_1.model"). Only macOS and
+    // Linux could save one, since Windows refuses the colon. It opens with
+    // its name, and a later version, which reuses the object's stored file
+    // under the cleaned name, restores.
+    void verify_project_saved_with_raw_object_file_name(ProjectAutosave& autosave)
+    {
+#ifndef _WIN32
+        namespace stdfs = std::filesystem;
+        const std::string name = "Exalta\xC3\xA7\xC3\xA3o: 24.11.2026";
+        const auto projects = autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{});
+        check(!projects.empty(), "raw_object_name_store_root_found");
+        if (projects.empty())
+            return;
+        const stdfs::path root  = stdfs::u8path(projects.front().store_path).parent_path();
+        const std::string start = Slic3r::GUI::JusPrin::installed_shell()->persistence()->document().project_id();
+        const stdfs::path saved_projects = stdfs::path(JUSPRIN_SOURCE_DIR) / "tests" / "data" / "jusprin_project_store_raw_object_name";
+        for (const auto& saved : stdfs::directory_iterator(saved_projects)) {
+            if (!saved.is_directory())
+                continue;
+            const std::string id = saved.path().filename().string();
+            stdfs::remove_all(root / id);
+            stdfs::copy(saved.path(), root / id, stdfs::copy_options::recursive);
+            check(autosave.open_managed_project(id), "raw_object_name_project_opens");
+            check(m_plater->model().objects.size() == 1, "raw_object_name_model_loaded");
+            check(!m_plater->model().objects.empty() && m_plater->model().objects.front()->name == name,
+                  "raw_object_name_kept");
+            const std::string cube = std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/test_stl/ASCII/20mmbox-LF.stl";
+            check(m_plater->load_files(std::vector<boost::filesystem::path>{cube},
+                  LoadStrategy::LoadModel | LoadStrategy::AddDefaultInstances | LoadStrategy::Silence, false).size() == 1,
+                  "raw_object_name_second_object_added");
+            check(autosave.save_now(), "raw_object_name_two_objects_saved");
+            const std::string two_objects = autosave.current_version();
+            const auto versions = autosave.history();
+            check(!versions.empty() && versions.back().objects.size() == 2 &&
+                      versions.back().objects.front().entry != versions.back().objects.front().resource.entry,
+                  "raw_object_name_stored_file_reused_under_cleaned_name");
+            m_plater->model().objects.back()->name = "second";
+            check(autosave.save_now(), "raw_object_name_rename_saved");
+            check(autosave.restore(two_objects), "raw_object_name_later_version_restored");
+            check(m_plater->model().objects.size() == 2, "raw_object_name_restored_two_objects");
+            check(!m_plater->model().objects.empty() && m_plater->model().objects.front()->name == name,
+                  "raw_object_name_restored_exactly");
+            check(autosave.open_managed_project(start), "raw_object_name_project_left");
+            stdfs::remove_all(root / id);
+        }
+#else
+        (void) autosave;
+#endif
     }
 
     // Records every dialog Orca shows and closes it with OK, so a test never
@@ -3687,6 +3784,11 @@ int main(int argc, char** argv)
     using namespace Slic3r;
     using namespace Slic3r::GUI;
     using namespace Slic3r::GUI::JusPrin::Workspace;
+
+    // As the app's own main does (src/OrcaSlicer.cpp): boost::filesystem reads
+    // a std::string path as UTF-8. Without it, on Windows, OrcaSlicer's 3MF
+    // reader does not find a file whose name has a character outside ASCII.
+    boost::nowide::nowide_filesystem();
 
     const fs::path original_directory = fs::current_path();
     const fs::path data_directory = fs::temp_directory_path() / fs::unique_path("jusprin-workspace-%%%%-%%%%-%%%%");

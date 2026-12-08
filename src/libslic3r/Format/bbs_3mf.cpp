@@ -6360,6 +6360,19 @@ void PlateData::parse_filament_info(GCodeProcessorResult *result)
         return result;
     }
 
+    // An object's name can hold characters a file name cannot: the Text tool names a part after
+    // its text, and splitting an object into objects names each one after its part. So the
+    // object's own file is named after a cleaned copy. The name itself is stored in the model's
+    // metadata and is not changed.
+    std::string object_model_file_name(const std::string& object_name)
+    {
+        std::string cleaned = object_name;
+        for (char& c : cleaned)
+            if (std::strchr("<>:/\\|?*\"", c) != nullptr)
+                c = '_';
+        return cleaned;
+    }
+
     // backup mesh-only
     bool _BBS_3MF_Exporter::save_object_mesh(const std::string& temp_path, ModelObject const & object, int obj_id)
     {
@@ -6370,7 +6383,7 @@ void PlateData::parse_filament_info(GCodeProcessorResult *result)
         mz_zip_archive archive;
         mz_zip_zero_struct(&archive);
 
-        auto filename = boost::format("3D/Objects/%s_%d.model") % object.name % obj_id;
+        auto filename = boost::format("3D/Objects/%s_%d.model") % object_model_file_name(object.name) % obj_id;
         std::string filepath = temp_path + "/" + filename.str();
         std::string filepath_tmp = filepath + ".tmp";
         boost::system::error_code ec;
@@ -7357,7 +7370,7 @@ void PlateData::parse_filament_info(GCodeProcessorResult *result)
                     auto & object_data = object_it->second;
 
                     if (m_split_model) {
-                        auto filename = boost::format("3D/Objects/%s_%d.model") % obj->name % backup_id;
+                        auto filename = boost::format("3D/Objects/%s_%d.model") % object_model_file_name(obj->name) % backup_id;
                         object_data.sub_path = "/" + filename.str();
                         object_paths.push_back(filename.str());
                     }
