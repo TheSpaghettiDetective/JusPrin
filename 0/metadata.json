@@ -1,0 +1,94 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9A4EJRT2KZJTW0GMVNG96ZB",
+  "session_id": "1c20bd8d-3d79-4faf-84b0-5afe06009258",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-08T06:11:31.284121Z",
+  "branch": "claude/misread-fixes",
+  "checkpoints_count": 14,
+  "save_step_count": 1,
+  "files_touched": [
+    "tests/project_prompt/README.md",
+    "tests/project_prompt/baseline-claude-cli.json",
+    "tests/project_prompt/baseline.json",
+    "tests/project_prompt/requests.json",
+    "tests/project_prompt/run_prompt_tests.py",
+    "tests/project_prompt/script.json"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "1e818b4d9d82",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 618,
+    "cache_creation_tokens": 2704403,
+    "cache_read_tokens": 55606355,
+    "output_tokens": 214498,
+    "api_call_count": 309,
+    "subagent_tokens": {
+      "input_tokens": 666,
+      "cache_creation_tokens": 1671590,
+      "cache_read_tokens": 55707053,
+      "output_tokens": 196502,
+      "api_call_count": 331
+    }
+  },
+  "session_metrics": {
+    "turn_count": 14
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-08T06:11:30.766621Z",
+    "agent_lines": 10310,
+    "agent_removed": 0,
+    "human_added": 0,
+    "human_modified": 29,
+    "human_removed": 3023,
+    "total_committed": 10310,
+    "total_lines_changed": 13362,
+    "agent_percentage": 77.15910791797636,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 21884,
+      "user_lines_removed": 8,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/skills/entire-search/SKILL.md": 22,
+        ".claude/skills/figma-agent-design/SKILL.md": 132,
+        ".claude/skills/figma-agent-design/agents/openai.yaml": 4,
+        ".claude/skills/figma-agent-design/references/design-system-governance.md": 103,
+        ".claude/skills/figma-agent-design/references/prompt-and-review.md": 124,
+        "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp": 1,
+        "src/slic3r/GUI/JusPrin/AgentUI/src/projectInstructions.fixture.txt": 1,
+        "src/slic3r/GUI/JusPrin/AgentUI/src/projectInstructions.ts": 1,
+        "tests/project_prompt/README.md": 7,
+        "tests/project_prompt/baseline-claude-cli.json": 9,
+        "tests/project_prompt/baseline.json": 8,
+        "tests/project_prompt/project_tools.json": 1,
+        "tests/project_prompt/requests.json": 21103,
+        "tests/project_prompt/run_prompt_tests.py": 159,
+        "tests/project_prompt/script.json": 209
+      },
+      "user_removed_per_file": {
+        "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp": 1,
+        "src/slic3r/GUI/JusPrin/AgentUI/src/projectInstructions.fixture.txt": 1,
+        "src/slic3r/GUI/JusPrin/AgentUI/src/projectInstructions.ts": 1,
+        "tests/project_prompt/baseline-claude-cli.json": 1,
+        "tests/project_prompt/baseline.json": 1,
+        "tests/project_prompt/project_tools.json": 1,
+        "tests/project_prompt/run_prompt_tests.py": 1,
+        "tests/project_prompt/script.json": 1
+      }
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
