@@ -2,7 +2,7 @@
   "cli_version": "0.10.5",
   "checkpoint_id": "01M9AZXWC8JXZTYNA2JM3JYEZY",
   "strategy": "manual-commit",
-  "checkpoints_count": 4,
+  "checkpoints_count": 5,
   "files_touched": [
     "docs/guide/pictures/the-app/appearance.png",
     "src/slic3r/GUI/JusPrin/AgentUI/src/styles.css"
@@ -28,13 +28,20 @@
       "compact_transcript": "/2/transcript.jsonl",
       "content_hash": "/2/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/3/metadata.json",
+      "transcript": "/3/full.jsonl",
+      "compact_transcript": "/3/transcript.jsonl",
+      "content_hash": "/3/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 2120,
-    "cache_creation_tokens": 4888813,
-    "cache_read_tokens": 231673514,
-    "output_tokens": 578321,
-    "api_call_count": 1060
+    "input_tokens": 2828,
+    "cache_creation_tokens": 7817763,
+    "cache_read_tokens": 295999775,
+    "output_tokens": 816684,
+    "api_call_count": 1414
   }
 }
