@@ -4,6 +4,7 @@
   "strategy": "manual-commit",
   "checkpoints_count": 2,
   "files_touched": [
+    "docs/guide/README.md",
     "docs/guide/pictures/ai-chats-and-account/account.png",
     "docs/guide/pictures/ai-chats-and-account/byoai.png",
     "docs/guide/pictures/ai-chats-and-account/earlier-chat.png",
@@ -12,8 +13,19 @@
     "docs/guide/pictures/print-settings/all-settings.png",
     "docs/guide/pictures/print-settings/object-settings.png",
     "docs/guide/pictures/print-settings/setup-summary.png",
+    "docs/guide/pictures/printers-and-filament/calibrate-question.png",
     "docs/guide/pictures/printers-and-filament/filament-menu.png",
+    "docs/guide/pictures/printers-and-filament/printer-card-menu.png",
     "docs/guide/pictures/printers-and-filament/printer-menu.png",
+    "docs/guide/pictures/projects-and-files/home-projects.png",
+    "docs/guide/pictures/projects-and-files/reopen-question.png",
+    "docs/guide/pictures/slicing-and-printing/print-button.png",
+    "docs/guide/pictures/slicing-and-printing/print-history.png",
+    "docs/guide/pictures/slicing-and-printing/print-issue.png",
+    "docs/guide/pictures/the-app/3d-view.png",
+    "docs/guide/pictures/the-app/appearance.png",
+    "docs/guide/pictures/the-app/guide-window.png",
+    "docs/guide/pictures/the-app/updates.png",
     "tests/shell/run_guide_checks.py",
     "tests/shell/shell_harness.cpp"
   ],
@@ -23,14 +35,14 @@
       "transcript": "/0/full.jsonl",
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
-      "prompt": "/0/prompt.txt"
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 1282,
-    "cache_creation_tokens": 1810858,
-    "cache_read_tokens": 148994374,
-    "output_tokens": 293123,
-    "api_call_count": 641
+    "input_tokens": 2,
+    "cache_creation_tokens": 699,
+    "cache_read_tokens": 214161,
+    "output_tokens": 690,
+    "api_call_count": 1
   }
 }
