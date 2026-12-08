@@ -181,7 +181,11 @@ void PrinterPanel::tear_down_runtime()
     m_web_view->Hide();
     Agent::AgentHost& host = m_web_view->host();
     host.set_session_state_provider({});
-    host.set_page_message_handler({});
+    // The page goes on until it is released, and what it sends meanwhile, such
+    // as its first line when the chat closes while another web view installs
+    // its script handler, is about a chat that has ended: dropped, not
+    // refused as a broken page.
+    host.set_page_message_handler([](const std::string&, const nlohmann::json&) { return true; });
     host.set_session_tool_executor({});
     host.set_session_skill({});
     host.set_session_facts({});

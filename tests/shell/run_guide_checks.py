@@ -32,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -39,6 +40,9 @@ ROOT = HERE.parent.parent
 CHECKS = json.loads((HERE / "guide_checks.json").read_text(encoding="utf-8"))
 PICTURES = ROOT / "docs/guide/pictures"
 HARNESS_NAMES = ("JusPrinShellHarness", "shell_integration_harness", "shell_integration_harness.exe")
+# The harness gives up by itself after 900 s, but not while a dialog of the
+# app's holds it: a run still going after this long is stopped.
+RUN_LIMIT_SECONDS = 1200
 
 
 def harness():
@@ -58,7 +62,8 @@ def run(binary, entry, out, log):
     An entry with "checks" depends on those named checks alone: the run is
     stopped once they have passed, and a failure elsewhere in it is reported
     apart, since it is not about the page. Without "checks" the whole run
-    has to pass. The harness gives up by itself after 900 s."""
+    has to pass. A run still going after RUN_LIMIT_SECONDS is stopped and
+    fails."""
     args = [str(out) if arg == "{dir}" else arg for arg in entry["args"]]
     env = dict(os.environ, **{name: str(out) if value == "{dir}" else value for name, value in entry.get("env", {}).items()})
     needed = set(entry.get("checks", []))
@@ -69,8 +74,12 @@ def run(binary, entry, out, log):
         env["TMPDIR"] = str(out / "data")
         (out / "data").mkdir(parents=True, exist_ok=True)
     passed, failed, lines = set(), [], []
+    # Its own process group, so the limit stops whatever it started too.
     process = subprocess.Popen([str(binary), *args], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                               text=True, errors="replace")
+                               text=True, errors="replace", start_new_session=os.name != "nt")
+    stop = (lambda: os.killpg(process.pid, 9)) if os.name != "nt" else process.kill
+    limit = threading.Timer(RUN_LIMIT_SECONDS, stop)
+    limit.start()
     for line in process.stdout:
         lines.append(line)
         check = re.search(r"HARNESS CHECK (\S+) (PASS|FAIL)", line)
@@ -80,9 +89,14 @@ def run(binary, entry, out, log):
             process.terminate()
             break
     process.wait()
+    stopped = not limit.is_alive()
+    limit.cancel()
     text = "".join(lines)
     log.write_text(text, encoding="utf-8")
     shutil.rmtree(out / "data", ignore_errors=True)
+    if stopped:
+        return False, [f"stopped after {RUN_LIMIT_SECONDS} s: the harness stopped making progress, "
+                       "often behind a dialog of the app's"], len(passed), []
     if needed:
         missing = sorted(needed - passed)
         return not missing, [f"{name} did not pass" for name in missing], len(passed), [name for name in failed if name not in needed]

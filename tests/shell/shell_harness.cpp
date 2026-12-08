@@ -11949,6 +11949,40 @@ private:
             });
     }
 
+    // A printer chat closed while another web view installs its script
+    // handler: its page lives on until the install is over, and what it
+    // sends meanwhile, here its first line, is dropped rather than reported
+    // as the app's own error. The install is held for the length of the step,
+    // which also keeps the closed page's host alive (WebViewRelease) until the
+    // step has sent to it.
+    void verify_closed_chat_drops_its_page(std::function<void()> next)
+    {
+        installed_shell()->home_view()->backend().add_printer();
+        wait_until([] {
+                auto* panel = installed_shell()->printer_panel();
+                return panel->IsShown() && panel->host() != nullptr && panel->host()->handshake_complete();
+            }, "home_closed_chat_opens", [self = shared_from_this(), next = std::move(next)] {
+                auto* panel = installed_shell()->printer_panel();
+                Agent::AgentHost* closed = panel->host();
+                const int reported = unexpected_errors_logged("handling the app page");
+                wxGetApp().set_adding_script_handler(true);
+                panel->close();
+                self->wait_until([panel] { return panel->host() == nullptr; }, "home_closed_chat_is_torn_down",
+                    [self, closed, reported, next] {
+                        closed->on_page_message(nlohmann::json{{"protocol", Agent::Protocol::kName},
+                                                               {"version", Agent::Protocol::kVersion},
+                                                               {"id", "w-late"},
+                                                               {"type", Agent::Protocol::kPrinterOpening},
+                                                               {"payload", {{"text", "Hello"}}}}.dump());
+                        wxGetApp().set_adding_script_handler(false);
+                        self->check(unexpected_errors_logged("handling the app page") == reported,
+                                    "home_closed_chat_drops_what_its_page_sends");
+                        self->wait_until([] { return installed_shell()->home_view()->IsShownOnScreen(); },
+                                         "home_closed_chat_restores_home", next);
+                    });
+            });
+    }
+
     void verify_home_task_routes()
     {
         m_frame->select_tab(TAB_ID_HOME);
@@ -11967,9 +12001,11 @@ private:
                             self->verify_home_task_route("connect", "connect", [&backend,id] {
                                     backend.connect_printer(id);
                                 }, [self,name] {
-                                    self->check(Printers::remove_named_printer(*self->m_plater, name).empty(),
-                                                "home_task_named_printer_removed");
-                                    self->finish();
+                                    self->verify_closed_chat_drops_its_page([self,name] {
+                                        self->check(Printers::remove_named_printer(*self->m_plater, name).empty(),
+                                                    "home_task_named_printer_removed");
+                                        self->finish();
+                                    });
                                 });
                         });
                 });
