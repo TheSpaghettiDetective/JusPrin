@@ -89,15 +89,27 @@ def run(binary, entry, out, log):
     return "HARNESS RESULT PASS" in text, failed + re.findall(r"HARNESS ERROR (.+)", text), len(passed), []
 
 
-def copy_pictures(area, entry, out):
+def copy_pictures(area, entry, out, log):
     """Copies the run's pictures the page uses: "name.png": "the run's file",
     or {"from": "the run's file", "crop": [left, top, right, bottom]} to keep
     part of it, in the file's own pixels. A picture is kept at twice the
     screen's size, the size the app's web views are captured at, and the guide
     window shows it at half: "atScreenSize": true marks a capture drawn at the
-    screen's own size, which is doubled. Returns the names it could not."""
+    screen's own size, which is doubled. Returns the names it could not.
+
+    A run drawn at less than twice the screen's size makes every picture half
+    size: the harness puts its window on the sharpest display and logs the
+    scale it drew at, and no picture is kept from a run below 2."""
     from PIL import Image, ImageChops  # only this step needs it
 
+    if not entry.get("pictures"):
+        return []
+    scale = re.search(r"HARNESS DISPLAY SCALE (\S+)", log.read_text(encoding="utf-8"))
+    if scale is None:
+        return [f"{name} (the harness did not log the scale it drew at: rebuild it)" for name in entry["pictures"]]
+    if float(scale.group(1)) < 2:
+        return [f"{name} (the app drew at {scale.group(1)}x, which makes the picture half size: "
+                "run on a Mac with a Retina display)" for name in entry["pictures"]]
     missing = []
     for name, wanted in entry.get("pictures", {}).items():
         wanted = {"from": wanted} if isinstance(wanted, str) else wanted
@@ -155,7 +167,8 @@ def main():
             again = not passed
             if again:
                 passed, failed, checks, elsewhere = run(binary, entry, out, out / "harness-second-try.log")
-            missing = copy_pictures(area, entry, out) if passed else []
+            missing = copy_pictures(area, entry, out, out / ("harness-second-try.log" if again else "harness.log")) \
+                if passed else []
             verdict = ("pass on the second try" if again else "pass") if passed and not missing else "FAIL"
             print(f"{area}: {label}: {verdict} ({checks} checks, {int(time.time() - started)} s) covers {', '.join(entry['covers'])}")
             for line in failed[:10]:

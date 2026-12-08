@@ -556,6 +556,7 @@
 #include <wx/base64.h>
 #include <wx/dcmemory.h>
 #include <wx/dcscreen.h>
+#include <wx/display.h>
 #include <wx/glcanvas.h>
 #include <wx/dialog.h>
 #include <wx/dnd.h>
@@ -1874,12 +1875,32 @@ public:
         m_close_handler.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { close_frame(); });
     }
 
+    // The app guide keeps its pictures at twice the screen's size, and macOS
+    // opens the window on whichever display is in use. With a 1x monitor
+    // beside a Retina screen, the window opened on the monitor and every
+    // picture came out half size. The window goes on the display with the
+    // most pixels per point, and the log says the scale it draws at, which
+    // tests/shell/run_guide_checks.py checks before it keeps a picture.
+    void place_on_sharpest_display()
+    {
+        unsigned sharpest = 0;
+        for (unsigned i = 1; i < wxDisplay::GetCount(); ++i)
+            if (wxDisplay(i).GetScaleFactor() > wxDisplay(sharpest).GetScaleFactor())
+                sharpest = i;
+        const int here = wxDisplay::GetFromWindow(m_frame);
+        if (here != int(sharpest))
+            m_frame->Move(wxDisplay(sharpest).GetClientArea().GetTopLeft() + m_frame->FromDIP(wxPoint(40, 40)));
+        std::cerr << "HARNESS DISPLAY SCALE " << m_frame->GetContentScaleFactor() << '\n';
+    }
+
     void start()
     {
         try {
             m_plater = m_app.plater();
             m_frame  = m_app.mainframe;
             check(m_plater != nullptr && m_frame != nullptr, "application_ready");
+            if (m_frame != nullptr)
+                place_on_sharpest_display();
             m_notebook = find_notebook(m_frame, m_plater);
             check(m_notebook != nullptr, "notebook_found");
             if (m_plater == nullptr || m_frame == nullptr || m_notebook == nullptr) {
