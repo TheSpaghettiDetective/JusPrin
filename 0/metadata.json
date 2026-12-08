@@ -1,0 +1,94 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9AV841ZXR0YVXFVBVW8G161",
+  "session_id": "5e1efb52-1a12-4279-9bb9-9c692c2e3380",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-08T12:49:55.32047Z",
+  "branch": "claude/object-name-file-path",
+  "checkpoints_count": 4,
+  "save_step_count": 2,
+  "files_touched": [
+    "src/libslic3r/Format/bbs_3mf.cpp",
+    "src/libslic3r/Format/bbs_3mf.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/ProjectVersionStore.cpp",
+    "tests/data/jusprin_project_store_raw_object_name/README.md",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/HEAD",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/current-state.json",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/preview.json",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/resources/1796711832028-6de885931f335ef2.zip",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/versions/1796711832003-32077915859b4a7e/manifest.json",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/versions/1796711832003-32077915859b4a7e/metadata.3mf",
+    "tests/workspace/real_adapter_harness.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "585d0b1ce61e",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 124,
+    "cache_creation_tokens": 294767,
+    "cache_read_tokens": 12447387,
+    "output_tokens": 70354,
+    "api_call_count": 62
+  },
+  "session_metrics": {
+    "turn_count": 4
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-08T12:49:55.187729Z",
+    "agent_lines": 164,
+    "agent_removed": 3,
+    "human_added": 1,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 165,
+    "total_lines_changed": 168,
+    "agent_percentage": 99.40476190476191,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 387,
+      "user_lines_removed": 2,
+      "agent_lines_added": 118,
+      "agent_lines_removed": 2,
+      "user_added_per_file": {
+        ".claude/skills/entire-search/SKILL.md": 22,
+        ".claude/skills/figma-agent-design/SKILL.md": 132,
+        ".claude/skills/figma-agent-design/agents/openai.yaml": 4,
+        ".claude/skills/figma-agent-design/references/design-system-governance.md": 103,
+        ".claude/skills/figma-agent-design/references/prompt-and-review.md": 124,
+        ".claude/skills/jusprin-release/SKILL.md": 2
+      },
+      "user_removed_per_file": {
+        ".claude/skills/jusprin-release/SKILL.md": 2
+      }
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 387,
+      "user_lines_removed": 2,
+      "agent_lines_added": 166,
+      "agent_lines_removed": 5,
+      "user_added_per_file": {
+        ".claude/skills/entire-search/SKILL.md": 22,
+        ".claude/skills/figma-agent-design/SKILL.md": 132,
+        ".claude/skills/figma-agent-design/agents/openai.yaml": 4,
+        ".claude/skills/figma-agent-design/references/design-system-governance.md": 103,
+        ".claude/skills/figma-agent-design/references/prompt-and-review.md": 124,
+        ".claude/skills/jusprin-release/SKILL.md": 2
+      },
+      "user_removed_per_file": {
+        ".claude/skills/jusprin-release/SKILL.md": 2
+      }
+    }
+  ]
+}

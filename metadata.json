@@ -1,0 +1,36 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9AV841ZXR0YVXFVBVW8G161",
+  "strategy": "manual-commit",
+  "branch": "claude/object-name-file-path",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "src/libslic3r/Format/bbs_3mf.cpp",
+    "src/libslic3r/Format/bbs_3mf.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/ProjectVersionStore.cpp",
+    "tests/data/jusprin_project_store_raw_object_name/README.md",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/HEAD",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/current-state.json",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/preview.json",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/resources/1796711832028-6de885931f335ef2.zip",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/versions/1796711832003-32077915859b4a7e/manifest.json",
+    "tests/data/jusprin_project_store_raw_object_name/p-905f75c4786ce164-49304d24a4e24e9f/versions/1796711832003-32077915859b4a7e/metadata.3mf",
+    "tests/workspace/real_adapter_harness.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 124,
+    "cache_creation_tokens": 294767,
+    "cache_read_tokens": 12447387,
+    "output_tokens": 70354,
+    "api_call_count": 62
+  }
+}
