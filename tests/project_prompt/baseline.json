@@ -185,6 +185,13 @@
     "shape-text-gives-steps": "added 2026-11-21 with object_add_shape; not run on a model yet",
     "shape-text-engraved": "added 2026-11-21 for text and logo requests; not run on a model yet",
     "shape-logo-svg": "added 2026-11-21 for text and logo requests; not run on a model yet",
-    "shape-logo-picture": "added 2026-11-21 for text and logo requests; not run on a model yet"
+    "shape-logo-picture": "added 2026-11-21 for text and logo requests; not run on a model yet",
+    "scale-total-after-scaled": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "scale-relative-after-scaled": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "scale-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "walls-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "rotate-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "walls-ambiguous": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "edge-ambiguous": "added 2026-12-07 for requests the AI misread; not in a baseline run yet"
   }
 }

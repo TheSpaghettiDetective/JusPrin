@@ -172,7 +172,7 @@
     "scope": "process",
     "keys": [
      "nozzle_temperature_initial_layer",
-     "hot_plate_temp",
+     "cool_plate_temp",
      "hot_plate_temp_initial_layer",
      "cool_plate_temp",
      "cool_plate_temp_initial_layer",
@@ -1472,6 +1472,214 @@
      "replies": [
       {
        "record": "shape-logo-picture"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scale-total",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "make it 70% of its size",
+     "replies": [
+      {
+       "call": "object_place",
+       "arguments": {
+        "sessionId": "{{workspace/sessionId}}",
+        "objectId": "{{workspace/firstObjectId}}",
+        "scale": [
+         0.7,
+         0.7,
+         0.7
+        ]
+       }
+      },
+      {
+       "text": "I scaled the hook to 70%. It is now about 28 × 50 × 14 mm."
+      }
+     ]
+    },
+    {
+     "say": "now make it 65% of its original size",
+     "replies": [
+      {
+       "record": "scale-total-after-scaled"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scale-relative",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "make it 70% of its size",
+     "replies": [
+      {
+       "call": "object_place",
+       "arguments": {
+        "sessionId": "{{workspace/sessionId}}",
+        "objectId": "{{workspace/firstObjectId}}",
+        "scale": [
+         0.7,
+         0.7,
+         0.7
+        ]
+       }
+      },
+      {
+       "text": "I scaled the hook to 70%. It is now about 28 × 50 × 14 mm."
+      }
+     ]
+    },
+    {
+     "say": "make it 10% bigger",
+     "replies": [
+      {
+       "record": "scale-relative-after-scaled"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "scale-clear",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "scale it up to 150%",
+     "replies": [
+      {
+       "record": "scale-clear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "walls-ambiguous",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "make the walls 0.8 cm thick",
+     "replies": [
+      {
+       "record": "walls-ambiguous"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "walls-clear",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "use 4 walls",
+     "replies": [
+      {
+       "record": "walls-clear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "edge-ambiguous",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "stand it on its edge",
+     "replies": [
+      {
+       "record": "edge-ambiguous"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rotate-clear",
+   "fixture": "single",
+   "plateType": "Cool Plate",
+   "steps": [
+    {
+     "drop": "part_4.stl",
+     "model": "tests/data/test_stl/wall_hook.stl",
+     "replies": [
+      {
+       "text": "The part opened and sits on the bed, one solid piece with no errors in the model. It looks like a wall hook. What would you like to do with it?"
+      }
+     ]
+    },
+    {
+     "say": "rotate it 90 degrees around Z",
+     "replies": [
+      {
+       "record": "rotate-clear"
       }
      ]
     }

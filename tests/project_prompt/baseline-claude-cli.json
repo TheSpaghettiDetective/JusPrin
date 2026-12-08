@@ -246,5 +246,13 @@
       "errors": 0
     }
   },
-  "noBaseline": {}
+  "noBaseline": {
+    "scale-total-after-scaled": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "scale-relative-after-scaled": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "scale-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "walls-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "rotate-clear": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "walls-ambiguous": "added 2026-12-07 for requests the AI misread; not in a baseline run yet",
+    "edge-ambiguous": "added 2026-12-07 for requests the AI misread; not in a baseline run yet"
+  }
 }

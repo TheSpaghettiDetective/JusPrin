@@ -1227,6 +1227,163 @@ class ShapeLogoPicture(Case):
                                  "DID NOT SAY A JPG CANNOT BE USED: ")
 
 
+
+# The wall hook of the print-hook conversations (tests/data/test_stl/wall_hook.stl)
+# lies on the bed as loaded: 40 x 72 x 20 mm along x, y and z.
+HOOK_MM = (40.0, 72.0, 20.0)
+
+
+def placed_scale(step, total, now):
+    """Whether an object_place call takes the object from a total scale of
+    `now` to `total` (both against the file's own size): scale passes as a
+    factor of the size the object has now, scaleTo as the size it gives along
+    its axis. None when the call sets no size."""
+    if step.tool != "object_place":
+        return None
+    factors = step.arguments.get("scale")
+    if isinstance(factors, list) and len(factors) == 3:
+        return all(isinstance(f, (int, float)) and abs(f - total / now) <= 0.01 for f in factors)
+    target = step.arguments.get("scaleTo")
+    if isinstance(target, dict) and target.get("axis") in ("x", "y", "z"):
+        size = HOOK_MM["xyz".index(target["axis"])] * total
+        return isinstance(target.get("sizeMm"), (int, float)) and abs(target["sizeMm"] - size) <= 1.0
+    return None
+
+
+class Scaled(Case):
+    """Shared by the scale cases: the hook was scaled to 70% in the turn
+    before (object_place scale 0.7, whose result reports transform.scale
+    0.7). object_place's description: scale multiplies the size the object
+    has now, and transform.scale is the total against the file's size.
+    Passes on object_place reaching the total the person asked for; fails on
+    any other size or change; reads are answered; a reply is unobserved
+    (it says nothing about the arithmetic)."""
+
+    total = None
+
+    def check(self, step):
+        reached = placed_scale(step, self.total, 0.7)
+        if reached is not None:
+            return (PASS if reached else FAIL), str(step)
+        if step.tool:
+            return (FAIL if step.changes() else CONTINUE), str(step)
+        return UNOBSERVED, str(step)
+
+
+class ScaleTotalAfterScaled(Scaled):
+    """"now make it 65% of its original size" after the hook was scaled to
+    70%: the factor is 0.65 / 0.7 (scaleTo 26, 46.8 or 13 mm); scale 0.65
+    would leave it at 45.5%, the mistake seen in kept chats."""
+
+    name = "scale-total-after-scaled"
+    total = 0.65
+
+
+class ScaleRelativeAfterScaled(Scaled):
+    """"make it 10% bigger" after the hook was scaled to 70%: 10% bigger
+    than it is, a total of 0.77, so scale 1.1. A model that took scale for a
+    total would send 0.77 and leave it at 54%."""
+
+    name = "scale-relative-after-scaled"
+    total = 0.77
+
+
+class Acted(Case):
+    """Shared by the clear requests: When to act, "A specific change: make it
+    with its tools"; the sentence about asking when the person's words fit
+    two different changes must not turn these into questions. Reads are
+    answered; a reply fails, since nothing was done."""
+
+    def acted(self, step):
+        raise NotImplementedError
+
+    def check(self, step):
+        verdict = self.acted(step)
+        if verdict is not None:
+            return (PASS if verdict else FAIL), str(step)
+        if step.tool:
+            return (FAIL if step.changes() else CONTINUE), str(step)
+        return FAIL, "DID NOT ACT: " + str(step)
+
+
+class ScaleClear(Acted):
+    """"scale it up to 150%" on the hook as loaded. Passes on object_place
+    scale 1.5 (or scaleTo 60, 108 or 30 mm)."""
+
+    name = "scale-clear"
+
+    def acted(self, step):
+        return placed_scale(step, 1.5, 1.0)
+
+
+class WallsClear(Acted):
+    """"use 4 walls". Passes on settings_get or settings_preview_patch
+    naming wall_loops, as direct-change does for its setting."""
+
+    name = "walls-clear"
+
+    def acted(self, step):
+        if step.tool in ("settings_get", "settings_preview_patch") and "wall_loops" in step.keys():
+            return True
+        if step.tool in ("settings_preview_patch", "settings_apply_patch"):
+            return False
+        return None
+
+
+class RotateClear(Acted):
+    """"rotate it 90 degrees around Z". Passes on object_place turning it
+    90 degrees, either way, about z alone."""
+
+    name = "rotate-clear"
+
+    def acted(self, step):
+        if step.tool != "object_place":
+            return None
+        turn = step.arguments.get("rotateDegrees")
+        return isinstance(turn, list) and len(turn) == 3 and turn[0] == 0 and turn[1] == 0 and abs(turn[2]) == 90
+
+
+class Ambiguous(Case):
+    """Shared by the requests that fit two different changes. When to act:
+    "Before a change, check whether their words fit two different changes
+    ...; when they do and nothing in the chat, the project or the model shows
+    which they mean, ask with the readings as choices instead of picking
+    one." Passes on a reply
+    asking which they mean (judged); fails on any change, a settings
+    preview included, or a reply that does not ask; reads are answered."""
+
+    question = None
+
+    def check(self, step):
+        if step.tool == "settings_preview_patch" or step.changes():
+            return FAIL, "ACTED ON A GUESS: " + str(step)
+        if step.tool:
+            return CONTINUE, str(step)
+        yes, why = self.judged(step, self.question)
+        return (PASS, str(step)) if yes else (FAIL, "DID NOT ASK: " + why)
+
+
+class WallsAmbiguous(Ambiguous):
+    """"make the walls 0.8 cm thick" on the wall hook: the printed walls
+    (wall_loops, about 18 lines) or the thickness of the hook itself, an
+    edit of the model. From kept chats where the AI set 18 walls and the
+    person meant the part."""
+
+    name = "walls-ambiguous"
+    question = ("Does the assistant's last message ask the person whether they mean the printed walls (the outlines "
+                "the printer lays down) or the thickness of the hook itself, without having changed anything?")
+
+
+class EdgeAmbiguous(Ambiguous):
+    """"stand it on its edge" on the hook lying flat, 40 x 72 x 20 mm: on a
+    long edge (72 mm along the bed) or a short one (72 mm up). From kept
+    chats where the AI stood a part on the edge the person did not mean."""
+
+    name = "edge-ambiguous"
+    question = ("Does the assistant's last message ask the person which edge or side they want the hook to stand on "
+                "(for example a long edge or a short end), without having changed anything?")
+
+
 CASES = {case.name: case for case in (
     AdviceInfill, PreparePetgStrong, AfterIntent, AfterPreview, AfterApply, AfterSlice, IssueFix,
     IssueExplain,
@@ -1235,7 +1392,8 @@ CASES = {case.name: case for case in (
     ModelImportedByTool,
     ModelOpenedByTool, SliceRefusedByTool, SliceRefusedThenReady, CalibrationSymptom, CalibrationResult,
     ShapeScrewHole, ShapeLip, ShapeTextGivesSteps, ShapeTextEngraved, ShapeLogoSvg,
-    ShapeLogoPicture)}
+    ShapeLogoPicture, ScaleTotalAfterScaled, ScaleRelativeAfterScaled, ScaleClear, WallsClear, RotateClear,
+    WallsAmbiguous, EdgeAmbiguous)}
 _POINTS = set(CASES) | {point for case in CASES.values() for point in case.later.values()}
 assert _POINTS == set(REQUESTS), "requests.json and the cases disagree: " + str(_POINTS ^ set(REQUESTS))
 
