@@ -1,0 +1,17 @@
+<task-notification>
+<task-id>bo4f56j9d</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/55f356ca-d744-403b-bdf4-070340a5e664/tasks/bo4f56j9d.output</output-file>
+<status>completed</status>
+<summary>Background command "Build tests and web pages in Release" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bcdqu33hg</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/55f356ca-d744-403b-bdf4-070340a5e664/tasks/bcdqu33hg.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the Mac test suites" completed (exit code 0)</summary>
+</task-notification>
