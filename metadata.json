@@ -2,7 +2,7 @@
   "cli_version": "0.10.5",
   "checkpoint_id": "01M9AZYH4M2SDSW7CMHFBBVWSS",
   "strategy": "manual-commit",
-  "checkpoints_count": 7,
+  "checkpoints_count": 10,
   "files_touched": [
     "src/slic3r/GUI/JusPrin/PrinterSetup/PrinterPanel.cpp",
     "tests/shell/run_guide_checks.py",
@@ -43,13 +43,20 @@
       "compact_transcript": "/4/transcript.jsonl",
       "content_hash": "/4/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/5/metadata.json",
+      "transcript": "/5/full.jsonl",
+      "compact_transcript": "/5/transcript.jsonl",
+      "content_hash": "/5/content_hash.txt",
+      "prompt": "/5/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 0,
-    "cache_creation_tokens": 0,
-    "cache_read_tokens": 0,
-    "output_tokens": 0,
-    "api_call_count": 0
+    "input_tokens": 2,
+    "cache_creation_tokens": 3042,
+    "cache_read_tokens": 333065,
+    "output_tokens": 655,
+    "api_call_count": 1
   }
 }
