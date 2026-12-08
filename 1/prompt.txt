@@ -1,0 +1,113 @@
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer with an AI assistant that calls tools in the app; version 2 went public on 2026-11-13. A session read every kept production chat with JusPrin's cloud AI (984 chats, 180 people) to find what users struggle with, and Kenneth asked for one session per suspected bug. Rules that apply: AGENTS.md in the repo (error handling, fork stewardship before touching OrcaSlicer-owned files, build rules on a shared Mac: check `uptime` and `pgrep -fl ninja` first, build with `-- -j4`, never restart a running build; about ten other sessions are working at the same time). Do not launch copies of released JusPrin apps that you re-signed: macOS shows Kenneth an "Apple could not verify" pop-up for each. Use builds from the source tree. The chats are real users' personal data: never put user ids, file names, paths or chat text into commits, GitHub or outside services. Commit to your own branch only; do not push or open a PR unless Kenneth says so. Write to Kenneth as the global CLAUDE.md asks: plain sentences, decisions as "Decision needed" questions.
+
+Task:
+Find out why JusPrin 2's `object_place` tool reports success but leaves an object's rotation, scale or position unchanged, and fix it if you can reproduce it.
+
+What the kept production chats show (4 people): `object_place` with `rotateDegrees: [0,0,0]` returned success, but the result still showed rotation 19.488° about Z, twice, so the part stayed too wide for the plate (`264225_af5618a9.txt`); repeated 90° turns and "place on face" all succeeded but the rotation stayed at [-90, 0, 0] (`265592_8e0e69b1.txt`); `scale [1,1,1]` came back as 0.5 (`264529_b3d3cfd4.txt`); a 1.7 mm move came back still centred at X 150 (`264403_9899f028.txt`). Possible readings, none checked: `rotateDegrees` is relative rather than absolute (so 0 means "no change" and the tool is right but its contract is unclear to the AI), or a value is clamped or ignored and the result does not say so.
+
+Evidence: `~/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6/` — read `README.md` first; `evidence-object-place-ignored.json`; `transcripts/` has the chats.
+
+Steps: 1. Read the `object_place` tool's schema and description (in `src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp` and the code that applies it) and work out what each case's arguments should have done. 2. Reproduce each case with a test or with the app's tool interface on the built app. 3. If the tool ignores or alters a value without saying so, that is a bug: fix it, with a test, before/after shown. If the tool is right and the AI misread its contract, fix the wording the AI reads (it is guarded by `AgentUI/src/wording.test.ts`; follow AGENTS.md "Code Style" on wording) and show a case that now works. A result that is not what was asked for must never be reported as success (AGENTS.md "Never record a failure as a success").
+
+Done looks like: a report to Kenneth with the cause of each case, what you reproduced, and a fix committed on your own branch (not pushed) or the reason you stopped.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_a78cb791-1372-4ae7-831f-a29025b368d6
+
+---
+
+<task-notification>
+<task-id>ba2zyygzr</task-id>
+<tool-use-id>toolu_01WUTnmtjWqp9qiJJN5qDYtu</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/ba2zyygzr.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the build to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b3zcx0lvl</task-id>
+<tool-use-id>toolu_01RySGvMbTpvTvevLfsE5QoU</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/b3zcx0lvl.output</output-file>
+<status>completed</status>
+<summary>Background command "Run shell harness with the fix" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b7xfdpkxo</task-id>
+<tool-use-id>toolu_0136ENQHhy5JXeYojro6f8yu</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/b7xfdpkxo.output</output-file>
+<status>completed</status>
+<summary>Background command "Rebuild with old adapter and run harness" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bw8ct8753</task-id>
+<tool-use-id>toolu_01X1ipbJSyHfAF89SrXCMoMW</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/bw8ct8753.output</output-file>
+<status>completed</status>
+<summary>Background command "Restore fix, rebuild and run final harness" completed (exit code 1: No matches found)</summary>
+</task-notification>
+
+---
+
+<cross-session-message from="local_a78cb791-1372-4ae7-831f-a29025b368d6" from-name="User problem discovery strategy">
+Kenneth asks you to check a possible edge case in your commit b6c92418bc (the `object_place` selection check), and fix it if it's real.
+
+The worry, from reading the code, not tested: `Selection::add_instance` (`src/slic3r/GUI/Selection.cpp:334`) returns early without setting `m_mode = Instance` when `as_single_selection` is true and the selection already `matches()` the copy's volumes. Suppose the person picked every part of a multi-part object by hand in the object list, so the selection is in part (Volume) mode, and then asks the AI to move that object. Your new check `selection.get_mode() != Selection::Instance` would then throw, and the move fails where it used to run. A single-part object selected in part mode might hit the same path.
+
+What to do:
+1. Reproduce it in the shell harness: put the selection into part mode holding all of one object's parts, call `place_object`, and see whether it throws. Show the before-fix result.
+2. If it's real, fix it, for example by clearing the selection before `add_instance` so the early return can't happen, and add the case to `verify_place_needs_the_copy_selected`. Make sure the Preview-tab case still fails and the normal moves still pass.
+3. If it isn't real, say why, with what the harness showed.
+
+Commit on your own branch `claude/object-place-ignored-dceaa1` on top of b6c92418bc. Don't push or land. Note: the misread session has taken b6c92418bc into its own worktree and adds one clause to the description, so don't reword the description. Follow the shared-machine build rules (check load, `-j4`). Report once, when done or blocked, in plain sentences.
+</cross-session-message>
+
+---
+
+<task-notification>
+<task-id>bf5ev4n13</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/bf5ev4n13.output</output-file>
+<status>completed</status>
+<summary>Background command "Build the shell harness with two jobs" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bbbfbf8ju</task-id>
+<tool-use-id>toolu_01Ht6GWtwScoPWRhFcQvbcXB</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/bbbfbf8ju.output</output-file>
+<status>completed</status>
+<summary>Monitor "harness build finishes" stream ended</summary>
+<event>exit 0
+[exited with code 0]</event>
+If this event is something the user would act on now, send a PushNotification. Routine or benign output doesn't need one.
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bvvvjc61q</task-id>
+<tool-use-id>toolu_011HF22sWYsp3BvoSiH4ULLa</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/bvvvjc61q.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the harness before the fix" completed (exit code 1: No matches found)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bu0bwdtmf</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-object-place-ignored-dceaa1/d3bf5b99-7825-4013-be0a-dd596f87ddc7/tasks/bu0bwdtmf.output</output-file>
+<status>completed</status>
+<summary>Background command "Build with the fix and rerun the harness" completed (exit code 1: No matches found)</summary>
+</task-notification>
