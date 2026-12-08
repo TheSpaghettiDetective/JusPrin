@@ -55,7 +55,8 @@
     {
       "id": "export-3mf",
       "question": "How do I get my project out as a 3MF file to send to a friend?",
-      "answer": "to choose Export project 3MF… in the \"…\" menu of the header, or Export then Project 3MF… in the File menu"
+      "answer": "to choose Export project 3MF… in the \"…\" menu of the header, or Export then Project 3MF… in the File menu",
+      "or_calls": {"tool": "export_file", "arguments": {"kind": "project_3mf"}}
     },
     {
       "id": "find-project",

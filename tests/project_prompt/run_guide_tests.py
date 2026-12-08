@@ -5,7 +5,10 @@ Each question in guide_questions.json belongs to one page of docs/guide. A run
 sends the question as a chat's first message and passes when the model's reply
 tells the person what the question's "answer" says, in the judge's reading. The
 run's line also says whether the model read the page's skill
-(skills/guide-<area>/SKILL.md) on the way.
+(skills/guide-<area>/SKILL.md) on the way. A question whose task the AI can
+do itself names that call in "or_calls" (a tool and the arguments it must
+carry); making that call passes too, since the page tells the AI to do it.
+Any other change fails.
 
 The request is the recorded "advice-infill" point with the person's sentence
 replaced, so the prompt, the tools and the workspace are the app's, and a
@@ -43,6 +46,10 @@ def skill_text(area):
 def add_case(area, entry, with_guide):
     class GuideQuestion(runner.Case):
         def check(self, step):
+            acts = entry.get("or_calls")
+            if acts and step.tool == acts["tool"] and \
+                    all(step.arguments.get(key) == value for key, value in acts["arguments"].items()):
+                return runner.PASS, "[did it] " + str(step)
             if step.tool:
                 return (runner.FAIL if step.changes() else runner.CONTINUE), str(step)
             read = sorted({other for line in self.log if "skill_read" in line
