@@ -1443,6 +1443,7 @@ private:
         verify_local_versions();
         verify_reopened_local_versions();
         verify_paint_version_resources();
+        verify_pause_layer_version();
         verify_attachment_retention();
         verify_legacy_delete_history();
         verify_disabled_gizmo_wheel();
@@ -2172,6 +2173,50 @@ private:
                       "paint_versions_" + names[index] + "_restored");
         }
         check(m_plater->new_project(true, true) != wxID_CANCEL, "paint_versions_release_project");
+        store.remove_materialization(restored);
+    }
+
+    // A version saves its changed objects through OrcaSlicer's 3MF writer
+    // without the print settings. The writer looks up the printer's pause and
+    // template G-code for those layer actions, so a project holding one used
+    // to crash every save (JUSPRIN-APP-13). The actions are saved with the
+    // project's metadata, and a restore must bring them back.
+    void verify_pause_layer_version()
+    {
+        check(m_plater->new_project(true, true) != wxID_CANCEL, "pause_versions_new_project");
+        const std::string cube = std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/test_stl/ASCII/20mmbox-LF.stl";
+        check(m_plater->load_files(std::vector<boost::filesystem::path>{cube},
+              LoadStrategy::LoadModel | LoadStrategy::AddDefaultInstances | LoadStrategy::Silence, false).size() == 1,
+              "pause_versions_cube_loaded");
+        CustomGCode::Info& actions = m_plater->model().plates_custom_gcodes[0];
+        actions.mode = CustomGCode::Mode::SingleExtruder;
+        actions.gcodes = {CustomGCode::Item{5.0, CustomGCode::PausePrint, 1, "", "pause"},
+                          CustomGCode::Item{10.0, CustomGCode::Template, 1, "", "template"}};
+        const CustomGCode::Info expected = actions;
+        ProjectVersionStore store(std::filesystem::path(data_dir()) / "version-test", "p-pause");
+        const std::string id = ProjectVersionStore::new_id();
+        check(m_plater->export_3mf(fs::path(store.pending_metadata_path(id).string()), SaveStrategy::Backup | SaveStrategy::Silence) >= 0,
+              "pause_versions_metadata");
+        auto frozen = store.freeze(m_plater->model(), id, 1, "{\"project\":{\"projectId\":\"p-pause\"},\"attachments\":[]}", "", "pause");
+        check(frozen.changed_objects.size() == 1, "pause_versions_object_changed");
+        bool published = false;
+        try {
+            store.publish(std::move(frozen));
+            published = true;
+        } catch (const std::exception& error) {
+            std::cerr << "pause version publish failed: " << error.what() << '\n';
+        }
+        check(published, "pause_versions_published");
+        if (!published)
+            return;
+        const auto restored = store.materialize(store.head_id());
+        m_plater->reset();
+        const auto loaded = m_plater->load_files({fs::path(restored.metadata.string()), fs::path(restored.absent_original.string())},
+            LoadStrategy::Restore, false);
+        check(!loaded.empty() && m_plater->model().objects.size() == 1, "pause_versions_reloaded");
+        const auto& plates = m_plater->model().plates_custom_gcodes;
+        check(plates.count(0) == 1 && plates.at(0).gcodes == expected.gcodes, "pause_versions_layer_actions_restored");
+        check(m_plater->new_project(true, true) != wxID_CANCEL, "pause_versions_release_project");
         store.remove_materialization(restored);
     }
 

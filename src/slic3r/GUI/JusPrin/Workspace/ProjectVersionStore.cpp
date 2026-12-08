@@ -781,6 +781,11 @@ void ProjectVersionStore::publish(Capture capture)
                       subset.objects[index - 1]->id().id) == capture.changed_objects.end())
             subset.delete_object(index - 1);
     subset.set_backup_path((pending / "writer-private").u8string());
+    // Only the object entries are taken from this archive; the layer actions
+    // are saved with the project metadata. The writer is given no print
+    // settings, and for a pause or template action it reads the printer's
+    // G-code from them, so writing the actions here would crash.
+    subset.plates_custom_gcodes.clear();
     if (!subset.objects.empty()) {
         const fs::path changed_file = pending / "changed.3mf";
         const std::string changed_path = changed_file.u8string();
