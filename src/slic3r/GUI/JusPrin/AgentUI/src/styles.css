@@ -4456,8 +4456,12 @@ button.prefs-danger:hover:enabled {
   min-width: 0;
 }
 
+/* A width, not a flex basis: WebKit sizes the switch from its segments'
+   widths but not from their flex bases, so with a basis alone the switch
+   came out as wide as its words and "Dark" ran past its right edge. */
 .prefs-segmented .jp-segment {
-  flex: 0 0 var(--preferences-segment-width);
+  flex: 0 0 auto;
+  width: var(--preferences-segment-width);
 }
 
 button.prefs-button {
