@@ -266,15 +266,15 @@ HostActivity host_activity(const KlipperState& state)
 ListedActivity listed_activity(const HostStatus& status)
 {
     if (status.link == HostLink::Unreachable)
-        return ListedActivity::Offline;
+        return status.key_refused ? ListedActivity::KeyRefused : ListedActivity::Offline;
     if (status.link != HostLink::Reachable || !status.klipper)
         return ListedActivity::Unknown;
     switch (host_activity(*status.klipper)) {
     case HostActivity::Ready: return ListedActivity::Idle;
-    case HostActivity::Printing:
-    case HostActivity::Paused: return ListedActivity::Printing;
+    case HostActivity::Printing: return ListedActivity::Printing;
+    case HostActivity::Paused: return ListedActivity::Paused;
     case HostActivity::Starting: return ListedActivity::Unknown;
-    case HostActivity::KlipperDown: return ListedActivity::Offline;
+    case HostActivity::KlipperDown: return ListedActivity::KlipperStopped;
     }
     return ListedActivity::Unknown;
 }

@@ -2485,8 +2485,21 @@ std::vector<PrinterDevice> OrcaWorkspaceAdapter::printers() const
                 switch (Printers::listed_activity(*status)) {
                 case Printers::ListedActivity::Unknown: device.activity.clear(); break;
                 case Printers::ListedActivity::Offline: device.activity = "offline"; break;
+                case Printers::ListedActivity::KeyRefused: device.activity = "key_refused"; break;
+                case Printers::ListedActivity::KlipperStopped:
+                    device.activity        = "klipper_stopped";
+                    device.klipper_message = status->klipper->klippy_message;
+                    break;
                 case Printers::ListedActivity::Idle: device.activity = "idle"; break;
-                case Printers::ListedActivity::Printing: device.activity = "printing"; break;
+                case Printers::ListedActivity::Printing:
+                    device.activity        = "printing";
+                    device.klipper_message = status->klipper->message;
+                    break;
+                case Printers::ListedActivity::Paused:
+                    device.activity = "paused";
+                    // Why it paused, such as a filament runout, when Klipper says.
+                    device.klipper_message = status->klipper->message;
+                    break;
                 }
                 if (status->last_connected)
                     device.observed_at_ms = std::chrono::duration_cast<std::chrono::milliseconds>(

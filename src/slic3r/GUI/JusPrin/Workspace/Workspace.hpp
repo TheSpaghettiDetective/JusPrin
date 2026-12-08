@@ -1278,10 +1278,15 @@ struct PrinterDevice
     std::string name;
     std::string model;
     std::string connection; // lan, cloud, or empty when it has not said
-    // offline, idle, or printing -- what this application can observe, not a
-    // claim about the machine. Empty when what it observes does not say: a
-    // print host that answers without saying what its printer is doing.
+    // offline, idle, printing, or, from a print host, paused, key_refused (the
+    // host refused the app's key) or klipper_stopped (Moonraker answers and
+    // Klipper does not) -- what this application can observe, not a claim
+    // about the machine. Empty when what it observes does not say: a print
+    // host that answers without saying what its printer is doing.
     std::string activity{"offline"};
+    // Klipper's own words about that state, as it gave them: why it stopped,
+    // or its message for a print. Empty when it gave none.
+    std::string klipper_message;
     std::optional<double>    nozzle_diameter;
     std::vector<std::string> materials;
     // The filament type of each entry in `materials`, such as PLA; empty

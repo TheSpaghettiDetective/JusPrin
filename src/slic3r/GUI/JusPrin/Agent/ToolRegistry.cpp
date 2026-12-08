@@ -906,9 +906,11 @@ std::vector<ToolDefinition> make_definitions()
         return object_schema({{"items", {{"type", "array"}, {"items", std::move(item)}, {"maxItems", kToolListLimit}}},
                                {"truncated", boolean_schema()}}, {"items", "truncated"});
     };
+    // What a printer is doing, as printer_list and the printer section give it.
+    const json activities = json::array({"offline", "idle", "printing", "paused", "key_refused", "klipper_stopped"});
     const json device_summary = object_schema(
         {{"id", id}, {"name", string_schema()}, {"model", string_schema()}, {"connection", string_schema()},
-         {"activity", {{"type", "string"}, {"enum", json::array({"offline", "idle", "printing"})}}},
+         {"activity", {{"type", "string"}, {"enum", activities}}}, {"klipperMessage", string_schema()},
          {"materials", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
          {"materialColours", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
          {"nozzleDiameter", number_schema()}, {"observedAt", string_schema()}, {"progressPercent", integer_schema()},
@@ -1223,8 +1225,8 @@ std::vector<ToolDefinition> make_definitions()
          object_schema(json::object()),
          object_schema({{"items", array_schema(object_schema({{"id", id}, {"name", string_schema()}, {"model", string_schema()},
                                                               {"connection", string_schema()},
-                                                              {"activity", {{"type", "string"},
-                                                                            {"enum", json::array({"offline", "idle", "printing"})}}},
+                                                              {"activity", {{"type", "string"}, {"enum", activities}}},
+                                                              {"klipperMessage", string_schema()},
                                                               {"nozzleDiameter", number_schema()},
                                                               {"materials", array_schema(id, 16)},
                                                               {"materialColours", array_schema(id, 16)},

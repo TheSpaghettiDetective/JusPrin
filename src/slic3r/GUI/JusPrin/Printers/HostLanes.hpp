@@ -155,8 +155,11 @@ struct HostStatus
 // What a printer behind a print host is doing, from the host's latest
 // reading, as the app's list of printers gives it to the AI: Unknown while
 // nothing has been read lately, while Klipper is starting, and for a host
-// that answers without saying what its printer is doing.
-enum class ListedActivity { Unknown, Offline, Idle, Printing };
+// that answers without saying what its printer is doing. A refused key and a
+// stopped Klipper are kept apart from Offline, as the printer's card on Home
+// keeps them: each is fixed somewhere else than the printer's power or
+// network, and calling them offline sends the person to the wrong place.
+enum class ListedActivity { Unknown, Offline, KeyRefused, KlipperStopped, Idle, Printing, Paused };
 
 ListedActivity listed_activity(const HostStatus& status);
 

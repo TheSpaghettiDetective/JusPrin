@@ -1042,6 +1042,40 @@ TEST_CASE("printers are listed with what they reported and when", "[tools][print
     CHECK_FALSE(registry.validate_call(*registry.find("printer_list"), R"({"connected":true})").valid());
 }
 
+TEST_CASE("a print host's refused key, stopped Klipper and paused print are listed as such", "[tools][printers]")
+{
+    Harness h;
+    FakeProductState store;
+    h.coordinator.set_product_state(&store);
+    const auto& registry = ToolRegistry::instance();
+    const Workspace::PrinterDevice refused{"127.0.0.1:7131", "127.0.0.1:7131", "Generic Klipper Printer", "", "key_refused"};
+    Workspace::PrinterDevice stopped{"127.0.0.1:7130", "127.0.0.1:7130", "Generic Klipper Printer", "", "klipper_stopped"};
+    stopped.klipper_message = "Lost communication with MCU 'mcu'";
+    Workspace::PrinterDevice paused{"127.0.0.1:7132", "127.0.0.1:7132", "Generic Klipper Printer", "", "paused"};
+    paused.selected = true;
+    h.workspace.set_printers_for_testing({refused, stopped, paused});
+
+    const std::string action = h.coordinator.submit({"printer_list", "{}"}, "m-1").action_id;
+    h.pump_to_completion(action);
+    const auto result = json::parse(h.coordinator.find(action)->result_json);
+    CHECK(registry.validate_output(*registry.find("printer_list"), result));
+    REQUIRE(result["items"].size() == 3);
+    CHECK(result["items"][0]["activity"] == "key_refused");
+    CHECK_FALSE(result["items"][0].contains("klipperMessage"));
+    CHECK(result["items"][1]["activity"] == "klipper_stopped");
+    // Klipper's own words, not a sentence of the app's.
+    CHECK(result["items"][1]["klipperMessage"] == "Lost communication with MCU 'mcu'");
+    CHECK(result["items"][2]["activity"] == "paused");
+
+    // The printer section says the same of the selected printer.
+    const std::string id = h.coordinator.submit({"workspace_inspect", R"({"sections":["printer"]})"}, "m-2").action_id;
+    h.pump_to_completion(id);
+    REQUIRE(h.coordinator.find(id)->state == ToolState::Succeeded);
+    const auto inspected = json::parse(h.coordinator.find(id)->result_json);
+    CHECK(registry.validate_output(*registry.find("workspace_inspect"), inspected));
+    CHECK(inspected["printer"]["observed"]["activity"] == "paused");
+}
+
 TEST_CASE("the printer section sets what is configured beside what the machine says", "[tools][printer]")
 {
     Harness h;

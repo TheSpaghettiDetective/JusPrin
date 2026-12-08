@@ -275,6 +275,7 @@ json printer_device_result(const Workspace::PrinterDevice& device)
     json entry{{"id", device.id}, {"name", label(device.name, truncated)}, {"model", device.model},
                {"connection", device.connection}, {"materials", json::array()}};
     if (!device.activity.empty()) entry["activity"] = device.activity;
+    if (!device.klipper_message.empty()) entry["klipperMessage"] = label(device.klipper_message, truncated);
     for (const std::string& material : device.materials)
         if (entry["materials"].size() < 16) entry["materials"].push_back(label(material, truncated));
     // Beside materials, entry for entry, once any spool says its colour.

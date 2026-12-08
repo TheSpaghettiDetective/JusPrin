@@ -386,11 +386,53 @@ TEST_CASE("the printer list says what a print host's reading says, and nothing i
     // Not read lately: nothing is known.
     CHECK(listed_activity(with(HostLink::Checking, std::nullopt)) == ListedActivity::Unknown);
     CHECK(listed_activity(with(HostLink::Unreachable, std::nullopt)) == ListedActivity::Offline);
+    // Moonraker answered, refusing the app's key: the key is what to fix, not
+    // the printer's power or network.
+    HostStatus refused = with(HostLink::Unreachable, std::nullopt);
+    refused.key_refused = true;
+    CHECK(listed_activity(refused) == ListedActivity::KeyRefused);
     // OctoPrint, Flashforge and the like answer without saying what they do.
     CHECK(listed_activity(with(HostLink::Reachable, std::nullopt)) == ListedActivity::Unknown);
     CHECK(listed_activity(with(HostLink::Reachable, "ready")) == ListedActivity::Idle);
     CHECK(listed_activity(with(HostLink::Reachable, "ready", "printing")) == ListedActivity::Printing);
-    CHECK(listed_activity(with(HostLink::Reachable, "ready", "paused")) == ListedActivity::Printing);
+    CHECK(listed_activity(with(HostLink::Reachable, "ready", "paused")) == ListedActivity::Paused);
     CHECK(listed_activity(with(HostLink::Reachable, "startup")) == ListedActivity::Unknown);
-    CHECK(listed_activity(with(HostLink::Reachable, "shutdown", "printing")) == ListedActivity::Offline);
+    // Moonraker answers and Klipper is down: a print it stopped still says printing.
+    CHECK(listed_activity(with(HostLink::Reachable, "shutdown", "printing")) == ListedActivity::KlipperStopped);
+    CHECK(listed_activity(with(HostLink::Reachable, "disconnected")) == ListedActivity::KlipperStopped);
+}
+
+TEST_CASE("the printer list reads a stopped Klipper and a paused print from Moonraker's own replies", "[host-lanes]")
+{
+    // Replies captured from the Docker Moonraker in tests/printer_hosts: the
+    // board stopped (simulavr), and a print paused with /printer/print/pause.
+    const auto stopped = parse_klipper_state(
+        R"({"result":{"eventtime":1938.4,"status":{"webhooks":{"state":"shutdown","state_message":"Lost communication with MCU 'mcu'\nOnce the underlying issue is corrected, use the\n\"FIRMWARE_RESTART\" command to reset the firmware, reload the\nconfig, and restart the host software.\nPrinter is shutdown\n"},"print_stats":{"filename":"repro_pause.gcode","print_duration":12.0,"state":"paused","message":""},"display_status":{"progress":0.02,"message":null}}}})");
+    const auto paused = parse_klipper_state(
+        R"({"result":{"eventtime":186.1,"status":{"webhooks":{"state":"ready","state_message":"Printer is ready"},"print_stats":{"filename":"repro_pause.gcode","print_duration":12.0,"state":"paused","message":""},"display_status":{"progress":0.02,"message":null}}}})");
+    REQUIRE(stopped);
+    REQUIRE(paused);
+    HostStatus status;
+    status.link    = HostLink::Reachable;
+    status.klipper = stopped;
+    CHECK(listed_activity(status) == ListedActivity::KlipperStopped);
+    CHECK(status.klipper->klippy_message == "Lost communication with MCU 'mcu'");
+    status.klipper = paused;
+    CHECK(listed_activity(status) == ListedActivity::Paused);
+}
+
+TEST_CASE("a host that refused the key is listed as refusing it, and one that does not answer as offline", "[host-lanes]")
+{
+    HostReadings readings;
+    const auto   t0 = HostReadings::Clock::now();
+    REQUIRE(readings.begin("printer", t0));
+    HostReading refused;
+    refused.failure     = "Moonraker's lane data answered HTTP 401: Unauthorized";
+    refused.key_refused = true;
+    readings.finish("printer", refused, t0 + 1s);
+    CHECK(listed_activity(readings.status("printer", t0 + 2s)) == ListedActivity::KeyRefused);
+    // Nothing answering at all is offline.
+    REQUIRE(readings.begin("printer", t0 + kHostPollInterval));
+    readings.finish("printer", HostReading{}, t0 + kHostPollInterval + 1s);
+    CHECK(listed_activity(readings.status("printer", t0 + kHostPollInterval + 2s)) == ListedActivity::Offline);
 }
