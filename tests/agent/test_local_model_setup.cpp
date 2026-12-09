@@ -244,7 +244,6 @@ TEST_CASE("a model that answers with the app's tools and a 32k context passes an
     const AgentHttpRequest& probe = fixture.posts.requests[0];
     CHECK(probe.url == "http://127.0.0.1:11434/v1/responses");
     CHECK(probe.header("Authorization").empty());
-    CHECK(probe.request_timeout_seconds == 0);
     const json body = json::parse(probe.body);
     CHECK(body.at("model") == "qwen3.5:9b");
     CHECK_FALSE(body.at("tools").empty());

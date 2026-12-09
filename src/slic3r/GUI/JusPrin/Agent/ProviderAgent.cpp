@@ -485,7 +485,6 @@ void ProviderAgent::post()
     ProviderRequest built = m_codec->build(m_transcript, m_config.profile, m_kind);
     AgentHttpRequest request;
     request.url = m_config.profile.endpoint;
-    request.request_timeout_seconds = m_config.profile.request_timeout_seconds;
     if (m_config.profile.auth != AuthStyle::None)
         request.headers.push_back(auth_header(m_config.profile, m_config.api_key));
     request.headers.insert(request.headers.end(), m_config.profile.headers.begin(), m_config.profile.headers.end());

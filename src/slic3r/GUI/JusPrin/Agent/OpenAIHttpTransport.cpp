@@ -55,7 +55,6 @@ public:
             .header("Accept", "text/event-stream")
             .tls_verify(true)
             .timeout_connect(request.connect_timeout_seconds)
-            .timeout_max(request.request_timeout_seconds)
             .size_limit(request.response_size_limit)
             .set_post_body(request.body)
             .on_header_callback(reported("receiving the AI's reply", [weak = std::weak_ptr<State>(state)](std::string headers) {

@@ -24,7 +24,6 @@ struct AgentHttpRequest
     std::vector<AgentHttpHeader> headers;
     std::string                  body;
     long                         connect_timeout_seconds{10};
-    long                         request_timeout_seconds{120};
     std::size_t                  response_size_limit{16u * 1024u * 1024u};
 
     // The value of the first header of that name, or empty.

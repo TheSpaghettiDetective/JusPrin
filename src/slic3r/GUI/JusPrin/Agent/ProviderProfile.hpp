@@ -61,10 +61,6 @@ struct ProviderProfile
     // the row gives its own. The Messages API has one spelling, which
     // AnthropicCodec writes.
     std::string    web_search_type{"web_search"};
-    // The most seconds one request may take, answer included; 0 sets no
-    // limit. A model on this computer can take minutes on a large request,
-    // and the person can stop the turn.
-    long           request_timeout_seconds{120};
     // A model the person runs on this computer with an app such as Ollama
     // or LM Studio, at an address they entered (local_endpoint()). It needs
     // no key and no cloud consent: nothing leaves the computer.
@@ -108,8 +104,8 @@ inline const std::vector<ProviderProfile>& provider_profiles()
         // A model on this computer, served by Ollama, LM Studio or another
         // app with an OpenAI-style Responses endpoint. The endpoint and the
         // model are the ones the person set up; the row has neither. It has
-        // no web search of its own, and no time limit.
-        {"local", ProviderFamily::Responses, {}, AuthStyle::None, {}, "the model on this computer", {}, 0, {}, false, {}, 0, true},
+        // no web search of its own.
+        {"local", ProviderFamily::Responses, {}, AuthStyle::None, {}, "the model on this computer", {}, 0, {}, false, {}, true},
     };
     return rows;
 }
