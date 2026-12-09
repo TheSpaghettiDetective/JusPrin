@@ -1393,6 +1393,36 @@ TEST_CASE("attachment blobs are written under the project and cleaned up", "[per
     CHECK_FALSE(fs::exists(fs::path(persistence.jusprin_data_dir()) / chat_record_dir("c-1")));
 }
 
+TEST_CASE("attachment blobs land in a project folder whose name is not ASCII", "[persistence][attachments][utf8]")
+{
+    // JUSPRIN-APP-2E/2G: on Windows a data folder under C:\Users\Usuário was
+    // read in the system code page, so JusPrin wrote to C:\Users\UsuÃ¡rio,
+    // which Windows refused. Every path here is UTF-8 text.
+    const fs::path parent = fs::u8path(unique_temp_dir("managed"));
+    const fs::path root   = parent / fs::u8path("Usu\xC3\xA1rio");
+    fs::create_directory(root);
+    Workspace::FakeWorkspace workspace(small_snapshot());
+    ProjectPersistence::Config config = test_config();
+    config.managed_root = root.u8string();
+    ProjectPersistence persistence(workspace, config);
+    persistence.attach();
+
+    persistence.write_attachment_blob("attachments/a-1/notes.txt", "hello");
+    CHECK(persistence.read_attachment_blob("attachments/a-1/notes.txt") == "hello");
+    CHECK(persistence.jusprin_data_dir().rfind(root.u8string(), 0) == 0);
+    CHECK(persistence.attachments_dir().rfind(root.u8string(), 0) == 0);
+    std::vector<fs::path> written;
+    for (const auto& entry : fs::recursive_directory_iterator(root))
+        if (entry.path().filename() == "notes.txt")
+            written.push_back(entry.path());
+    CHECK(written.size() == 1);
+    // Nothing was written beside it under a misread name.
+    std::vector<fs::path> folders;
+    for (const auto& entry : fs::directory_iterator(parent))
+        folders.push_back(entry.path().filename());
+    CHECK(folders == std::vector<fs::path>{fs::u8path("Usu\xC3\xA1rio")});
+}
+
 TEST_CASE("an attachment blob that cannot be written stops with the file system's error", "[persistence][attachments]")
 {
     Workspace::FakeWorkspace workspace(small_snapshot());

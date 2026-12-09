@@ -474,9 +474,9 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
             m_persistence->attach();
         m_autosave = std::make_unique<Workspace::ProjectAutosave>(
             *plater, *m_persistence, *m_workspace,
-            std::filesystem::path(data_dir()) / "jusprin" / "projects");
+            std::filesystem::u8path(data_dir()) / "jusprin" / "projects");
         m_gcode_history = std::make_unique<GcodeHistoryRecorder>(
-            *plater, *m_persistence, *m_workspace, std::filesystem::path(data_dir()) / "jusprin" / "projects",
+            *plater, *m_persistence, *m_workspace, std::filesystem::u8path(data_dir()) / "jusprin" / "projects",
             [this] { return gcode_records_by_project(); });
         // A print that starts or finishes while Home is up changes its cards
         // and, when it is open, the Print history screen.

@@ -28,7 +28,7 @@ json read_json(const fs::path& path)
 {
     std::ifstream input(path);
     if (!input)
-        throw std::runtime_error("Could not read printer profile: " + path.string());
+        throw std::runtime_error("Could not read printer profile: " + path.u8string());
     return json::parse(input);
 }
 
@@ -102,21 +102,21 @@ PrinterCatalog::PrinterCatalog(std::vector<PrinterCandidate> candidates) : m_can
 
 PrinterCatalog PrinterCatalog::load(const std::string& resources_directory)
 {
-    const fs::path profiles = fs::path(resources_directory) / "profiles";
+    const fs::path profiles = fs::u8path(resources_directory) / "profiles";
     std::vector<PrinterCandidate> candidates;
     for (const fs::directory_entry& vendor_entry : fs::directory_iterator(profiles)) {
         if (!vendor_entry.is_regular_file() || vendor_entry.path().extension() != ".json") continue;
-        const std::string vendor_id = vendor_entry.path().stem().string();
+        const std::string vendor_id = vendor_entry.path().stem().u8string();
         const json index = read_json(vendor_entry.path());
         if (!index.contains("machine_model_list") || !index.contains("machine_list")) continue;
         const std::string vendor_name = index.value("name", vendor_id);
-        const fs::path vendor_dir = profiles / vendor_id;
+        const fs::path vendor_dir = profiles / fs::u8path(vendor_id);
 
         std::map<std::string, json> machines;
         for (const auto& entry : index["machine_list"]) {
             const std::string name = entry.value("name", "");
             const std::string sub_path = entry.value("sub_path", "");
-            if (!name.empty() && !sub_path.empty()) machines.emplace(name, read_json(vendor_dir / sub_path));
+            if (!name.empty() && !sub_path.empty()) machines.emplace(name, read_json(vendor_dir / fs::u8path(sub_path)));
         }
 
         // Which machine profile is a model's profile for a nozzle size, by
@@ -136,13 +136,13 @@ PrinterCatalog PrinterCatalog::load(const std::string& resources_directory)
         for (const auto& entry : index["machine_model_list"]) {
             const std::string sub_path = entry.value("sub_path", "");
             if (sub_path.empty()) continue;
-            const json model = read_json(vendor_dir / sub_path);
+            const json model = read_json(vendor_dir / fs::u8path(sub_path));
             const std::string model_name = model.value("name", entry.value("name", ""));
             const std::string model_id = model_name;
             const std::string device_model = model.value("model_id", "");
             const auto variants = split(first_string(model.value("nozzle_diameter", json())), ';');
             const std::string plate = first_string(model.value("default_bed_type", json()));
-            fs::path artwork = vendor_dir / (model_name + "_cover.png");
+            fs::path artwork = vendor_dir / fs::u8path(model_name + "_cover.png");
             if (!fs::exists(artwork)) artwork.clear();
 
             for (const std::string& variant : variants) {
@@ -167,7 +167,7 @@ PrinterCatalog PrinterCatalog::load(const std::string& resources_directory)
                 // filaments to tick, and its first entry is often not PLA.
                 candidate.default_material = first_string(machine.value("default_filament_profile", json()));
                 candidate.default_plate = plate;
-                candidate.artwork_path = artwork.string();
+                candidate.artwork_path = artwork.u8string();
                 candidates.push_back(std::move(candidate));
             }
         }

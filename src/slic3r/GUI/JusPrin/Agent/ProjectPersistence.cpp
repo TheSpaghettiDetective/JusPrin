@@ -224,7 +224,7 @@ void ProjectPersistence::attach()
 
 std::string ProjectPersistence::jusprin_data_dir() const
 {
-    return (fs::path(m_config.managed_root) / m_document.project_id()).string();
+    return (fs::u8path(m_config.managed_root) / fs::u8path(m_document.project_id())).u8string();
 }
 
 void ProjectPersistence::on_workspace_changed(const Workspace::WorkspaceChanged& change)
@@ -348,7 +348,7 @@ Workspace::CommandResult ProjectPersistence::export_clean_copy(const std::string
 
 std::string ProjectPersistence::attachments_dir() const
 {
-    return (fs::path(jusprin_data_dir()) / "attachments").string();
+    return (fs::u8path(jusprin_data_dir()) / "attachments").u8string();
 }
 
 void ProjectPersistence::write_attachment_blob(const std::string& relative_path, const std::string& bytes)
@@ -357,7 +357,7 @@ void ProjectPersistence::write_attachment_blob(const std::string& relative_path,
         m_blobs[relative_path] = bytes;
         return;
     }
-    write_file(fs::path(jusprin_data_dir()) / fs::path(relative_path), bytes);
+    write_file(fs::u8path(jusprin_data_dir()) / fs::u8path(relative_path), bytes);
 }
 
 std::string ProjectPersistence::read_attachment_blob(const std::string& relative_path) const
@@ -366,7 +366,7 @@ std::string ProjectPersistence::read_attachment_blob(const std::string& relative
         return {};
     if (m_config.in_memory)
         return m_blobs.at(relative_path);
-    return read_file(fs::path(jusprin_data_dir()) / fs::path(relative_path));
+    return read_file(fs::u8path(jusprin_data_dir()) / fs::u8path(relative_path));
 }
 
 void ProjectPersistence::remove_attachment_dir(const std::string& relative_dir)
@@ -384,7 +384,7 @@ void ProjectPersistence::remove_attachment_dir(const std::string& relative_dir)
     // A chat's record folder is not versioned and goes with the chat.
     if (relative_dir.rfind(kChatRecordsDir, 0) != 0)
         return;
-    fs::remove_all(fs::path(jusprin_data_dir()) / fs::path(relative_dir));
+    fs::remove_all(fs::u8path(jusprin_data_dir()) / fs::u8path(relative_dir));
 }
 
 } // namespace Slic3r::GUI::JusPrin::Agent

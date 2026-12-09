@@ -113,10 +113,10 @@ std::string signature_of(const ModelObject& object, int backup_id)
 std::string read_file(const fs::path& path)
 {
     std::ifstream in(path, std::ios::binary);
-    require(in.is_open(), "cannot open " + path.string());
+    require(in.is_open(), "cannot open " + path.u8string());
     std::ostringstream out;
     out << in.rdbuf();
-    require(!in.bad(), "cannot read " + path.string());
+    require(!in.bad(), "cannot read " + path.u8string());
     return out.str();
 }
 
@@ -208,7 +208,7 @@ void replace_file(const fs::path& from, const fs::path& to)
 #ifdef _WIN32
     require(MoveFileExW(from.wstring().c_str(), to.wstring().c_str(),
                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0,
-            "cannot publish " + to.string());
+            "cannot publish " + to.u8string());
 #else
     require(::rename(from.c_str(), to.c_str()) == 0, "cannot publish " + to.string());
 #endif
@@ -322,7 +322,7 @@ void XMLCALL count_geometry(void* user, const XML_Char* element, const XML_Char*
 
 void validate_resource(const fs::path& path, const std::string& entry, std::size_t expected_facets)
 {
-    require(valid_zip_entry(path, entry), "object resource is missing or corrupt: " + path.string());
+    require(valid_zip_entry(path, entry), "object resource is missing or corrupt: " + path.u8string());
     mz_zip_archive zip;
     mz_zip_zero_struct(&zip);
     require(open_zip_reader(&zip, path.u8string()), "cannot open object resource");
@@ -360,7 +360,7 @@ void validate_attachments(const fs::path& project_root, const std::string& state
         if (name.empty())
             continue;
         require(safe_component(name), "project attachment has an invalid filename");
-        const fs::path file = project_root / "attachments" / id / name;
+        const fs::path file = project_root / "attachments" / fs::u8path(id) / fs::u8path(name);
         require(fs::is_regular_file(file) && fs::file_size(file) == item.value("sizeBytes", std::uint64_t{0}),
                 "project attachment is missing or incomplete: " + id);
         sync_file(file);
@@ -441,7 +441,7 @@ void copy_or_relabel(const fs::path& source, const std::string& old_entry, const
     }
     mz_zip_archive input;
     mz_zip_zero_struct(&input);
-    require(open_zip_reader(&input, source.u8string()), "cannot open object resource " + source.string());
+    require(open_zip_reader(&input, source.u8string()), "cannot open object resource " + source.u8string());
     std::size_t size = 0;
     void* data = mz_zip_reader_extract_file_to_heap(&input, old_entry.c_str(), &size, 0);
     require(data != nullptr, "object resource entry missing: " + old_entry);
@@ -453,13 +453,13 @@ void copy_or_relabel(const fs::path& source, const std::string& old_entry, const
     if (opened) close_zip_writer(&output);
     close_zip_reader(&input);
     mz_free(data);
-    require(ok, "cannot relabel object resource " + target.string());
+    require(ok, "cannot relabel object resource " + target.u8string());
 }
 
 } // namespace
 
 ProjectVersionStore::ProjectVersionStore(fs::path root, std::string project_id)
-    : m_root(std::move(root) / project_id), m_project_id(std::move(project_id))
+    : m_root(std::move(root) / fs::u8path(project_id)), m_project_id(std::move(project_id))
 {
     require(safe_component(m_project_id), "invalid project id");
     // A project nothing was saved for yet gets its directory on the first
@@ -508,14 +508,14 @@ void ProjectVersionStore::recover_uncommitted()
     for (const auto& entry : fs::directory_iterator(m_root / "pending"))
         fs::remove_all(entry.path());
     for (const auto& entry : fs::directory_iterator(m_root / "versions"))
-        if (entry.is_directory() && !committed.count(entry.path().filename().string()))
+        if (entry.is_directory() && !committed.count(entry.path().filename().u8string()))
             fs::remove_all(entry.path());
     std::set<std::string> reachable;
     for (const Version& version : history())
         for (const ObjectResource& object : version.objects)
             reachable.insert(object.resource.id);
     for (const auto& entry : fs::directory_iterator(m_root / "resources"))
-        if (entry.is_regular_file() && !reachable.count(entry.path().stem().string()))
+        if (entry.is_regular_file() && !reachable.count(entry.path().stem().u8string()))
             fs::remove(entry.path());
     fs::remove(m_root / "HEAD.pending");
     fs::remove(m_root / "current-state.pending");
@@ -636,13 +636,13 @@ void ProjectVersionStore::publish_export_archive(const fs::path& temporary, cons
     atomic_replace(temporary, destination);
 }
 
-fs::path ProjectVersionStore::version_dir(const std::string& id) const { return m_root / "versions" / id; }
-fs::path ProjectVersionStore::resource_path(const std::string& id) const { return m_root / "resources" / (id + ".zip"); }
+fs::path ProjectVersionStore::version_dir(const std::string& id) const { return m_root / "versions" / fs::u8path(id); }
+fs::path ProjectVersionStore::resource_path(const std::string& id) const { return m_root / "resources" / fs::u8path(id + ".zip"); }
 fs::path ProjectVersionStore::pending_metadata_path(const std::string& id)
 {
     require(safe_component(id), "invalid version id");
     create_on_first_write();
-    const fs::path directory = m_root / "pending" / id;
+    const fs::path directory = m_root / "pending" / fs::u8path(id);
     require(!fs::exists(directory), "version id already in use");
     fs::create_directories(directory);
     return directory / "metadata.3mf";
@@ -719,7 +719,7 @@ ProjectVersionStore::Capture ProjectVersionStore::freeze(Model& live, const std:
                                                           std::string source_path, std::string created_at)
 {
     require(safe_component(version_id), "invalid version id");
-    const fs::path pending = m_root / "pending" / version_id;
+    const fs::path pending = m_root / "pending" / fs::u8path(version_id);
     require(fs::exists(pending / "metadata.3mf"), "project metadata was not captured");
     require(valid_zip_entry(pending / "metadata.3mf", ""), "project metadata archive is invalid");
     json regions = json::parse(semantic_state).value("regions", json::array());
@@ -798,7 +798,7 @@ void ProjectVersionStore::publish(Capture capture)
         params.config = nullptr;
         params.strategy = SaveStrategy::Silence | SaveStrategy::SplitModel | SaveStrategy::SkipAuxiliary | SaveStrategy::Zip64;
         require(store_bbs_3mf(params), "changed-object serialization failed");
-        require(valid_zip_entry(changed_path, ""), "changed-object archive is invalid");
+        require(valid_zip_entry(changed_file, ""), "changed-object archive is invalid");
         mz_zip_archive input;
         mz_zip_zero_struct(&input);
         require(open_zip_reader(&input, changed_path), "cannot open changed-object archive");
@@ -813,7 +813,7 @@ void ProjectVersionStore::publish(Capture capture)
             object.resource.entry = entry_for(**subset_object);
             const int entry_index = mz_zip_reader_locate_file(&input, object.resource.entry.c_str(), nullptr, 0);
             require(entry_index >= 0, "serialized object resource is missing: " + object.resource.entry);
-            const fs::path target = pending / "new-resources" / (object.resource.id + ".zip");
+            const fs::path target = pending / "new-resources" / fs::u8path(object.resource.id + ".zip");
             mz_zip_archive output;
             mz_zip_zero_struct(&output);
             require(open_zip_writer(&output, target.u8string()), "cannot create object resource");
@@ -828,8 +828,8 @@ void ProjectVersionStore::publish(Capture capture)
         fs::remove(changed_file);
     }
     for (const ObjectResource& object : capture.version.objects) {
-        const fs::path path = fs::exists(pending / "new-resources" / (object.resource.id + ".zip")) ?
-            pending / "new-resources" / (object.resource.id + ".zip") : resource_path(object.resource.id);
+        const fs::path path = fs::exists(pending / "new-resources" / fs::u8path(object.resource.id + ".zip")) ?
+            pending / "new-resources" / fs::u8path(object.resource.id + ".zip") : resource_path(object.resource.id);
         require(fs::exists(path), "referenced object resource is missing");
     }
     const std::string manifest = version_json(capture.version).dump(2);
@@ -837,7 +837,7 @@ void ProjectVersionStore::publish(Capture capture)
     sync_file(pending / "metadata.3mf");
     sync_directory(pending);
     for (const ObjectResource& object : capture.version.objects) {
-        const fs::path staged = pending / "new-resources" / (object.resource.id + ".zip");
+        const fs::path staged = pending / "new-resources" / fs::u8path(object.resource.id + ".zip");
         if (fs::exists(staged))
             atomic_replace(staged, resource_path(object.resource.id));
     }
@@ -1012,7 +1012,7 @@ void ProjectVersionStore::prune(std::size_t max_versions, std::uintmax_t max_byt
         sync_directory(m_root / "versions");
     }
     for (const auto& resource : fs::directory_iterator(m_root / "resources"))
-        if (resource.is_regular_file() && !kept_resources.count(resource.path().stem().string()))
+        if (resource.is_regular_file() && !kept_resources.count(resource.path().stem().u8string()))
             fs::remove(resource.path());
     sync_directory(m_root / "resources");
     if (fs::exists(m_root / "attachments")) {

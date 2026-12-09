@@ -180,7 +180,7 @@ bool authored_head(const std::filesystem::path& project)
     if (content.empty()) return false;
     const auto versions = nlohmann::json::parse(content).at("versions").get<std::vector<std::string>>();
     return std::any_of(versions.rbegin(), versions.rend(), [&project](const std::string& id) {
-        std::ifstream manifest(project / "versions" / id / "manifest.json", std::ios::binary);
+        std::ifstream manifest(project / "versions" / std::filesystem::u8path(id) / "manifest.json", std::ios::binary);
         return manifest && !nlohmann::json::parse(manifest).at("objects").empty();
     });
 }
@@ -758,7 +758,7 @@ std::optional<std::vector<ProjectAutosave::ManagedProject>> ProjectAutosave::pro
     std::error_code listing;
     const std::vector<std::filesystem::path> folders = project_folders(m_root, listing);
     if (listing) {
-        BOOST_LOG_TRIVIAL(error) << "Local projects could not be listed: " << m_root.string() << ": " << listing.message();
+        BOOST_LOG_TRIVIAL(error) << "Local projects could not be listed: " << m_root.u8string() << ": " << listing.message();
         if (unreadable != nullptr)
             unreadable->emplace("The local projects folder could not be read", m_root, listing);
         return std::nullopt;
@@ -772,7 +772,7 @@ std::optional<std::vector<ProjectAutosave::ManagedProject>> ProjectAutosave::pro
                 continue;
             if (!authored_head(folder))
                 continue;
-            const std::string id = folder.filename().string();
+            const std::string id = folder.filename().u8string();
             const auto add = [&result, &folder, &id](const ProjectVersionStore::Version& version,
                                                      const Agent::ProjectStateDocument& document, bool readable) {
                 const auto source = std::filesystem::u8path(version.source_path);
@@ -816,7 +816,7 @@ std::optional<std::vector<ProjectAutosave::ManagedProject>> ProjectAutosave::pro
             // Nothing recovers such a project yet, so it stays off Home.
             report_unexpected_error("listing the saved projects", describe_current_exception());
         } catch (const std::exception& error) {
-            BOOST_LOG_TRIVIAL(warning) << "Managed project unavailable: " << folder.string() << ": " << error.what();
+            BOOST_LOG_TRIVIAL(warning) << "Managed project unavailable: " << folder.u8string() << ": " << error.what();
         }
     }
     std::sort(result.begin(), result.end(), [](const ManagedProject& a, const ManagedProject& b) {
@@ -867,7 +867,7 @@ std::vector<ProjectAutosave::SourceMatch> ProjectAutosave::projects_for_source(c
             }
             for (auto it = versions.rbegin(); it != versions.rend(); ++it) {
                 if (it->empty() || it->find_first_of("/\\") != std::string::npos) continue;
-                std::ifstream manifest_file(folder / "versions" / *it / "manifest.json", std::ios::binary);
+                std::ifstream manifest_file(folder / "versions" / std::filesystem::u8path(*it) / "manifest.json", std::ios::binary);
                 if (!manifest_file) continue;
                 const nlohmann::json manifest = nlohmann::json::parse(manifest_file);
                 if (same_source_path(source, std::filesystem::u8path(manifest.value("sourcePath", std::string()))) ||
@@ -875,13 +875,13 @@ std::vector<ProjectAutosave::SourceMatch> ProjectAutosave::projects_for_source(c
                     auto updated = std::filesystem::last_write_time(folder / "HEAD");
                     if (std::filesystem::is_regular_file(folder / "current-state.json"))
                         updated = std::max(updated, std::filesystem::last_write_time(folder / "current-state.json"));
-                    matches.emplace_back(updated, SourceMatch{folder.filename().string(), manifest.value("projectName", std::string()),
+                    matches.emplace_back(updated, SourceMatch{folder.filename().u8string(), manifest.value("projectName", std::string()),
                                                               false, changed(manifest.value("openedDigest", std::string()))});
                     break;
                 }
             }
         } catch (const std::exception& error) {
-            BOOST_LOG_TRIVIAL(warning) << "Local project source index unavailable: " << folder.string()
+            BOOST_LOG_TRIVIAL(warning) << "Local project source index unavailable: " << folder.u8string()
                                        << ": " << error.what();
         }
     }
@@ -1049,7 +1049,7 @@ void ProjectAutosave::ensure_current_preview()
     if (!m_store || m_store->head_id().empty() || m_plater.model().objects.empty())
         return;
     try {
-        const auto project = m_root / m_store->project_id();
+        const auto project = m_root / std::filesystem::u8path(m_store->project_id());
         if (!saved_preview(project, m_store->head_id()).empty())
             return;
         GLCanvas3D* canvas = m_plater.get_view3D_canvas3D();
@@ -1095,7 +1095,7 @@ void ProjectAutosave::discard_if_never_saved()
     // come, and leave with the project when nothing was ever saved. Another
     // instance with this project identity may have saved here since. A folder
     // that can't be removed has no HEAD, so it has no card and does no harm.
-    const auto folder = m_root / m_store->project_id();
+    const auto folder = m_root / std::filesystem::u8path(m_store->project_id());
     std::error_code ignored;
     if (!std::filesystem::exists(folder / "HEAD", ignored))
         std::filesystem::remove_all(folder, ignored);

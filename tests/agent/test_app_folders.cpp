@@ -13,8 +13,15 @@
 #endif
 
 #include <cstdlib>
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <optional>
+#include <regex>
+#include <sstream>
 #include <string>
+#include <vector>
 
 using namespace Slic3r::GUI::JusPrin;
 namespace fs = std::filesystem;
@@ -173,4 +180,63 @@ TEST_CASE("OrcaSlicer is looked for in a portable copy and in each Flatpak as we
 TEST_CASE("v1's folder is v1's default whatever folder JusPrin 2 runs on", "[v1_import][app_folders]")
 {
     CHECK(V1Import::v1_folder() == default_app_folder("JusPrin"));
+}
+
+// JUSPRIN-APP-2E/2G: on Windows a std::filesystem::path made from narrow text
+// reads it in the system code page, but JusPrin's text is UTF-8, so a data
+// folder under C:\Users\Usuário became C:\Users\UsuÃ¡rio and every project save
+// failed. JusPrin's code makes paths from text with u8path; this guards the
+// explicit form. A narrow string passed where a path is expected converts the
+// same wrong way and is not caught here.
+TEST_CASE("JusPrin's code makes std::filesystem paths from text with u8path", "[app_folders][utf8]")
+{
+    // Each builds the path from the platform's own string type (UTF-16 on
+    // Windows), or runs only where narrow text is UTF-8.
+    const std::vector<std::pair<std::string, std::string>> allowed{
+        {"Mcp/Bridge/main.cpp", "return fs::path(value);"},
+        {"Mcp/Bridge/main.cpp", "return fs::path(buffer);"},
+        {"Mcp/McpCatalog.cpp", "fs::path(directory) / filename"},
+        {"Shell/GcodeHistoryRecorder.cpp", "std::filesystem::path(sent.wstring())"},
+        {"Shell/ShellController.cpp", "std::filesystem::path(file.wstring())"},
+        {"Shell/ShellController.cpp", "std::filesystem::path(file.string())"}, // the #else of _WIN32
+        {"Support/AppFolders.cpp", "return fs::path(value);"},
+        {"Support/SentryClient.cpp", "std::filesystem::path(boost::dll::program_location().native())"},
+    };
+    const fs::path root = fs::u8path(JUSPRIN_SOURCE_DIR) / "src" / "slic3r" / "GUI" / "JusPrin";
+    const std::regex std_path(R"(std::filesystem::path\()");
+    const std::regex fs_path(R"((^|[^\w:])fs::path\()");
+    const std::regex harmless(R"(^\s*(\)|L"|"|const\b))");
+    std::vector<std::string> found;
+    for (const auto& entry : fs::recursive_directory_iterator(root)) {
+        const std::string ext = entry.path().extension().u8string();
+        if (!entry.is_regular_file() || (ext != ".cpp" && ext != ".hpp" && ext != ".h"))
+            continue;
+        std::ifstream file(entry.path());
+        const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        const bool fs_is_std = text.find("namespace fs = std::filesystem") != std::string::npos;
+        const std::string relative = entry.path().lexically_relative(root).generic_u8string();
+        std::istringstream lines(text);
+        std::string line;
+        for (int number = 1; std::getline(lines, line); ++number) {
+            std::vector<std::smatch> calls;
+            for (auto it = std::sregex_iterator(line.begin(), line.end(), std_path); it != std::sregex_iterator(); ++it)
+                calls.push_back(*it);
+            if (fs_is_std)
+                for (auto it = std::sregex_iterator(line.begin(), line.end(), fs_path); it != std::sregex_iterator(); ++it)
+                    calls.push_back(*it);
+            for (const std::smatch& call : calls) {
+                const std::string rest = call.suffix().str();
+                if (std::regex_search(rest, harmless, std::regex_constants::match_continuous))
+                    continue;
+                const bool ok = std::any_of(allowed.begin(), allowed.end(), [&](const auto& item) {
+                    return item.first == relative && line.find(item.second) != std::string::npos;
+                });
+                if (!ok)
+                    found.push_back(relative + ":" + std::to_string(number) + ": " + line);
+            }
+        }
+    }
+    INFO("Use std::filesystem::u8path for UTF-8 text, or the platform's own string type:\n" +
+         [&] { std::string all; for (const auto& f : found) all += f + "\n"; return all; }());
+    CHECK(found.empty());
 }

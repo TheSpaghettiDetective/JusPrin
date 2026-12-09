@@ -70,7 +70,7 @@ std::optional<nlohmann::json> read_config(const fs::path& file, const ImportApp*
         stream >> json;
     } catch (const nlohmann::json::parse_error& error) {
         // Read as an app with no printers.
-        BOOST_LOG_TRIVIAL(warning) << "JusPrin import could not read " << file.filename().string() << ": " << error.what();
+        BOOST_LOG_TRIVIAL(warning) << "JusPrin import could not read " << file.filename().u8string() << ": " << error.what();
         if (settings_of != nullptr)
             report_if_automatic(std::string("reading ") + settings_of->name + "'s settings file for an import", error.what());
         return std::nullopt;
@@ -412,7 +412,7 @@ std::optional<fs::path> orca_account_folder(const ImportApp& app, const fs::path
 
     const fs::path user = orca_root / kUserFolder;
     if (!configured.empty())
-        return user / configured;
+        return user / fs::u8path(configured);
     fs::path        newest = user / kDefaultFolder;
     // Not file_time_type{}: libstdc++'s file clock counts from 2174, so every real file time is before it.
     fs::file_time_type written = fs::file_time_type::min();

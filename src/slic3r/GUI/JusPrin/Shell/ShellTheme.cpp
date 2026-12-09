@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <wx/font.h>
@@ -379,7 +380,7 @@ ShellMetrics parse_metrics(const nlohmann::json& tokens)
 ShellTheme ShellTheme::load_from_resources()
 {
     const boost::filesystem::path path = boost::filesystem::path(resources_dir()) / "jusprin" / "ui" / "design-tokens.json";
-    std::ifstream file(path.string());
+    std::ifstream file(std::filesystem::u8path(path.string()));
     if (!file.is_open())
         throw std::runtime_error("design token file is missing: " + path.string());
 

@@ -1519,7 +1519,7 @@ void OrcaHomeBackend::open_dropped_files(const std::vector<DroppedFile>& files)
         if (name.empty() || name == "." || name == "..")
             continue;
         const std::filesystem::path root     = dropped_files_folder();
-        const std::filesystem::path incoming = root / boost::filesystem::unique_path().string() / name;
+        const std::filesystem::path incoming = root / std::filesystem::u8path(boost::filesystem::unique_path().string()) / name;
         write_file(incoming, file.bytes);
         std::string incoming_name = incoming.u8string(), digest;
         if (!bbl_calc_md5(incoming_name, digest) || digest.empty())

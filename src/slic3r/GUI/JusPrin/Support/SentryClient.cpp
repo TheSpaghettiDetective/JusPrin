@@ -112,7 +112,7 @@ std::optional<std::filesystem::path> log_file(const std::string& data_dir)
         return std::nullopt;
     const std::string ending = "_" + std::to_string(get_current_pid()) + ".log.0";
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder)) {
-        const std::string name = entry.path().filename().string();
+        const std::string name = entry.path().filename().u8string();
         if (name.size() > ending.size() && name.compare(name.size() - ending.size(), ending.size(), ending) == 0)
             return entry.path();
     }

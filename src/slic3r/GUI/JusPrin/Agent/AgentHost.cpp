@@ -685,8 +685,8 @@ AgentHost::AgentHost(Workspace::IWorkspace& workspace,
         const std::optional<AttachmentRecord> record = m_persistence.document().find_attachment(attachment_id);
         if (!record || record->kind != "model" || record->stored_name.empty())
             return {};
-        return (std::filesystem::path(m_persistence.jusprin_data_dir()) / std::filesystem::path(record->relative_path()))
-            .string();
+        return (std::filesystem::u8path(m_persistence.jusprin_data_dir()) / std::filesystem::u8path(record->relative_path()))
+            .u8string();
     });
     m_tools.set_extension_executor([this](ToolHandler handler, const ToolActivity& activity) {
         // A session with a subject of its own answers for its own tools; the
@@ -4215,7 +4215,7 @@ void AgentHost::remember_chat_titles()
     for (const auto& [id, title] : changed)
         titles[id] = title;
     const std::filesystem::path path = std::filesystem::u8path(m_chat_titles_file);
-    const std::filesystem::path temp = path.string() + ".tmp";
+    const std::filesystem::path temp = std::filesystem::u8path(path.u8string() + ".tmp");
     std::filesystem::create_directories(path.parent_path());
     {
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
@@ -4485,10 +4485,10 @@ void AgentHost::handle_mcp_catalog(const std::string& envelope_id)
         tools.push_back(std::move(tool));
     }
     json payload{{"tools", std::move(tools)},
-                 {"helperPresent", std::filesystem::is_regular_file(m_mcp_connect.helper_path) &&
+                 {"helperPresent", std::filesystem::is_regular_file(std::filesystem::u8path(m_mcp_connect.helper_path)) &&
                                        (m_mcp_connect.launcher_path.empty() ||
                                         m_mcp_connect.launcher_path == m_mcp_connect.helper_path ||
-                                        std::filesystem::is_regular_file(m_mcp_connect.launcher_path))}};
+                                        std::filesystem::is_regular_file(std::filesystem::u8path(m_mcp_connect.launcher_path)))}};
     if (m_mcp)
         payload["liveUrl"] = m_mcp->server().url();
     if (!m_mcp_connect.startup_error.empty())
@@ -4540,13 +4540,13 @@ void AgentHost::handle_mcp_connect(const std::string& envelope_id, const std::st
     const auto found = std::find_if(items.begin(), items.end(), [&](const auto& item) { return item.entry.id == tool_id; });
     if (found == items.end())
         throw RuntimeError("jusprin-agent-bridge: mcp_connect names an unknown tool: " + tool_id);
-    if (!std::filesystem::is_regular_file(m_mcp_connect.helper_path)) {
+    if (!std::filesystem::is_regular_file(std::filesystem::u8path(m_mcp_connect.helper_path))) {
         send_mcp_status("error", tool_id, envelope_id, {},
                         AgentError{"helper_missing", translated(L("JusPrin's connection helper is missing. Reinstall or rebuild JusPrin.")), true});
         return;
     }
     if (!m_mcp_connect.launcher_path.empty() && m_mcp_connect.launcher_path != m_mcp_connect.helper_path &&
-        !std::filesystem::is_regular_file(m_mcp_connect.launcher_path)) {
+        !std::filesystem::is_regular_file(std::filesystem::u8path(m_mcp_connect.launcher_path))) {
         send_mcp_status("error", tool_id, envelope_id, {},
                         AgentError{"helper_missing", translated(L("The AppImage launcher is missing. Reopen the installed AppImage.")), true});
         return;

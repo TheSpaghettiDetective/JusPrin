@@ -65,12 +65,12 @@ std::string keep_gcode_copy(const std::string& project_dir, const std::string& h
         throw std::logic_error("a kept G-code is named by its SHA-256, not " + hash);
     const fs::path dir = kept_gcode_dir(project_dir);
     fs::create_directories(dir);
-    const fs::path copy = dir / (hash + ".gcode");
+    const fs::path copy = dir / fs::u8path(hash + ".gcode");
     if (fs::exists(copy)) {
         // The same bytes left again: it is the newest copy now.
         fs::last_write_time(copy, fs::file_time_type::clock::now());
     } else {
-        const fs::path pending = dir / (hash + ".pending");
+        const fs::path pending = dir / fs::u8path(hash + ".pending");
         fs::copy_file(fs::u8path(source), pending, fs::copy_options::overwrite_existing);
         fs::rename(pending, copy);
     }
@@ -86,8 +86,8 @@ std::string keep_gcode_copy(const std::string& project_dir, const std::string& h
                 // A G-code's package goes with it.
                 const std::string pruned = copies[index].second.stem().u8string();
                 fs::remove(copies[index].second);
-                fs::remove(dir / (pruned + ".gcode.3mf"));
-                fs::remove(dir / (pruned + ".config.3mf"));
+                fs::remove(dir / fs::u8path(pruned + ".gcode.3mf"));
+                fs::remove(dir / fs::u8path(pruned + ".config.3mf"));
             }
     }
     return copy.u8string();
@@ -95,7 +95,7 @@ std::string keep_gcode_copy(const std::string& project_dir, const std::string& h
 
 std::string kept_gcode_copy(const std::string& project_dir, const std::string& hash)
 {
-    const std::filesystem::path copy = kept_gcode_dir(project_dir) / (hash + ".gcode");
+    const std::filesystem::path copy = kept_gcode_dir(project_dir) / std::filesystem::u8path(hash + ".gcode");
     return std::filesystem::exists(copy) ? copy.u8string() : std::string();
 }
 
@@ -107,27 +107,27 @@ std::string keep_gcode_package(const std::string& project_dir, const std::string
         throw std::logic_error("a package is kept beside its G-code's copy, and G-code " + hash + " has none");
     const fs::path dir = kept_gcode_dir(project_dir);
     const auto keep = [&dir](const std::string& source, const fs::path& target) {
-        const fs::path pending = dir / (target.filename().u8string() + ".pending");
+        const fs::path pending = dir / fs::u8path(target.filename().u8string() + ".pending");
         fs::copy_file(fs::u8path(source), pending, fs::copy_options::overwrite_existing);
         fs::rename(pending, target);
     };
-    keep(package, dir / (hash + ".gcode.3mf"));
+    keep(package, dir / fs::u8path(hash + ".gcode.3mf"));
     // A config left from an earlier cloud send belongs to that send's package.
     if (config.empty())
-        fs::remove(dir / (hash + ".config.3mf"));
+        fs::remove(dir / fs::u8path(hash + ".config.3mf"));
     else
-        keep(config, dir / (hash + ".config.3mf"));
-    return sha256_file_hex((dir / (hash + ".gcode.3mf")).u8string());
+        keep(config, dir / fs::u8path(hash + ".config.3mf"));
+    return sha256_file_hex((dir / fs::u8path(hash + ".gcode.3mf")).u8string());
 }
 
 std::optional<KeptPackage> kept_gcode_package(const std::string& project_dir, const std::string& hash)
 {
     namespace fs = std::filesystem;
     const fs::path dir     = kept_gcode_dir(project_dir);
-    const fs::path package = dir / (hash + ".gcode.3mf");
+    const fs::path package = dir / fs::u8path(hash + ".gcode.3mf");
     if (kept_gcode_copy(project_dir, hash).empty() || !fs::exists(package))
         return std::nullopt;
-    const fs::path config = dir / (hash + ".config.3mf");
+    const fs::path config = dir / fs::u8path(hash + ".config.3mf");
     return KeptPackage{package.u8string(), fs::exists(config) ? config.u8string() : std::string()};
 }
 

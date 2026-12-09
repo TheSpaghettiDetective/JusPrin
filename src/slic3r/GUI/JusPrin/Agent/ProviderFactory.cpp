@@ -98,7 +98,7 @@ std::function<void(const SentRequest&)> request_log_writer(std::filesystem::path
                     .dump();
         file.close();
         if (!file) {
-            BOOST_LOG_TRIVIAL(warning) << "Agent request log not written in " << directory.string();
+            BOOST_LOG_TRIVIAL(warning) << "Agent request log not written in " << directory.u8string();
             return;
         }
         keep_newest(directory, keep);

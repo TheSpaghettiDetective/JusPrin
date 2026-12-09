@@ -371,7 +371,7 @@ wxString AgentWebView::diagnostics_text(const wxString& reason) const
     text += "\n\n";
     text += _L("This is an internal connection between the application and its AI panel, not a network service.");
     text += "\n";
-    text += wxString::Format("URL: %s", m_page_url.empty() ? wxString(agent_page_path().string()) : m_page_url);
+    text += wxString::Format("URL: %s", m_page_url.empty() ? wxString::FromUTF8(agent_page_path().string()) : m_page_url);
     if (!m_last_load_error.empty())
         // TRN %1% is the web view's own error text.
         text += "\n" + format_wxstr(_L("Last load error: %1%"), m_last_load_error);

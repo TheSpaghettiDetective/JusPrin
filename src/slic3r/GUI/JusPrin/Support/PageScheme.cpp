@@ -56,7 +56,7 @@ public:
 
 wxString page_url(const std::string& page)
 {
-    const std::filesystem::path file = pages_folder() / page / "index.html";
+    const std::filesystem::path file = pages_folder() / std::filesystem::u8path(page) / "index.html";
     std::error_code             error;
     if (!std::filesystem::is_regular_file(file, error))
         return {};
