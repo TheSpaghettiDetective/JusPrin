@@ -294,3 +294,20 @@ TEST_CASE("a setup_record purpose over 60 characters is refused with its length"
               .validate_call(definition, nlohmann::json{{"purpose", "Orelha decorativa, acabamento perfeito, suporte fácil soltar"}}.dump())
               .valid());
 }
+
+TEST_CASE("an empty printer setup call is refused with the inputs it can take", "[tools][registry][validation]")
+{
+    // JUSPRIN-APP-2D: the turn ended on a third refused call, a
+    // printer_setup_preview with no arguments, while its schema required
+    // nothing and the refusal named nothing.
+    for (const char* name : {"printer_setup_preview", "printer_setup"}) {
+        CAPTURE(name);
+        const ToolDefinition& definition = *ToolRegistry::instance().find(name);
+        CHECK(definition.input_schema.value("minProperties", 0) == 1);
+        const auto refused = ToolRegistry::instance().validate_call(definition, "{}");
+        REQUIRE_FALSE(refused.valid());
+        CHECK(refused.error->message.find("Give at least one of ") != std::string::npos);
+        CHECK(refused.error->message.find("printerPreset") != std::string::npos);
+        CHECK(ToolRegistry::instance().validate_call(definition, R"({"plateType":"Textured PEI Plate"})").valid());
+    }
+}

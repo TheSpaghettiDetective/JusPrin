@@ -908,6 +908,7 @@
     "name": "printer_setup",
     "parameters": {
       "additionalProperties": false,
+      "minProperties": 1,
       "properties": {
         "confirmFacts": {
           "items": {
@@ -975,6 +976,7 @@
     "name": "printer_setup_preview",
     "parameters": {
       "additionalProperties": false,
+      "minProperties": 1,
       "properties": {
         "filamentColours": {
           "items": {

@@ -30,6 +30,15 @@ json object_schema(json properties, json required = json::array())
                 {"additionalProperties", false}};
 }
 
+// An object schema whose call must name at least one of its properties. The
+// model reads the rule here; validate_call names the properties when a call
+// names none.
+json at_least_one(json schema)
+{
+    schema["minProperties"] = 1;
+    return schema;
+}
+
 json string_schema() { return json{{"type", "string"}}; }
 json number_schema() { return json{{"type", "number"}}; }
 json integer_schema() { return json{{"type", "integer"}, {"minimum", 0}}; }
@@ -1282,14 +1291,14 @@ std::vector<ToolDefinition> make_definitions()
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::CalibrationGenerate},
         {"printer_setup", L("Set up the printer"),
          "Establish the hardware for this job in the app's order: printer preset, plate type, process preset, then filament presets from the first slot. Names come from presets_list; plate types from printer_setup_preview's issues or the printer section. Preview first. Unsaved edits to a preset it switches away from are dropped and listed in discarded; the project's version history keeps them. confirmFacts records what the user said about the physical printer that no sensor reports (for example fact \"plate\", value \"Textured PEI Plate\"; or \"bed_clear\"), each lasting hours (default 24). The result lists what the app replaced on its own. A material and its saved filament preset are separate choices. A filament presets_list marks setUp false is added to the user's filament list, under the filament button at the top of the window, and named in addedFilaments; say so in your reply, and when it is a generic profile rather than one from the spool's maker, say that too. filamentPresets and filamentColours (\"#RRGGBB\", or empty to keep a slot's colour) go by slot from the first. A list longer than the project's filament slots adds slots, as Add another filament to this print in the filament menu does; an added slot starts with the last slot's filament." + confirm_rule,
-         object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
+         at_least_one(object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
                         {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"minItems", 1}, {"maxItems", 16}}},
                         {"filamentColours", filament_colours},
                         {"confirmFacts", {{"type", "array"}, {"minItems", 1}, {"maxItems", 16},
                                           {"items", object_schema({{"fact", string_schema()}, {"value", string_schema()},
                                                                    {"hours", {{"type", "integer"}, {"minimum", 1}}}},
                                                                   {"fact", "value"})}}},
-                        {"userConfirmed", boolean_schema()}}),
+                        {"userConfirmed", boolean_schema()}})),
          object_schema({{"printer", printer_section}, {"processPreset", string_schema()},
                         {"substituted", setup_changes}, {"discarded", setup_edits}, {"addedFilaments", added_filaments},
                         {"sessionId", id}, {"revision", revision}},
@@ -1297,9 +1306,9 @@ std::vector<ToolDefinition> make_definitions()
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::PrinterSetup},
         {"printer_setup_preview", L("Preview a printer setup"),
          "Dry run of printer_setup with the same preset and plate inputs: whether it is valid and why not, the resulting printer, plate, process and filaments, what the app would replace on its own because it no longer fits, unsaved preset edits the switch would drop, the filaments it would add to the user's filament list, the changes the user would have to make at the printer (needsUserConfirmation; printer_setup makes them only with userConfirmed), and the mismatches that would remain against the connected printer and the user's confirmed facts. Changes nothing.",
-         object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
+         at_least_one(object_schema({{"printerPreset", string_schema()}, {"plateType", string_schema()}, {"processPreset", string_schema()},
                         {"filamentPresets", {{"type", "array"}, {"items", string_schema()}, {"minItems", 1}, {"maxItems", 16}}},
-                        {"filamentColours", filament_colours}}),
+                        {"filamentColours", filament_colours}})),
          object_schema({{"valid", boolean_schema()},
                         {"issues", {{"type", "array"}, {"maxItems", 32},
                                     {"items", object_schema({{"code", string_schema()}, {"message", string_schema()}}, {"code", "message"})}}},
@@ -2017,6 +2026,15 @@ ToolValidationResult ToolRegistry::validate_call(const ToolDefinition& definitio
                 message += " Not a parameter of this tool: " + unexpected + ".";
             if (!missing.empty())
                 message += " Missing: " + missing + ".";
+            // JUSPRIN-APP-2D, JusPrin 2.0.1: a turn ended on a third refused
+            // call, a printer_setup_preview with no arguments, while this
+            // message named nothing.
+            if (arguments.empty() && definition.input_schema.value("minProperties", 0) > 0) {
+                std::string inputs;
+                for (const auto& item : properties.items())
+                    inputs += (inputs.empty() ? "" : ", ") + item.key();
+                message += " Give at least one of " + inputs + ".";
+            }
             if (!outside.empty())
                 message += " " + outside + ".";
             if (definition.handler == ToolHandler::ProjectOpen && arguments.contains("path") == arguments.contains("new"))
