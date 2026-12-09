@@ -1,0 +1,81 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9CA9R2540BHMR417EAJCMQP",
+  "session_id": "9b139890-9bc1-4429-9cec-3b3d3d4c22eb",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-09T02:32:16.94563Z",
+  "branch": "chat-summaries-doc-gateway",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "docs/HLSD/chat-summaries.md"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "44a3b9141b3d",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 1298,
+    "cache_creation_tokens": 7708496,
+    "cache_read_tokens": 363471960,
+    "output_tokens": 869819,
+    "api_call_count": 649
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01HhAwRz6di36fZQcfJuUQfr",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "claude-api"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "44a3b9141b3d",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 90,
+        "end": 91,
+        "entry_ids": [
+          "b0f65047-1610-429c-b32c-d9758e06401f"
+        ],
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: claude-api",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 1
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-09T02:32:16.134179Z",
+    "agent_lines": 2,
+    "agent_removed": 2,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 2,
+    "total_lines_changed": 4,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
