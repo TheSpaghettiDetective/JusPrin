@@ -1,0 +1,98 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9CA9R2540BHMR417EAJCMQP",
+  "session_id": "028bac7f-6da8-426e-aca3-398de1050007",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-09T02:32:13.183386Z",
+  "branch": "chat-summaries-doc-gateway",
+  "checkpoints_count": 4,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "8108feadad10",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 460,
+    "cache_creation_tokens": 760976,
+    "cache_read_tokens": 52384223,
+    "output_tokens": 111011,
+    "api_call_count": 230
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01DSwpGvAP9kG2VV7aWDMXxS",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "jusprin-release"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "8108feadad10",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 40,
+        "end": 41,
+        "entry_ids": [
+          "dcd00bda-6cf6-4a20-ba9d-63199a36de4b"
+        ],
+        "tool_use_id": "toolu_01DSwpGvAP9kG2VV7aWDMXxS"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01DSwpGvAP9kG2VV7aWDMXxS"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: jusprin-release",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "claude-skill-toolu_01UpaduSkrR6mst4htWR4wRk",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "error-handling"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "8108feadad10",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 128,
+        "end": 129,
+        "entry_ids": [
+          "62af6bea-d7ee-456e-8d4f-f58a4cb10083"
+        ],
+        "tool_use_id": "toolu_01UpaduSkrR6mst4htWR4wRk"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01UpaduSkrR6mst4htWR4wRk"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: error-handling",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 4
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
