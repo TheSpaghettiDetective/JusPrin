@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9EDKSHAMTRKYG5Z73ZS1RQT",
+  "strategy": "manual-commit",
+  "branch": "no-total-limit-on-ai-requests",
+  "checkpoints_count": 8,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Agent/AgentTransport.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/OpenAIHttpTransport.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProviderAgent.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProviderProfile.hpp",
+    "tests/agent/test_local_model_setup.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 192,
+    "cache_creation_tokens": 1218991,
+    "cache_read_tokens": 23427599,
+    "output_tokens": 91481,
+    "api_call_count": 96
+  }
+}
