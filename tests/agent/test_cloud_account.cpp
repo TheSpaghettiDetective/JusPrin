@@ -818,8 +818,8 @@ TEST_CASE("a model without eyes is told a skill's plate picture is not attached,
     CHECK_THAT(without, ContainsSubstring("Look at the picture of the plate."));
 }
 
-// The app's own turns run on Expert (Anthropic's format) in a chat whose model
-// is Standard (Responses), so one record holds both.
+// The app's reply to an opened file runs on Expert (Anthropic's format) before
+// the person picks Standard (Responses) for the chat, so one record holds both.
 TEST_CASE("a chat's history crosses wire formats: each model reads what the other wrote", "[agent][account]")
 {
     const json anthropic = json::array({json{{"type", "thinking"}, {"thinking", "hm"}, {"signature", "x"}},

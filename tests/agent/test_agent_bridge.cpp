@@ -2919,7 +2919,9 @@ std::shared_ptr<FakeModelSource> account_source()
 
 } // namespace
 
-TEST_CASE("a turn the app started runs on Expert and does not fix the chat's model", "[agent][models][account]")
+// Before the person's first message a chat has no model of its own, so the
+// app's turn runs on Expert; once they have written, it runs on the chat's.
+TEST_CASE("a turn the app started runs on the chat's model once the person has written, else on Expert", "[agent][models][account]")
 {
     Harness h;
     auto source = account_source();
@@ -2928,7 +2930,7 @@ TEST_CASE("a turn the app started runs on Expert and does not fix the chat's mod
     source->asked["jusprin"](true, account_aliases(), false, {});
     const std::string chat = h.persistence.document().active_conversation_id();
 
-    SECTION("in a fresh chat the next message from the person sets it")
+    SECTION("in a fresh chat it runs on Expert, and the next message from the person sets the model")
     {
         h.host.on_file_loaded(prusa_open());
         h.pump_all();
@@ -2946,7 +2948,20 @@ TEST_CASE("a turn the app started runs on Expert and does not fix the chat's mod
         CHECK_FALSE(last_reply(*source).app_started);
         CHECK(h.persistence.document().chat_model(chat) == ChatModelChoice{"jusprin", "slicer-basic", "fast", "responses"});
     }
-    SECTION("a chat on Standard stays on Standard, and its messages leave out the picture tools")
+    SECTION("a model picked before the person has written is not yet the chat's, so the app's turn stays on Expert")
+    {
+        h.deliver("set_chat_model", json{{"provider", "jusprin"}, {"model", "slicer-basic"}, {"effort", "fast"}});
+        const std::optional<ChatModelChoice> picked = h.persistence.document().chat_model(chat);
+
+        h.host.on_file_loaded(prusa_open());
+        h.pump_all();
+        REQUIRE_FALSE(source->built.empty());
+        CHECK(source->built.back() == ChatModelChoice{"jusprin", "slicer-1", "thorough", "anthropic"});
+        CHECK(last_reply(*source).app_started);
+        CHECK(last_reply(*source).model_reads_pictures);
+        CHECK(h.persistence.document().chat_model(chat) == picked);
+    }
+    SECTION("a chat on Standard stays on Standard for the app's turns too, which leave out the picture tools")
     {
         h.deliver("set_chat_model", json{{"provider", "jusprin"}, {"model", "slicer-basic"}, {"effort", "fast"}});
         h.send_user_message("Set it up", "c-1");
@@ -2956,14 +2971,26 @@ TEST_CASE("a turn the app started runs on Expert and does not fix the chat's mod
 
         h.host.on_file_loaded(prusa_open());
         h.pump_all();
-        CHECK(source->built.back().model == "slicer-1");
+        CHECK(source->built.back() == ChatModelChoice{"jusprin", "slicer-basic", "fast", "responses"});
         CHECK(last_reply(*source).app_started);
+        CHECK_FALSE(last_reply(*source).model_reads_pictures);
         CHECK(h.persistence.document().chat_model(chat) == kept);
 
         h.send_user_message("And now?", "c-2");
         h.pump_all();
         CHECK(h.last_of_type("assistant_failed") == nullptr);
         CHECK(source->built.back().model == "slicer-basic");
+    }
+    SECTION("a chat on Expert keeps the thinking level the person chose for the app's turns")
+    {
+        h.deliver("set_chat_model", json{{"provider", "jusprin"}, {"model", "slicer-1"}, {"effort", "fast"}});
+        h.send_user_message("Set it up", "c-1");
+        h.pump_all();
+
+        h.host.on_file_loaded(prusa_open());
+        h.pump_all();
+        CHECK(source->built.back() == ChatModelChoice{"jusprin", "slicer-1", "fast", "anthropic"});
+        CHECK(last_reply(*source).app_started);
     }
 }
 

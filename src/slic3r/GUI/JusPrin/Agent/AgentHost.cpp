@@ -4089,8 +4089,10 @@ bool AgentHost::person_talked_before(const std::string& conversation_id, const s
     });
 }
 
-// The app's own turns read the plate picture, so they run on the account's
-// Expert alias whatever the chat's model is or will be.
+// A turn the app starts before the person's first message, such as the reply
+// to an opened file, runs on the account's Expert alias: the chat has no model
+// of its own yet. Once the person has written, the app's turns run on the
+// chat's model like theirs (use_chat_model).
 ChatModelChoice AgentHost::app_turn_model(const ChatModelChoice& chat) const
 {
     ChatModelChoice expert;
@@ -4275,7 +4277,7 @@ bool AgentHost::use_chat_model(const std::string& conversation_id, const Convers
     }
     ChatModelChoice choice = chat_model_choice(conversation_id);
     if (const ProviderProfile* profile = profile_for(choice.provider); profile != nullptr && profile->account_sign_in) {
-        if (!by_person)
+        if (!by_person && !person_talked_before(conversation_id, assistant.in_reply_to))
             choice = app_turn_model(choice);
         if (choice.format.empty()) {
             // The account's model list has not named this model; it is asked
