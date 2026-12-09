@@ -1,0 +1,84 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9EG7WF0TFESP1RYM7XXF769",
+  "session_id": "9b139890-9bc1-4429-9cec-3b3d3d4c22eb",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-09T22:54:32.047287Z",
+  "branch": "claude/utf8-paths",
+  "checkpoints_count": 8,
+  "save_step_count": 1,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "0cffc4bf81e4",
+  "checkpoint_transcript_start": 9094,
+  "transcript_lines_at_start": 9094,
+  "compact_transcript_start": 1025,
+  "token_usage": {
+    "input_tokens": 12,
+    "cache_creation_tokens": 7375,
+    "cache_read_tokens": 2070505,
+    "output_tokens": 3948,
+    "api_call_count": 6
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01HhAwRz6di36fZQcfJuUQfr",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "claude-api"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "44a3b9141b3d",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 90,
+        "end": 91,
+        "entry_ids": [
+          "b0f65047-1610-429c-b32c-d9758e06401f"
+        ],
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01HhAwRz6di36fZQcfJuUQfr"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: claude-api",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 9
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 385,
+      "user_lines_removed": 0,
+      "agent_lines_added": 2,
+      "agent_lines_removed": 10,
+      "user_added_per_file": {
+        ".claude/skills/entire-search/SKILL.md": 22,
+        ".claude/skills/figma-agent-design/SKILL.md": 132,
+        ".claude/skills/figma-agent-design/agents/openai.yaml": 4,
+        ".claude/skills/figma-agent-design/references/design-system-governance.md": 103,
+        ".claude/skills/figma-agent-design/references/prompt-and-review.md": 124
+      }
+    }
+  ]
+}
