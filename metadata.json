@@ -1,0 +1,41 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9EG7WF0TFESP1RYM7XXF769",
+  "strategy": "manual-commit",
+  "branch": "claude/utf8-paths",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentWebView.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ManufacturingHistory.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProjectPersistence.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProviderFactory.cpp",
+    "src/slic3r/GUI/JusPrin/Home/OrcaHomeBackend.cpp",
+    "src/slic3r/GUI/JusPrin/Home/OrcaImport.cpp",
+    "src/slic3r/GUI/JusPrin/PrinterSetup/PrinterCatalog.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellTheme.cpp",
+    "src/slic3r/GUI/JusPrin/Support/PageScheme.cpp",
+    "src/slic3r/GUI/JusPrin/Support/SentryClient.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/ProjectAutosave.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/ProjectVersionStore.cpp",
+    "tests/agent/test_app_folders.cpp",
+    "tests/agent/test_project_state.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 224,
+    "cache_creation_tokens": 691239,
+    "cache_read_tokens": 23425173,
+    "output_tokens": 96747,
+    "api_call_count": 113
+  }
+}
