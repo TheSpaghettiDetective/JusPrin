@@ -216,6 +216,71 @@ std::vector<BedTypeChoice> bed_types()
     return choices;
 }
 
+std::vector<NozzleFlowChoice> nozzle_flow_types()
+{
+    std::vector<NozzleFlowChoice> choices;
+    const PresetBundle* bundle = wxGetApp().preset_bundle;
+    if (bundle == nullptr)
+        return choices;
+
+    // Same gate as Sidebar::priv::layout_printer: no flow combo for a printer
+    // whose extruder_variant_list names a single variant.
+    const DynamicPrintConfig& cfg = bundle->printers.get_edited_preset().config;
+    int extruder_count = 0;
+    if (!cfg.support_different_extruders(extruder_count))
+        return choices;
+
+    const auto* variants      = cfg.option<ConfigOptionStrings>("extruder_variant_list");
+    const auto* extruders     = cfg.option<ConfigOptionEnumsGeneric>("extruder_type");
+    const auto* extruders_def = cfg.def()->get("extruder_type");
+    const auto* volumes       = bundle->project_config.option<ConfigOptionEnumsGeneric>("nozzle_volume_type");
+    const auto* volumes_def   = bundle->project_config.def()->get("nozzle_volume_type");
+    if (variants == nullptr || extruders == nullptr || extruders_def == nullptr || volumes == nullptr ||
+        volumes_def == nullptr || variants->values.empty() || extruders->values.empty() || volumes->values.empty())
+        return choices;
+
+    // The menu edits the first extruder; dual-extruder machines keep Orca's
+    // own left/right cards.
+    const std::string  type          = extruders_def->enum_labels[extruders->values[0]];
+    const std::string  diameter      = cfg.opt_string("printer_variant");
+    const std::string  printer_model = cfg.opt_string("printer_model");
+    const int          current       = volumes->values[0];
+    for (size_t i = 0; i < volumes_def->enum_values.size() && i < volumes_def->enum_labels.size(); ++i) {
+        const NozzleVolumeType volume = NozzleVolumeType(volumes_def->enum_keys_map->at(volumes_def->enum_values[i]));
+        // Hybrid is a mix of sub-nozzles, never a single nozzle's flow.
+        if (volume == nvtHybrid)
+            continue;
+        if (variants->values[0].find(type + " " + volumes_def->enum_labels[i]) == std::string::npos)
+            continue;
+        // The sidebar's own exclusions.
+        if (volume == nvtE3DHighFlow && diameter != "0.4" && diameter != "0.6")
+            continue;
+        if (volume == nvtHighFlow && (diameter == "0.2" || printer_model == "Bambu Lab X1E"))
+            continue;
+        choices.push_back({int(volume), _(volumes_def->enum_labels[i]), int(volume) == current});
+    }
+    if (choices.size() < 2)
+        choices.clear();
+    return choices;
+}
+
+bool select_nozzle_flow(Plater& plater, int volume_type_value)
+{
+    const auto choices = nozzle_flow_types();
+    const auto found   = std::find_if(choices.begin(), choices.end(),
+                                      [volume_type_value](const NozzleFlowChoice& c) { return c.value == volume_type_value; });
+    if (found == choices.end())
+        return false;
+    auto* printer_tab = dynamic_cast<TabPrinter*>(wxGetApp().get_tab(Preset::TYPE_PRINTER));
+    if (printer_tab == nullptr)
+        return false;
+    // Sidebar NozzleRow combo_flow handler, step for step.
+    printer_tab->set_extruder_volume_type(0, NozzleVolumeType(volume_type_value));
+    plater.update_filament_volume_map(0, volume_type_value);
+    plater.update_machine_sync_status();
+    return true;
+}
+
 std::vector<FilamentInfo> compatible_filaments()
 {
     std::vector<FilamentInfo> filaments;
