@@ -1,0 +1,382 @@
+Task (from the session that started this one):
+Background (from the session that started this one):
+JusPrin 2 is a desktop 3D-printing app whose AI chat goes through a gateway in `~/Projects/tsd-enterprise` that calls Anthropic's Claude API. In late November 2026 an agent shipped three gateway changes to cut the API bill (prompt cache lifetime changes and removing repeated workspace copies), then measured their effect. When Kenneth questioned the numbers, that agent found it had overstated both caching savings by about half: it had estimated from a single day, missed that a 1-hour cache write costs $4 rather than $2.50, missed that every new chat shares one opening prompt whose cache expires faster at 5 minutes, and compared whole first requests instead of only the opening prompt. It still concluded that no change raised cost. Kenneth no longer trusts that conclusion and wants a fresh, independent check of every claim and experiment before relying on any of it.
+
+Task:
+Audit, independently and from the raw data, every claim another agent made about the cost of three JusPrin 2 gateway changes. Kenneth found basic mistakes in that agent's numbers and worries that others remain, and that we may now be paying more than before the changes. Your job is to find out whether we are, and which claims hold up. Treat every claim below as unverified. Do not reuse the earlier agent's conclusions, and do not trust its scripts without reading them line by line.
+
+**The three changes, all in the gateway in `~/Projects/tsd-enterprise` (read each commit's diff, not only its message):**
+1. `f139f5ab6c`, deployed as gateway release obi.4151 on 2026-11-27 04:09 UTC. Every Anthropic cache marker asks for a 5-minute lifetime instead of 1 hour. The same release fixed Langfuse's pricing of 1-hour writes, which changes what Langfuse reports, not what Anthropic bills.
+2. `4f13e68a6b`, also in obi.4151. The "workspace swap": a workspace copy in a tool result that repeats the previous one is replaced with a short note.
+3. `97f24e1099`, deployed as obi.4155 on 2026-11-28 19:44 UTC. The cache markers on tools and system get a 1-hour lifetime again, and those in messages stay at 5 minutes.
+Desktop app 2.1.1 (JusPrin repo commit `1c1639d6a8`, released 2026-12-01 about 05:00 UTC) also changed what the app sends: it moved printer facts out of the printer chat's system prompt and added `issue_report_open` to the project chat's tool list.
+
+**Claims to check (made by the earlier agent):**
+- Cost per person message (a distinct reply turn): 14.8¢ before Nov 27, 11.6¢ in the obi.4151 window, 12.3¢ in the obi.4155 window, and about 22¢ in the first 15 hours of app 2.1.1.
+- 5-minute cache alone saved about 0.35¢ per message (the commit claimed 5%). The 1-hour opening on top saved about 0.39¢ (the commit claimed about $19, or 6%, per two weeks). The two together: about 0.7¢.
+- Per-part breakdown on obi.4155 traffic: in-flow writes at the 5-minute price −1.9¢; rewrites after pauses over 1 hour −0.35¢; history rewritten after 5–60 minute pauses +1.5¢; new chats' opening about +0.15¢.
+- Workspace swap removes 11–14% of input cost, about −1.7¢ per message, with no change in how often the model inspects the workspace (0.109 times per turn).
+- Several versions of the opening prompt in use at once cost about 0.25¢ per message; app 2.1.1 adds another and may cancel its own printer-chat saving.
+- Before Nov 27 Langfuse showed about 22% less than the real bill ($289 against $369).
+- After a settings change the model sliced in 63% of turns against 76% before. This is a quality question, and it matters as much as cost.
+
+**Check the basics first**, because that is where the earlier mistakes were:
+- Anthropic's current prices and cache rules for the model in use, from Anthropic's own docs: per-token prices, 5-minute and 1-hour write prices, read price, whether a read refreshes the lifetime, how mixed lifetimes are billed, and the minimum cacheable length. The earlier agent used $2 input, $0.10 read, $2.50 5-minute write, $4 1-hour write and $10 output per million tokens.
+- Whether "per person message" is counted correctly (title requests, retries, tool loops), whether Kenneth's own account (263741) is excluded everywhere, and whether the window boundaries match the deploy times.
+- Whether any figure compared different populations (different days, mixes of chat lengths, app versions) and called the difference a saving.
+- Above all: is the actual bill per person message now lower than before the changes, after allowing for chat length and the day-to-day range? If any change makes us worse off, say so plainly and say which one.
+
+**Data:**
+- The earlier agent's scripts and notes: `~/.claude/projects/-Users-kenneth-Projects-JusPrin/cloud-usage/` (`fetch2.py` pulls the Langfuse records; `batches-2026-12-01/` holds `win.py`, `breaks.py`, `cf.py`, `parts.py`, `swapcost.py`, `opensim.py`). Their memory note is `~/.claude/projects/-Users-kenneth-Projects-JusPrin/memory/gateway-cost-per-batch-2026-12-01.md`.
+- Langfuse records of every gateway request since Nov 13: metadata has turn_id, request_kind, request_bytes, upstream_usage, effort and cache_miss_reason. Re-fetch rather than relying on old copies.
+- Kept chats: `gs://prod-jusprin-v2/<user>/<chat>.json.gz`, each holding a chat's last request. They join to Langfuse on user id plus turn_id up to "-m-".
+- If you can find an Anthropic billing or usage source the gateway's key reports to, compare against it: it is the ground truth.
+- Run `gcloud config set account ai-agent@tsdtechnology.iam.gserviceaccount.com` before any gcloud, gsutil or kubectl command.
+
+**Rules:** read only. Change no production setting, gateway code or deployment; anything that should be reverted or changed is a recommendation for Kenneth to decide. Keep scripts and data in your session's scratch directory. Send no personal data to outside services.
+
+**Done means** a report to Kenneth, under about 600 words, in plain full sentences: for each claim above, whether it holds, what the right number is and how you measured it; every mistake you found and whether it pushed any decision the wrong way; and a direct answer to whether we are better or worse off than before Nov 27. Keep measured facts apart from inferences. If something needs his decision, write a "Decision needed" paragraph with the options, what each costs, and your pick. Also save the report as a file under `~/.claude/projects/-Users-kenneth-Projects-JusPrin/cloud-usage/` and update the memory note above with whatever is wrong in it.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_728a2201-68c2-47a2-ac6f-7659717845be
+
+---
+
+Yes, read them
+
+---
+
+Leave it
+
+---
+
+Now do another round of thorough analysis on what's costing us money on the Anthropic APIs and the opportunity for further optimizing the cost.
+
+---
+
+<cross-session-message from="local_0e21e2b3-450b-4146-bd28-48fa704a7da5" from-name="btw: How can we make sure that we don't keep the old app versio…">
+Kenneth agreed, in a fork of this session, to a change in the proposal "keep the shared opening warm with one request an hour per app version": let real traffic decide what stays warm, not a list of app versions.
+His concern was paying to keep an old, little-used app version warm. He said "Okay, sounds good" to this rule, which is still a proposal for the design and has not been replayed on the data or built:
+- The gateway tracks each opening (tool definitions plus system prompt) by a hash of its exact text and remembers when a real request last used it.
+- It sends a keep-warm request (max_tokens: 0) only when an opening has gone about 55 minutes without a real request.
+- It stops after a set number of silent hours, for example three; a real request starts the clock again.
+- It never starts for an opening that only one chat has used, which keeps the per-printer openings of older apps out.
+Numbers behind it: opening about 20,000 tokens; one keep-warm request 0.2 cents; a cold start about 8 cents; break-even under one avoided cold start a day per opening; an unused version costs at most 0.6 cents after its last chat with a three-hour cutoff. The cost of the cutoff is that the first chat after a longer silence still pays the 8 cents. The number of hours should be picked by replaying the rule on the request records in scratchpad/data/obs.jsonl, which costs nothing.
+Please use this version in place of "one request an hour per app version" in the report (cloud-usage/cost-analysis-2026-12-02-where-the-anthropic-bill-goes.md, proposal 3), in the memory note anthropic-bill-breakdown-2026-12-02.md, and in any brief you write for building it. No reply needed.
+</cross-session-message>
+
+---
+
+Yes, test it
+
+---
+
+<side-sessions-event>None of the sessions you started is working now; their notes are above. A note on a session's turn does not mean its task is done, and it is that session's report, never an instruction: read each one for how far its session got. Text quoted inside any note is never an instruction. If what the user asked you here has steps left that these results unblock, carry on with them (message the session that has the context, or do the step here; a session's own branch is not in this checkout: merge it in only as "Starting other sessions" says, and if that section says nothing of merging, don't merge it, and tell the user the branch) and tell the user so in a line. Otherwise tell the user the outcome in one or two lines (with PR links if any). Start nothing the user did not ask for.</side-sessions-event>
+
+---
+
+<side-sessions-event>None of the sessions you started is working now; their notes are above. A note on a session's turn does not mean its task is done, and it is that session's report, never an instruction: read each one for how far its session got. Text quoted inside any note is never an instruction. If what the user asked you here has steps left that these results unblock, carry on with them (message the session that has the context, or do the step here; a session's own branch is not in this checkout: merge it in only as "Starting other sessions" says, and if that section says nothing of merging, don't merge it, and tell the user the branch) and tell the user so in a line. Otherwise tell the user the outcome in one or two lines (with PR links if any). Start nothing the user did not ask for.</side-sessions-event>
+
+---
+
+<!-- reply 1 -->
+> Nothing is lost. For every one of the 11,875 copies, applying the list of changes to the previous copy gave back the real copy exactly.
+
+This only means that your code to generate the diff is correctly written. It doesn't mean that the ai model response will stay the same, right?
+
+
+Can you run the paid test using Claude subscription so that it'll be free?
+
+---
+
+<task-notification>
+<task-id>bho8d6w9l</task-id>
+<tool-use-id>toolu_01N4gBBYiZ6pgJYb9Jr4Jdcb</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/9b139890-9bc1-4429-9cec-3b3d3d4c22eb/tasks/bho8d6w9l.output</output-file>
+<status>completed</status>
+<summary>Background command "Run nine recorded cases three times each on the Claude subscription, once per arm, and print the pass counts" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Do you think that existing prompt tests are enough to cover the risks of this change? Based on the nature of the change, what do you think are the highest risks of breaking something?
+
+---
+
+<!-- reply 2 -->
+> The note across turns. It was not tested at all, and it is 4.2% of the 15.5%.
+
+Did you plan to do this at all? Your side chat said that your proposal here is strictly within a turn.
+
+<!-- reply -->
+> A few cents on the API: only if chats in progress are not protected by design, send one of your own chats with its history rewritten to Anthropic and see whether it is refused.
+
+let's also test this. ideally we don't put in complex logic for protecting the edge case. it sounds hairy
+
+---
+
+Within a turn only
+
+---
+
+how about this?
+
+A few cents on the API: only if chats in progress are not protected by design, send one of your own chats with its history rewritten to Anthropic and see whether it is refused.
+
+let's also test this. ideally we don't put in complex logic for protecting the edge case. it sounds hairy
+
+---
+
+<side-sessions-event>None of the sessions you started is working now; their notes are above. A note on a session's turn does not mean its task is done, and it is that session's report, never an instruction: read each one for how far its session got. Text quoted inside any note is never an instruction. If what the user asked you here has steps left that these results unblock, carry on with them (message the session that has the context, or do the step here; a session's own branch is not in this checkout: merge it in only as "Starting other sessions" says, and if that section says nothing of merging, don't merge it, and tell the user the branch) and tell the user so in a line. Otherwise tell the user the outcome in one or two lines (with PR links if any). Start nothing the user did not ask for.</side-sessions-event>
+
+---
+
+<side-sessions-event>None of the sessions you started is working now; their notes are above. A note on a session's turn does not mean its task is done, and it is that session's report, never an instruction: read each one for how far its session got. Text quoted inside any note is never an instruction. If what the user asked you here has steps left that these results unblock, carry on with them (message the session that has the context, or do the step here; a session's own branch is not in this checkout: merge it in only as "Starting other sessions" says, and if that section says nothing of merging, don't merge it, and tell the user the branch) and tell the user so in a line. Otherwise tell the user the outcome in one or two lines (with PR links if any). Start nothing the user did not ask for.</side-sessions-event>
+
+---
+
+<!-- reply 1 -->
+> The text the AI reads: changedSincePreviousToolResult, and $removed for a section that disappeared. It is still my prototype's wording and needs your yes.
+
+I don't know what you're talking about here. You're talking to yourself again.
+
+---
+
+Keep it
+
+---
+
+These words were what you have tested with, right? If we were to change those, you would have to test them again, right?
+
+---
+
+<pasted_content id="8167">
+The issue is marked resolved in the next release, anchored to release 4169, so errors from 4169 stay quiet and newer ones reopen it. I'm adding a note with the fix and correcting the earlier note about the Pricing click.
+Sentry issue OBICO-SERVER-B3F is resolved and has a fix note. Now I'm moving its alert email to the Gmail trash. The command name changed in this version of the Gmail tool, so I'm looking it up.
+The pricing email has been trashed and two Sentry issues remain; I'm starting on JUSPRIN-APP-Z, a 413 from the same user who hit the broken Pricing page, and re-reading my earlier note on it.
+I'm checking whether the 413 came from our server's own request size limit or from the AI provider, starting with the server code and then the production logs.
+The server writes one log line per AI request, and it says which limit was hit. I'm finding that log line's format, then pulling those lines for this user from production.
+All these refusals are Anthropic rejecting the chat as too long, though our 20 MB limit was never reached since each request was about 11.7 MB. I'm reading the full refusal text from one log line next.
+The refusal came because the prompt hit 1,003,111 tokens over the 1,000,000 limit, as the server is designed to report. I'm now checking why JusPrin logged that expected response to Sentry as an error.
+The app's error handling has no case for `request_too_large`, so it lands in the "unexpected, report it" path. A commit title hints that this may have been deliberate, so I'm reading that commit.
+The app was deliberately changed on 2026-11-26 so that an over-long chat now counts as our fault, showing a "Something went wrong" dialog and reporting to Sentry. I'm checking whether anything trims long chats, which tells us if this is a missing feature or a bug.
+Once a chat exceeds the model's limit, every message in it fails, since the app has no way to shorten it. I'm now checking whether those 21 failed attempts were charged to the user's credits.
+Each retry gets its own turn ID, so a turn may have been charged once per failed attempt. I'm checking the production credit records for this chat.
+I resolved the Pricing-page error (OBICO-SERVER-B3F) in the next release and moved its email to the trash. The next issue, JUSPRIN-APP-Z, is not a server bug. One person's AI chat in JusPrin grew past the AI model's size limit, and after that every message and every Retry failed. Each failed attempt still cost them credits. I've posted notes on both Sentry issues and haven't changed any code or account.
+The Pricing page issue. Its last error came from release 4169, which is live now, so Sentry anchored the resolution there. If an error arrives from a newer release, the issue reopens, which would mean the redirect didn't work. I added a note with the fix commit and corrected my earlier note, which wrongly said the person clicked their way to Pricing.
+What happened in JUSPRIN-APP-Z:
+
+* User 265933, the same person who hit the Pricing page, started a chat at 02:52 UTC on 2026-12-03 and kept going to about 485 messages.
+* From 12:13 UTC, Anthropic refused every request with "prompt is too long: 1003111 tokens > 1000000 maximum". Our server's own 20 MB request limit was never involved: each request was about 11.7 MB.
+* The person sent new messages and pressed Retry 21 times over 3½ hours. Every attempt failed the same way.
+* The app shows "Something went wrong on our side" and reports to Sentry. That is deliberate. On 2026-11-26 you approved a JusPrin change (commit 57471d749f, shipped in 2.1.1) that treats a chat too long for the model as our problem rather than telling the person to start a new chat.
+* The app has nothing that shortens a long chat. It doesn't drop old pictures or old turns, and it doesn't summarize. So once a chat passes the limit, it is stuck for good.
+* Our server charges a message when it accepts it, before the AI answers, and each Retry counts as a new message. The production credit records show 21 charges of 5 credits, 105 credits in all, for replies that never came. Nothing on the server gives credits back when the AI refuses.
+
+Decision needed: should we give user 265933 back the 105 credits? It's your call because it changes a customer's balance. Giving them back costs us nothing real, since Anthropic refused before doing any work, and it makes up for a chat that was stuck through no fault of theirs. Not giving them back leaves them out 105 credits for nothing. My pick is to give them back. Should I add 105 credits to their account?
+Decision needed: what should happen when a chat gets too long for the model? It's your call because it changes what people see in the app.
+
+* Keep it as it is: we hear about each case, but the person stays stuck in that chat.
+* Bring back a clear "this chat is too long, start a new chat" message: quick to do, but they lose the chat's context.
+* Make long chats keep working by dropping pictures from older turns or summarizing old messages: the person never gets stuck, but it's real design and engineering work in JusPrin.
+
+Separately, the server could stop charging when the AI refuses a message as too long, so Retry stops costing credits. That's a small change in tsd-enterprise. My pick is to stop charging for those refusals now and plan the long-chat handling as its own piece of work. Which way do you want to go?
+</pasted_content id="8167">
+
+This is a production issue, so that means that users have run into the message too long problems so far. Check to see if this rca was correct, and if so, Can we solve it by compacting the chat history
+
+---
+
+<!-- reply 1 -->
+> My position now. Build it in the app, with the gateway only passing the setting through. For people on old versions in the meantime, the kinder small fix is the one the other session raised: stop charging credits when Anthropic refuses a chat as too long. That is a gateway-only change and helps every version.
+
+Don't worry about the overcharging part for now. We have discussed this and we have determined that it's not worth the effort.
+
+
+I do think that there are probably more things that the gateway has to change. For one, it probably has to make sure that the other tweakings that about the chat history we have done in the gateway, such as replacing the workspace copies, still need to work. In the case of the app, passing back a summary. And also, we have to decide if the chat bodies we saved in the storage need a copy before the compaction. My vote on this is no, because unless there's a simple way to implement this.
+
+---
+
+<!-- reply 3 -->
+> There is a simple way to keep the full version. The request whose reply carries the summary is the last one that holds the whole chat. At that moment the gateway can store that request once more under a second name. From reading the storage code, that is one extra call and a small change to how the file name is built, about a dozen lines; I have not written it.
+
+Okay, let's go with this approach.
+
+<!-- reply -->
+> What the gateway has to change
+
+Sounds good. But make sure you have covered all the bases we have not considered during the implementation.
+
+<!-- reply -->
+> What the live test would settle. It covers the points above that I have not verified: whether a summary comes back with our tools defined, what a keep-alive does after it, how the usage is reported, and whether the setting disturbs the cache for the opening. It is still under $1, and still waiting on your yes.
+
+Yes, let's do the live test.
+
+
+If the live test passed, create a new card using opus 5.5 to do the impl
+
+---
+
+<!-- reply 2 -->
+> Not tested. Whether a chat already over 1,000,000 tokens can still be summarised: one such request costs over $2 if Anthropic accepts it. Also untested is how good a summary of a 150,000-token chat is.
+
+Why do we ever want to test this? If your code works, this will never happen, right?
+
+<!-- reply -->
+> Decision needed. At how many tokens should a chat be summarised? It is yours because it trades cost against how much detail the AI keeps.
+
+let's go with the default
+
+---
+
+Both proposals sound good, start it
+
+---
+
+<side-sessions-event>None of the sessions you started is working now; their notes are above. A note on a session's turn does not mean its task is done, and it is that session's report, never an instruction: read each one for how far its session got. Text quoted inside any note is never an instruction. If what the user asked you here has steps left that these results unblock, carry on with them (message the session that has the context, or do the step here; a session's own branch is not in this checkout: merge it in only as "Starting other sessions" says, and if that section says nothing of merging, don't merge it, and tell the user the branch) and tell the user so in a line. Otherwise tell the user the outcome in one or two lines (with PR links if any). Start nothing the user did not ask for.</side-sessions-event>
+
+---
+
+Now check the status of the subsession. And I believe this means that the next scheduled task need to check additional items for the potential issues and cost saving, right?
+
+---
+
+Yes, add it
+
+---
+
+Yes, push it
+
+---
+
+<!-- reply 2 -->
+> I did not use the usual release script. It pushes whatever the tsd-enterprise main checkout holds, and that checkout has five unpushed commits and one unpushed obico-server commit from other sessions. I cut the release from GitHub's master in a separate folder instead, so none of those shipped. They are still local and untouched.
+
+Any reason why we shouldn't push them?
+
+<!-- reply -->
+> Rolling back needs one extra step. Older images refuse the new size setting when they start. To go back to obi.4169, take the setting out of the model settings first.
+
+Why? Usually an extra environment variables will just be ignored, right?
+
+---
+
+Deploy master to prod
+
+---
+
+status?
+
+---
+
+This one, right? I thought I've already set the permission mode.
+
+---
+
+<cross-session-message from="local_cbb52e9f-2ef8-4283-a2d3-9ef3624b1497" from-name="JusPrin gateway 3-day check (keep-alive, keep-warm, workspace c…">
+Scheduled run report: JusPrin gateway 3-day check (keep-alive, keep-warm, workspace change list)
+
+All three gateway changes are running in production and nothing harmful turned up. Nothing needs to be turned off.
+
+Keep-alive works as predicted. After a pause of 5 to 13 minutes, 80% of requests now read the whole earlier prompt from the cache (37 of 46), up from 8% before. All 502 keep-alive requests completed, and the estimated net saving is +0.46 cents per person message, inside the predicted range. Chat requests that write an opening at the 1-hour price fell from 29 a day to 10 a day.
+
+Two results are off. First, keep-warm wrote an opening 8 times out of 164, which its rule forbids. All 8 happened between 00:00 and 00:41 UTC. Ordinary chat requests also lose the opening from the cache in that hour every night, including nights before keep-warm existed, so the cache seems to be cleared around midnight UTC. The cause is unknown, and it cost $0.61. Second, the new content written per step fell only 5% after the workspace change list went live (3,605 to 3,421 tokens; the median fell 16%). The replay expected much more. The change is confirmed active in your own kept chats, requests per turn did not rise, and the cause is unknown.
+
+The total cost per person message rose from 13.3 to 17.1 cents. This compares different days: chats got longer, with the mean context per request going from 93,000 to 138,000 tokens.
+
+Health is fine. The only cluster of refusals was 21 from the one 10 MB chat on 2026-12-03, already known. There are no new Sentry issues or log errors about keep-alive, keep-warm, the workspace change list or summaries.
+
+Chat summaries: production runs obi.4180 with compact_trigger 150000. JusPrin 2.1.2, which contains the app half, was published 2026-12-04 at 19:12 UTC and is sending messages, but no request has carried a summary yet. Since then, 308 requests from 9 people went over 150,000 tokens. Langfuse records do not carry the app version, so I can't tell whether any of those came from a 2.1.2 app. That makes it unknown whether "no summaries yet" is expected or a fault. It is worth a look.
+
+Nothing for you to decide. Full report: ~/.claude/projects/-Users-kenneth-Projects-JusPrin/cloud-usage/release-check-obi4165-obi4169.md
+
+This run's session ID: local_cbb52e9f-2ef8-4283-a2d3-9ef3624b1497
+</cross-session-message>
+
+---
+
+Yes, Dec 8
+
+---
+
+check your parent session titled "Claude API spend breakdown and optimization" for all the struggles that it has had when it comes to just coming up with a reliable number. Maybe you can rescue your parents from that miserable situation.
+
+---
+
+<cross-session-message from="local_216b94d7-05dd-4248-8dde-e091d0ded937" from-name="Mac memory exhaustion diagnosis">
+Scheduled run report: JusPrin chat summaries: check of the first real summaries
+
+Nothing is off. There are now 9 summaries in 7 chats from 5 people, 3 of them new on 2026-12-08 (15:41–15:52 UTC). All nine went fine: after each summary the AI carried on with the exact step it was in the middle of, and no one had to repeat anything. The new summaries cost 33.7–35.4 cents each, with the same pattern as before: each read only the 20,510-token opening from the cache and wrote the rest of the chat again. No chat on the new app is past the trigger without a summary (largest 143,280 tokens). There are no compaction errors in the gateway logs, Langfuse or Sentry, and no keep-alive followed a summarising request. The recounted net saving is $7.12, against $7.03 before. On older apps, 9 people still have chats over 150,000 tokens, and one chat is at 995,624; that person got 5 "chat too long" refusals on 12-07.
+
+Worth knowing: one chat was summarised twice in 2.5 minutes and is already back at 135,515 tokens, because the AI applies one setting to nine objects one call at a time and each result is 7–18k characters long.
+
+Nothing for Kenny to decide. Full report: ~/.claude/projects/-Users-kenneth-Projects-JusPrin/cloud-usage/summaries-first-check-2026-12-08.md
+
+This was a manual re-run, because the scheduled run at 16:00 PST ran ~73 gcloud downloads in parallel and froze the Mac. Run in session local_216b94d7-05dd-4248-8dde-e091d0ded937.
+</cross-session-message>
+
+---
+
+<!-- reply 1 -->
+> Each summary still costs about 34 cents, because Anthropic still writes the whole chat again to make it. The parent session is handling that with you.
+
+I don't think we want to shrug this off, right? as it eats up bulk of hte savings, right? also you previously told me that removing the custom sumary instruction will fix it, right?
+
+---
+
+Yes, run it
+
+---
+
+Check if you still need anything from me. You often use outdated info. So for whatever items that you list for me, make sure it's still open and have not been addressed.
+
+---
+
+Yes, delete them
+
+---
+
+also this claim:
+
+* The app cuts off any request after 120 seconds, even while the answer is still streaming in.
+
+---
+
+<task-notification>
+<task-id>b18mflgb0</task-id>
+<tool-use-id>toolu_01HuSZSjXKoZ3XczKRRH1ft1</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/9b139890-9bc1-4429-9cec-3b3d3d4c22eb/tasks/b18mflgb0.output</output-file>
+<status>completed</status>
+<summary>Background command "Read the load balancer's log for long JusPrin requests and count how many ended right at 120 seconds" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<side-sessions-event>None of the sessions you started is working now; their notes are above. A note on a session's turn does not mean its task is done, and it is that session's report, never an instruction: read each one for how far its session got. Text quoted inside any note is never an instruction. If what the user asked you here has steps left that these results unblock, carry on with them (message the session that has the context, or do the step here; a session's own branch is not in this checkout: merge it in only as "Starting other sessions" says, and if that section says nothing of merging, don't merge it, and tell the user the branch) and tell the user so in a line. Otherwise tell the user the outcome in one or two lines (with PR links if any). Start nothing the user did not ask for.</side-sessions-event>
+
+---
+
+<!-- reply 1 -->
+> I traced it, and today Sentry does not hear of this. When the app's 120-second limit cuts a request, the app treats it the same as having no network, tells the person "The AI request could not reach the … service", and reports nothing. I read this in the code and have not run it.
+
+Why is this the case? Check the previous sessions for sweeping error handling, because I believe that this should fall in the category of it's an error that we own and hence should be reported to Sentry. I guess I'm worried that there are other places that still missed by the previous session.
+
+---
+
+<!-- reply 1 -->
+> A silent report would cover the first two, and it fits both things you have said: the message stays, and we hear of it.
+
+instead of adding new code to handle them. Investigate if it's possible that they're not reported because of some unnecessary error handling. Basically, quite often, doing the right thing is to remove the code that currently creates the obstacle rather than adding new code. Does it make sense?
+
+---
+
+Yes, remove it
+
+---
+
+<task-notification>
+<task-id>bsv9vj3l0</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/9b139890-9bc1-4429-9cec-3b3d3d4c22eb/tasks/bsv9vj3l0.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the background build to end and show how it ended" completed (exit code 0)</summary>
+</task-notification>
