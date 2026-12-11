@@ -4,6 +4,7 @@
 // real token file is parsed here and a malformed one must be refused.
 
 #include <catch2/catch_all.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "slic3r/GUI/JusPrin/Canvas/ViewportToolStrip.hpp"
 #include "slic3r/GUI/JusPrin/Shell/HeaderControls.hpp"
@@ -11,6 +12,7 @@
 #include "slic3r/GUI/JusPrin/Shell/ShellRecipes.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ShellTheme.hpp"
 #include "slic3r/GUI/Widgets/Button.hpp"
+#include "slic3r/GUI/Widgets/Label.hpp"
 #include "libslic3r/Utils.hpp"
 
 #include <wx/frame.h>
@@ -39,6 +41,26 @@ ShellTheme load_packaged_theme()
     Slic3r::set_resources_dir(std::string(JUSPRIN_SOURCE_DIR) + "/resources");
     return ShellTheme::load_from_resources();
 }
+
+// wx started as the app starts it: GUI_App::on_init_inner registers the fonts
+// the app ships before any window exists, so text here is measured in the
+// face people see. Without them Windows falls back to MS Shell Dlg, drawn at
+// these sizes by a bitmap face that has one size for both 10 px and 12 px.
+struct AppWx
+{
+    wxInitializer wx;
+    AppWx()
+    {
+        REQUIRE(wx.IsOk());
+        // Once per process, before any text is measured, as in the app.
+        static const bool fonts_registered = [] {
+            Slic3r::set_resources_dir(std::string(JUSPRIN_SOURCE_DIR) + "/resources");
+            ::Label::initSysFont();
+            return true;
+        }();
+        (void) fonts_registered;
+    }
+};
 
 // The packaged token text with one substring swapped, to break exactly one thing.
 std::string packaged_tokens_with(const std::string& from, const std::string& to)
@@ -285,8 +307,7 @@ TEST_CASE("a token file with an elevation opacity above 1 is refused", "[shell][
 
 TEST_CASE("fonts carry the role weight and are built once", "[shell][theme][wx]")
 {
-    wxInitializer wx;
-    REQUIRE(wx.IsOk());
+    const AppWx wx;
     const ShellTheme theme = load_packaged_theme();
 
     const wxFont& label = theme.font(TextRole::LabelBold);
@@ -312,8 +333,7 @@ TEST_CASE("fonts carry the role weight and are built once", "[shell][theme][wx]"
 // real control under a frame that is never shown; no event loop runs.
 TEST_CASE("the recipes dress stock controls from the theme", "[shell][theme][wx]")
 {
-    wxInitializer wx;
-    REQUIRE(wx.IsOk());
+    const AppWx wx;
     const ShellTheme    theme   = load_packaged_theme();
     const ShellPalette& palette = theme.palette(false);
     const ButtonMetrics& buttons = theme.metrics().button;
@@ -356,8 +376,7 @@ TEST_CASE("the recipes dress stock controls from the theme", "[shell][theme][wx]
 // itself into a bitmap, so the colour checked is the one painted.
 TEST_CASE("a header menu row is highlighted with the raised hover surface", "[shell][theme][wx]")
 {
-    wxInitializer wx;
-    REQUIRE(wx.IsOk());
+    const AppWx wx;
     const ShellTheme theme = load_packaged_theme();
     auto* frame = new wxFrame(nullptr, wxID_ANY, "menu row");
     auto* row   = new HeaderButton(frame, theme, HeaderStyle::Menu, "Printer settings", HeaderIcon::None);
@@ -385,8 +404,7 @@ TEST_CASE("a header menu row is highlighted with the raised hover surface", "[sh
 // the colour checked is the one painted.
 TEST_CASE("the printer chip marks a printer from the file", "[shell][theme][wx]")
 {
-    wxInitializer wx;
-    REQUIRE(wx.IsOk());
+    const AppWx wx;
     const ShellTheme theme = load_packaged_theme();
     auto* frame = new wxFrame(nullptr, wxID_ANY, "chip");
     auto* chip  = new PrinterFilamentChip(frame, theme);
@@ -426,8 +444,7 @@ TEST_CASE("the printer chip marks a printer from the file", "[shell][theme][wx]"
 // the metadata default. Measured, so a row cannot quietly fall back.
 TEST_CASE("a menu row's second line takes the role it is given", "[shell][theme][wx]")
 {
-    wxInitializer wx;
-    REQUIRE(wx.IsOk());
+    const AppWx wx;
     const ShellTheme theme = load_packaged_theme();
     auto* frame = new wxFrame(nullptr, wxID_ANY, "rows");
     auto width_with = [&](TextRole role) {
@@ -446,8 +463,7 @@ TEST_CASE("a menu row's second line takes the role it is given", "[shell][theme]
 
 TEST_CASE("a menu built empty widens to the rows it is given", "[shell][theme][wx]")
 {
-    wxInitializer wx;
-    REQUIRE(wx.IsOk());
+    const AppWx wx;
     const ShellTheme theme = load_packaged_theme();
     auto* frame = new wxFrame(nullptr, wxID_ANY, "menu");
     // PrinterMenu creates its popup with no rows and fills it afterwards.
