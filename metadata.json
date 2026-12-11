@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9K6Y0KFMMHKS440DBCFW5SY",
   "strategy": "manual-commit",
   "branch": "claude/shell-tests-load-bundled-font",
-  "checkpoints_count": 9,
+  "checkpoints_count": 12,
   "files_touched": [
     "tests/jusprin/test_shell_theme.cpp"
   ],
@@ -21,13 +21,20 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 42,
-    "cache_creation_tokens": 22936,
-    "cache_read_tokens": 4383821,
-    "output_tokens": 12858,
-    "api_call_count": 21
+    "input_tokens": 64,
+    "cache_creation_tokens": 28832,
+    "cache_read_tokens": 6920887,
+    "output_tokens": 16752,
+    "api_call_count": 32
   }
 }
