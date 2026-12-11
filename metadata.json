@@ -3,8 +3,12 @@
   "checkpoint_id": "01M9K5X20N6W76EC5TXSTJDYBX",
   "strategy": "manual-commit",
   "branch": "claude/release-2.1.4",
-  "checkpoints_count": 8,
-  "files_touched": null,
+  "checkpoints_count": 15,
+  "files_touched": [
+    "docs/guide/pictures/ai-chats-and-account/earlier-chat.png",
+    "src/slic3r/GUI/JusPrin/Packaging/release-notes/2.1.4.md",
+    "src/slic3r/GUI/JusPrin/Updates/Version.hpp"
+  ],
   "sessions": [
     {
       "metadata": "/0/metadata.json",
@@ -12,13 +16,20 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 12,
-    "cache_creation_tokens": 434533,
-    "cache_read_tokens": 1314745,
-    "output_tokens": 4627,
-    "api_call_count": 6
+    "input_tokens": 218,
+    "cache_creation_tokens": 798254,
+    "cache_read_tokens": 18408945,
+    "output_tokens": 51073,
+    "api_call_count": 109
   }
 }
