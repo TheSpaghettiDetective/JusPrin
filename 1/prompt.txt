@@ -1,0 +1,32 @@
+Background (from the session that started this one):
+JusPrin is a fork of OrcaSlicer (C++17, wxWidgets). A JusPrin 2.1.4 patch release is being prepared in another session. On 2026-12-11, Kenneth was asked about this pre-existing Windows-only test failure and chose to release 2.1.4 as it is and look into the failure apart. So this investigation must not hold up or change the release. HeaderButton and ShellTheme live under `src/slic3r/GUI/JusPrin/Shell/`. The test was added in e5043249dc ("Mark the header's printer chip 'from the file'", 2026-10-28). Follow the repo's AGENTS.md: the fork-stewardship rules for OrcaSlicer-owned files, the design-system token rules, and the Bug Fix Policy (no fix without a reproduction).
+
+Task:
+Find out why the Catch2 test "a menu row's second line takes the role it is given" (`tests/jusprin/test_shell_theme.cpp`, around line 427, in `shell_theme_tests`) fails on the Windows test VM, and whether real Windows users see the bug it guards against.
+
+The test builds a `HeaderButton` (HeaderStyle::Menu) with a `HeaderRowDecoration` sub_label "From the file, not one of your printers" and checks that the row's best width grows with the sub-label's text role: Metadata (10 px in `resources/jusprin/ui/design-tokens.json`) < Label (12 px) < BodySmall (13 px). On the Windows VM `CHECK( width_with(TextRole::Label) > metadata )` fails with "195 > 195". It has failed the same way on that VM at the 2.0.2, 2.1.1, 2.1.2 and 2.1.4 release test runs (logs in `C:\guitest\` on the VM: release-202-tests.log, release-211-tests.log, rel212-full.log, rel-build.log). It passes on macOS and Linux.
+
+Questions to answer, with evidence:
+1. Why do Label and Metadata measure the same on that VM? For example: is the row's width set by something other than the sub-label (a minimum width, the first line), does the font for one role fall back, or does ShellTheme's font scaling on Windows round 10 px and 12 px to the same point size?
+2. Would a real Windows computer (normal display, normal fonts) draw the second line at the wrong size? Render the row to a bitmap at each role on the VM if that helps, and say plainly what is and isn't verified.
+3. If it's a real bug in JusPrin's code, follow AGENTS.md (reproduce first, fix on a branch from jusprin-dev, run the test on the VM before and after). If it's only the VM or the test, propose what to change, and don't change it before Kenneth agrees.
+
+The Windows VM and how to reach, start, build on and run things there: `/Users/kenneth/Projects/JusPrin/.claude/vm-harness/windows/README.md` and `BUILDING.md` (local to this Mac, not in the repo). The VM is `jusprin-win-test`, project `elegoo-backend`, zone `us-central1-a`; use the `ai-agent` gcloud account. Its checkout `C:\src\JusPrin` is on commit e5ffe704ee with a built `build\` folder, and the 2.1.4 release session may still use it. Don't build in that folder: make your own checkout on the VM or ask first. Stop the VM when you're done only if no other session is using it.
+
+Done means: a short report to Kenneth on the cause, whether users are affected, and either a fix branch with before/after evidence or a proposal waiting for his yes.
+
+Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): /Users/kenneth/Library/Application Support/Claude/side-session-notes/local_7c9f34f2-8c0b-4522-b419-41d56450bf43
+
+---
+
+Yes, change the test
+
+---
+
+<task-notification>
+<task-id>b7bx1mbfd</task-id>
+<tool-use-id>toolu_014HtsYyX9Ny8tTUddVxh86R</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-confident-neumann-c69913/e3276736-2b6e-460b-8ae6-2d9ff26d6985/tasks/b7bx1mbfd.output</output-file>
+<status>failed</status>
+<summary>Background command "for i in $(seq 1 90); do out=$(./winssh.sh 'powershell -NoProfile -Command "Get-Content C:\guitest\fontprobe\build-progress.txt"' 2&gt;/dev/null); if echo "$out" | grep -q "build exit"; then echo "$out"; break; fi; sleep 60; done; ./winssh.sh 'powershell -NoProfile -Command "Get-Content C:\guitest\fontprobe\build.log -Tail 5; Select-String -Path C:\guitest\fontprobe\build.log -Pattern \" error \" | Select-Object -First 5"'" failed with exit code 1</summary>
+</task-notification>
