@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9P2FZZQ6KMJXEKANR2HE1KA",
   "strategy": "manual-commit",
   "branch": "claude/release-skill-homebrew-tap",
-  "checkpoints_count": 4,
+  "checkpoints_count": 5,
   "files_touched": null,
   "sessions": [
     {
@@ -19,13 +19,20 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": ""
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 766,
-    "cache_creation_tokens": 1124500,
-    "cache_read_tokens": 83866892,
-    "output_tokens": 194233,
-    "api_call_count": 384
+    "input_tokens": 816,
+    "cache_creation_tokens": 1231785,
+    "cache_read_tokens": 86962639,
+    "output_tokens": 206729,
+    "api_call_count": 409
   }
 }
