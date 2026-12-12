@@ -1,0 +1,49 @@
+<scheduled-task name="publish-jusprin-2-1-3" file="/Users/kenneth/.claude/scheduled-tasks/publish-jusprin-2-1-3/SKILL.md">
+The user started this run of a scheduled task by hand and can answer questions. Ask when the task leaves open a choice that matters; otherwise make reasonable choices and note them in your output. Only take "write" actions (e.g. MCP tools that send, post, create, update, or delete) if the task file or their answer asks for that specific action.
+
+Publish the JusPrin 2.1.3 draft release on GitHub. Kenneth (Kenny) has already approved publishing it at this time; do not ask him again. Do nothing else that changes anything outside this computer: no closing issues, no comments, no pushes, no workflow runs.
+
+Repository: TheSpaghettiDetective/JusPrin. Local checkout: /Users/kenneth/Projects/JusPrin. Use the `gh` CLI.
+
+The draft was built and tested on 2026-12-08 on Mac, Windows and Linux. It is the release named "JusPrin 2.1.3", tag name `jusprin/v2.1.3` (the tag does not exist yet; publishing creates it), target commit `97c7b3075564840ee051d6dbb6a600f73e58a39e`, with five files: JusPrin_Mac_universal_V2.1.3.dmg, JusPrin_Windows_Installer_V2.1.3_x64.exe, JusPrin_Windows_V2.1.3_x64_portable.zip, JusPrin_Linux_AppImage_Ubuntu2404_V2.1.3.AppImage, SHA256SUMS.txt.
+
+Steps:
+
+1. Check before publishing. Run:
+   - `gh release view jusprin/v2.1.3 --repo TheSpaghettiDetective/JusPrin --json isDraft,name,tagName,targetCommitish,assets --jq '{isDraft,name,tagName,targetCommitish,assets:[.assets[].name]}'`
+   - `gh workflow list --repo TheSpaghettiDetective/JusPrin --all | grep -i winget`
+   Publish only if ALL of these hold: it is still a draft; name "JusPrin 2.1.3"; tagName jusprin/v2.1.3; targetCommitish 97c7b3075564840ee051d6dbb6a600f73e58a39e; all five files listed above are present; and the "Publish to WinGet" workflow shows `disabled_manually` (if it is active, publishing would submit the installer to winget as OrcaSlicer). If the release is already published (not a draft), do not publish again; just report that. If any other check fails, do not publish; report exactly what differed.
+
+2. Publish: `gh release edit jusprin/v2.1.3 --repo TheSpaghettiDetective/JusPrin --draft=false --latest`
+
+3. Verify: `gh release list --repo TheSpaghettiDetective/JusPrin --limit 3` must show "JusPrin 2.1.3" as Latest, and `gh api repos/TheSpaghettiDetective/JusPrin/git/ref/tags/jusprin/v2.1.3 --jq .object.sha` must print 97c7b3075564840ee051d6dbb6a600f73e58a39e (if it prints a tag object sha instead, dereference it with `gh api repos/TheSpaghettiDetective/JusPrin/git/tags/<sha> --jq .object.sha`). Also confirm the update check can see it: `curl -s https://api.github.com/repos/TheSpaghettiDetective/JusPrin/releases/latest | python3 -c "import json,sys; print(json.load(sys.stdin)['tag_name'])"` should print jusprin/v2.1.3.
+
+Report what you did and what each check printed. Remind Kenny of the after-publish steps that are his or need his yes: start 2.1.2 and check Preferences › Updates offers 2.1.3; with his yes, close the issues the release fixes and consider a Homebrew cask pull request; check new Sentry reports for release "JusPrin 2.1.3 (OrcaSlicer 2.5.0)" show function, file and line; run the jusprin-production-check skill in tsd-enterprise the next day; remove the worktrees /Users/kenneth/Projects/JusPrin/.claude/worktrees/release-2.1.3 and /Users/kenneth/Projects/JusPrin/.claude/worktrees/guide-question-export-action and their branches.
+
+**Last step, always, even if the run failed, stopped early or found nothing:** load `mcp__ccd_session_mgmt__send_message` and `mcp__ccd_sidebar__set_unread` with ToolSearch. Send session `local_47f17fe5-fa1e-415a-8f58-482017f19283` a message whose first line is `Scheduled run report: Publish JusPrin 2.1.3`, followed by the result in a few sentences, anything Kenny must decide or do, and this run's own session ID (from `mcp__ccd_session_mgmt__get_session` with `"self"`). Then call `set_unread` on `local_47f17fe5-fa1e-415a-8f58-482017f19283` with `unread: true`.
+</scheduled-task>
+
+---
+
+<pasted_content id="f625">
+Kenny, these steps after publishing are yours or need your yes:
+
+1. Start 2.1.2 and check that Preferences › Updates offers 2.1.3.
+2. With your yes, close the issues this release fixes, and decide whether to open a Homebrew cask pull request.
+3. Check that new Sentry reports for release "JusPrin 2.1.3 (OrcaSlicer 2.5.0)" show function, file and line.
+4. Tomorrow, run the `jusprin-production-check` skill in tsd-enterprise.
+5. Remove these two worktrees and their branches:
+   * `/Users/kenneth/Projects/JusPrin/.claude/worktrees/release-2.1.3`
+   * `/Users/kenneth/Projects/JusPrin/.claude/worktrees/guide-question-export-action`
+</pasted_content id="f625">
+
+Why are these mine? What prevented you from doing these things?
+
+---
+
+Yes, do them
+
+---
+
+Close the issues 2.1.3 fixes. Closing an issue notifies the people who reported it, and the task prompt forbade it. Still, I could have found those issues and listed them, so you'd only have to say yes.
+you can do these too in my chrome, right?
