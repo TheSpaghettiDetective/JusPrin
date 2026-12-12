@@ -315,9 +315,15 @@ Tell Kenneth what was tested on which platform. He publishes.
 
 - Start the previous release and check that Preferences › Updates offers the
   new one. The update check reads only published releases.
-- With Kenneth's yes, reply to and close the issues the release fixes, and
-  open a Homebrew cask pull request if JusPrin's cask is in Homebrew
-  (`brew info --cask jusprin`).
+- With Kenneth's yes, reply to and close the issues the release fixes.
+- With Kenneth's yes, update JusPrin's Homebrew cask. It lives in JusPrin's
+  own tap, `TheSpaghettiDetective/homebrew-jusprin` (`Casks/jusprin.rb`), not
+  in Homebrew's main cask list, so `brew info --cask jusprin` does not find
+  it. Set `version` and `sha256` to the new Mac disk image's line in
+  `SHA256SUMS.txt`, download the link the cask builds and check its
+  checksum, then push to the tap's `main` as "jusprin X.Y.Z". Brew refuses
+  to load a cask from an untrusted local tap; check with `shasum` rather
+  than trusting one.
 - In Sentry, a new report's or crash's stack must name the app's functions
   with file and line, and a page error's frames the pages' sources
   (`AgentUI/src/...`, `HomeUI/src/...`). Bare addresses or
