@@ -1,0 +1,53 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9P2RAPJ4A7J5DJBRQDFPKHB",
+  "session_id": "373bcb4e-3b0c-4783-8373-efea4aa200aa",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-12T21:32:44.215907Z",
+  "branch": "sovol-sv03-profile",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "resources/profiles/Sovol.json",
+    "resources/profiles/Sovol/machine/Sovol SV03 0.4 nozzle.json",
+    "resources/profiles/Sovol/machine/Sovol SV03.json",
+    "resources/profiles/Sovol/process/0.18mm Optimal @Sovol SV03.json",
+    "resources/profiles/Sovol/process/0.20mm Standard @Sovol SV03.json"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "089c0b9e88ed",
+  "checkpoint_transcript_start": 317,
+  "transcript_lines_at_start": 317,
+  "compact_transcript_start": 33,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0
+  },
+  "session_metrics": {
+    "turn_count": 2
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-12T21:32:44.156341Z",
+    "agent_lines": 0,
+    "agent_removed": 0,
+    "human_added": 67,
+    "human_modified": 1,
+    "human_removed": 0,
+    "total_committed": 67,
+    "total_lines_changed": 68,
+    "agent_percentage": 0,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
