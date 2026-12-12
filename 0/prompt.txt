@@ -1,0 +1,110 @@
+status?
+
+---
+
+status?
+
+---
+
+<task-notification>
+<task-id>b0a56mdmw</task-id>
+<tool-use-id>toolu_01MnfUksEKE9rEuk4ZayNHaY</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/028bac7f-6da8-426e-aca3-398de1050007/tasks/b0a56mdmw.output</output-file>
+<status>completed</status>
+<summary>Background command "Restart the watcher on the release run" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Rerun now
+
+---
+
+<task-notification>
+<task-id>bz4nezcvy</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/028bac7f-6da8-426e-aca3-398de1050007/tasks/bz4nezcvy.output</output-file>
+<status>completed</status>
+<summary>Background command "Watch the rerun" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Yes, download and test
+
+---
+
+<task-notification>
+<task-id>bb6z0fsur</task-id>
+<tool-use-id>toolu_018yC8eUeqj5M8NQjDh8wkSo</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/028bac7f-6da8-426e-aca3-398de1050007/tasks/bb6z0fsur.output</output-file>
+<status>completed</status>
+<summary>Background command "Download remaining files and 2.1.2; find local model settings" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b3h867hb2</task-id>
+<tool-use-id>toolu_01HJLyD2L6X8XmXPiQ12E5q9</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/028bac7f-6da8-426e-aca3-398de1050007/tasks/b3h867hb2.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the AppImage upload to finish" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b9izajdrq</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/028bac7f-6da8-426e-aca3-398de1050007/tasks/b9izajdrq.output</output-file>
+<status>completed</status>
+<summary>Background command "Upload the AppImage and the pause project to the Linux VM" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+status?
+
+---
+
+set up a reminder to publish it in 4 days
+
+---
+
+schedule a task to publish it in 4 days. don't need my approval
+
+---
+
+<cross-session-message from="local_bd72f5e4-1981-42b6-9e27-2e5d9e0a88a7" from-name="Publish JusPrin 2.1.3">
+Scheduled run report: Publish JusPrin 2.1.3
+
+JusPrin 2.1.3 is published on GitHub and marked Latest. Before publishing, every check passed. It was still a draft, named "JusPrin 2.1.3", with tag jusprin/v2.1.3 and target 97c7b3075564840ee051d6dbb6a600f73e58a39e. All five files were there, and "Publish to WinGet" showed disabled_manually. After publishing, `gh release list` shows "JusPrin 2.1.3 Latest". The tag points straight at commit 97c7b3075564840ee051d6dbb6a600f73e58a39e. The public releases/latest endpoint returns jusprin/v2.1.3.
+
+Note: a "JusPrin 2.1.4" draft also exists, created 2026-12-12 and targeting 327323cf09. Its target builds on the 2.1.3 commit. I left it untouched as a draft.
+
+Kenny, these after-publish steps are yours or need your yes:
+- Start 2.1.2 and check that Preferences › Updates offers 2.1.3.
+- With your yes, close the issues the release fixes, and consider a Homebrew cask pull request.
+- Check that new Sentry reports for release "JusPrin 2.1.3 (OrcaSlicer 2.5.0)" show function, file and line.
+- Tomorrow, run the jusprin-production-check skill in tsd-enterprise.
+- Remove the worktrees /Users/kenneth/Projects/JusPrin/.claude/worktrees/release-2.1.3 and /Users/kenneth/Projects/JusPrin/.claude/worktrees/guide-question-export-action and their branches.
+
+This run's session ID: local_bd72f5e4-1981-42b6-9e27-2e5d9e0a88a7
+</cross-session-message>
+
+---
+
+Try again
+
+---
+
+Don't tell me what you have done. Tell me what you need from me rn in plain English.
+
+---
+
+Yes, update both
+
+---
+
+Another draft release 2.1.4 is expected. you're not going to mess with it, right?
