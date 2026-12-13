@@ -194,9 +194,11 @@ json part_block(const RecordPart& part)
 
 // A fired skill clears only where the provider can clear it; elsewhere it
 // stays in place, as on Responses. A request that asks for summaries starts
-// at the newest one and sends each summary back; any other leaves them out
-// and sends the whole chat, which the record always holds. An empty summary
-// is never sent: it holds nothing.
+// at the newest one, not at the reply that holds it: a search's result before
+// the summary may answer a search in an earlier reply, and Anthropic refuses
+// a result without its search. Any other request leaves the summaries out and
+// sends the whole chat, which the record always holds. An empty summary is
+// never sent: it holds nothing.
 std::vector<Message> conversation(const TurnTranscript& transcript, bool clears, bool summarised)
 {
     std::vector<Message> messages;
@@ -218,9 +220,13 @@ std::vector<Message> conversation(const TurnTranscript& transcript, bool clears,
             if (json output = assistant_output_as(item.output, item.output_format.empty() ? kFormatAnthropic : item.output_format, kFormatAnthropic);
                 !output.empty()) {
                 json kept = json::array();
-                for (json& block : output)
-                    if (!block.is_object() || block.value("type", "") != "compaction" || (summarised && holds_summary(block)))
+                for (json& block : output) {
+                    const bool summary = summarised && holds_summary(block);
+                    if (summary)
+                        kept.clear();
+                    if (summary || !block.is_object() || block.value("type", "") != "compaction")
                         kept.push_back(std::move(block));
+                }
                 push(messages, "assistant", std::move(kept));
             }
             break;

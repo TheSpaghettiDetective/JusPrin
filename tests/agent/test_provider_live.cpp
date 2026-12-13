@@ -23,7 +23,9 @@
 // after the results), and takes an image inside a function_call_output.
 // Anthropic: a reply under the instructions with the project tools on their
 // strict-mode projections, and a tool call whose result carries an image the
-// model must name the colour of.
+// model must name the colour of. A chat summarised beside an earlier reply's
+// search result: [split-search] built by hand (under a cent),
+// [split-search-whole] with Anthropic writing it (about $0.15).
 
 #include <catch2/catch_all.hpp>
 
@@ -43,7 +45,9 @@
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <mutex>
+#include <string>
 #include <thread>
 
 using namespace Slic3r::GUI::JusPrin::Agent;
@@ -84,6 +88,8 @@ struct Pricing
 // claude-opus-5-5 in Anthropic's price list (5-minute cache writes).
 constexpr Pricing kOpenRouter{"openrouter", 0.75e-6, 4.5e-6, 0.075e-6, 0.75e-6, 16000};
 constexpr Pricing kAnthropic{"anthropic", 4e-6, 20e-6, 0.2e-6, 5e-6, 4000};
+// claude-sonnet-5-5 in Anthropic's price list on 2026-11-03 (5-minute cache writes).
+constexpr Pricing kSonnet{"anthropic", 2e-6, 10e-6, 0.1e-6, 2.5e-6, 4000};
 // OpenAI direct, priced high on purpose (a GPT-5.4-class rate) because the
 // model-choice smoke picks whichever small model the list offers.
 constexpr Pricing kOpenAI{"openai", 2.5e-6, 15e-6, 0.25e-6, 2.5e-6, 16000};
@@ -684,6 +690,109 @@ TEST_CASE("Anthropic takes the next message after a turn stopped before its sear
     const json messages = json::parse(sent.back().body)["messages"];
     CHECK_FALSE(has_block(messages, "server_tool_use"));
     CHECK(sent.back().body.find("turn_ended") != std::string::npos);
+}
+
+namespace {
+
+// The block types of each kept reply, to see what Anthropic really sent.
+std::string kept_shape(const std::vector<RecordItem>& kept)
+{
+    std::string shape;
+    for (const RecordItem& item : kept) {
+        shape += item.kind == RecordItem::Kind::Assistant ? " reply[" : item.kind == RecordItem::Kind::Results ? " results[" : " other[";
+        if (item.kind == RecordItem::Kind::Assistant && item.output.is_array())
+            for (const json& block : item.output)
+                shape += block.value("type", "") + " ";
+        shape += "]";
+    }
+    return shape;
+}
+
+// claude-sonnet-5-5 with summaries at the smallest size Anthropic takes.
+AgentServicePtr live_summarising_agent(std::vector<AgentHttpRequest>& sent, std::vector<AgentUsage>& usage)
+{
+    ProviderProfile profile = *profile_for("anthropic");
+    profile.max_tokens      = static_cast<unsigned>(kSonnet.output_allowance);
+    profile.compact_trigger = 50000;
+    ProviderListeners listeners;
+    listeners.usage = [&usage](const AgentUsage& reported) { usage.push_back(reported); };
+    return make_provider_agent(profile, anthropic_key(), "claude-sonnet-5-5", agent_endpoint_override(),
+                               std::make_unique<RecordingTransport>(sent, kSonnet, /*enforce_history_check=*/true), std::move(listeners));
+}
+
+} // namespace
+
+// A search asked for beside an app call is answered in the next reply; when
+// that reply also summarises the chat, the request after it starts there,
+// without the search. Built by hand, with an empty search result, so that it
+// costs a few hundredths of a cent, or nothing where Anthropic refuses it.
+TEST_CASE("Anthropic takes a chat summarised in the reply that holds an earlier reply's search result",
+          "[agent][anthropic][live][split-search][.]")
+{
+    if (anthropic_key().empty())
+        SKIP("ANTHROPIC_API_KEY is not set");
+    std::vector<AgentHttpRequest> sent;
+    std::vector<AgentUsage>       usage;
+    const json search = json{{"type", "server_tool_use"}, {"id", "srvtoolu_01A09q90qw90lq917835lq9"}, {"name", "web_search"}, {"input", json{{"query", "PLA"}}}};
+    const json call   = json{{"type", "tool_use"}, {"id", "toolu_01A09q90qw90lq917835lq91"}, {"name", "workspace_inspect"}, {"input", json{{"sections", json::array({"summary"})}}}};
+    const json found  = json{{"type", "web_search_tool_result"}, {"tool_use_id", search["id"]}, {"content", json::array()}};
+    const json summary = json{{"type", "compaction"}, {"content", "The person asked for a check of the plate. It holds one object."}};
+    RecordItem asked{RecordItem::Kind::User, {}, {RecordPart{RecordPart::Kind::Text, "Run the check."}}};
+    RecordItem results{RecordItem::Kind::Results};
+    results.results.push_back(RecordResult{call["id"], kSummary, false, std::nullopt});
+    std::vector<RecordItem> kept{asked, RecordItem{RecordItem::Kind::Assistant, {}, {}, {}, json::array({search, call})}, results,
+                                 RecordItem{RecordItem::Kind::Assistant, {}, {}, {},
+                                            json::array({found, summary, json{{"type", "text"}, {"text", "Checked."}}})}};
+    AgentServicePtr agent = live_summarising_agent(sent, usage);
+    REQUIRE(agent->start(kept_in(kept, "live-split-search", "You are a connectivity check.", "Reply with the word: ok.")));
+    const Turn next = run_until_settled(*agent);
+    report(usage);
+    INFO("next reply: " << next.text << (next.error ? " error: " + next.error->code + " " + next.error->message + " " + next.error->said : ""));
+    CHECK_FALSE(next.error);
+    CHECK(next.completed);
+}
+
+// The same, with Anthropic writing every reply: its own search, then its own
+// summary once the app's result takes the chat past the trigger.
+TEST_CASE("Anthropic takes the next message after it summarised beside an earlier reply's search result",
+          "[agent][anthropic][live][split-search-whole][.]")
+{
+    if (anthropic_key().empty())
+        SKIP("ANTHROPIC_API_KEY is not set");
+    std::vector<AgentHttpRequest> sent;
+    std::vector<AgentUsage>       usage;
+    std::vector<RecordItem>       kept;
+    AgentServicePtr               agent = live_summarising_agent(sent, usage);
+    constexpr const char*         instructions =
+        "You are a connectivity check. In your first response make two calls at once: the web_search tool with the query "
+        "\"Prusa MK4 nozzle diameter\", and the workspace_inspect tool with sections [\"summary\"]. Once both results are in, reply "
+        "with one short sentence that names the nozzle diameter. When a later message asks for a word, reply with that word only.";
+    REQUIRE(agent->start(kept_in(kept, "live-summary-beside-search", instructions, "Run the check.")));
+    const Turn first = run_until_settled(*agent);
+    INFO("first reply: " << first.text << (first.error ? " error: " + first.error->code + " " + first.error->message : ""));
+    REQUIRE(first.call);
+    REQUIRE(kept_block(kept, "server_tool_use"));
+    REQUIRE_FALSE(kept_block(kept, "web_search_tool_result"));
+    // Enough numbers to take the chat past the trigger.
+    std::string numbers;
+    unsigned    n = 7;
+    while (numbers.size() < 84000)
+        numbers += std::to_string(100 + (n = (n * 1103515245u + 12345u) & 0x7fffffffu) % 900) + " ";
+    REQUIRE(agent->continue_after_tool({first.call->call_id, "succeeded",
+                                        json{{"state", "succeeded"}, {"result", json{{"summary", json{{"objects", 1}, {"readings", numbers}}}}}}.dump()}));
+    const Turn second = run_until_settled(*agent);
+    WARN("kept so far:" << kept_shape(kept));
+    INFO("second reply: " << second.text << (second.error ? " error: " + second.error->code + " " + second.error->message : ""));
+    REQUIRE(kept_block(kept, "web_search_tool_result"));
+    REQUIRE(kept_block(kept, "compaction"));
+    REQUIRE(second.completed);
+
+    REQUIRE(agent->start(kept_in(kept, "live-after-summary-beside-search", instructions, "Reply with the word: ok.")));
+    const Turn next = run_until_settled(*agent);
+    report(usage);
+    INFO("next reply: " << next.text << (next.error ? " error: " + next.error->code + " " + next.error->message + " " + next.error->said : ""));
+    CHECK_FALSE(next.error);
+    CHECK(next.completed);
 }
 
 TEST_CASE("Anthropic writes a title from the person's words", "[agent][anthropic][live][.]")

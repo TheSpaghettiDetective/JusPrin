@@ -976,10 +976,9 @@ TEST_CASE("a model with a trigger asks for a summary on every reply request, nev
 }
 
 // Anthropic reads nothing before the newest summary, so the request starts at
-// the reply that holds it; the record stays whole. A summary that came back
-// empty holds nothing and cuts nothing. A summary in the middle of a reply,
-// after a web search, cuts at that reply.
-TEST_CASE("a request starts at the reply that holds the chat's newest summary", "[agent][anthropic][compaction]")
+// it, in the middle of a reply too; the record stays whole. A summary that
+// came back empty holds nothing and cuts nothing.
+TEST_CASE("a request starts at the chat's newest summary", "[agent][anthropic][compaction]")
 {
     const json search = json{{"type", "server_tool_use"}, {"id", "srvtoolu_1"}, {"name", "web_search"}, {"input", json{{"query", "PLA"}}}};
     const json found  = json{{"type", "web_search_tool_result"}, {"tool_use_id", "srvtoolu_1"}, {"content", json::array()}};
@@ -1001,7 +1000,7 @@ TEST_CASE("a request starts at the reply that holds the chat's newest summary", 
         const json messages = agent.fake->last_body()["messages"];
         check_alternates(messages);
         REQUIRE(messages.size() == 5);
-        CHECK(messages[0] == json{{"role", "assistant"}, {"content", json::array({search, found, compaction("Summary two."), text("Third answer.")})}});
+        CHECK(messages[0] == json{{"role", "assistant"}, {"content", json::array({compaction("Summary two."), text("Third answer.")})}});
         CHECK(messages[1]["content"][0] == text("Fourth question."));
         // The empty summary is left out of the reply it came in.
         CHECK(messages[2] == json{{"role", "assistant"}, {"content", json::array({text("Fourth answer.")})}});
@@ -1024,6 +1023,41 @@ TEST_CASE("a request starts at the reply that holds the chat's newest summary", 
         const json converted = assistant_output_as(request.record.items[5].output, kFormatAnthropic, kFormatResponses);
         CHECK(converted.dump().find("compaction") == std::string::npos);
         CHECK(converted.dump().find("Third answer.") != std::string::npos);
+    }
+}
+
+// A search asked for beside an app call is answered at the start of the next
+// reply. When Anthropic summarises in that reply too, the search is left
+// behind the summary, and Anthropic refuses a result without its search: the
+// result has to stay behind as well, or every later message in the chat fails.
+TEST_CASE("a search's result that came before a summary, in the reply after its search, is not sent", "[agent][anthropic][compaction]")
+{
+    const json search = json{{"type", "server_tool_use"}, {"id", "srvtoolu_1"}, {"name", "web_search"}, {"input", json{{"query", "PLA"}}}};
+    const json found  = json{{"type", "web_search_tool_result"}, {"tool_use_id", "srvtoolu_1"}, {"content", json::array()}};
+    RecordItem results{RecordItem::Kind::Results};
+    results.results.push_back(RecordResult{"toolu_1", R"({"state":"succeeded"})", false, std::nullopt});
+    AgentRequest request = request_fixture();
+    request.record.items = {user_item({"First question."}),
+                            reply_blocks(json::array({search, tool_use("toolu_1", "workspace_inspect", json{{"sections", json::array({"summary"})}})})),
+                            results,
+                            reply_blocks(json::array({found, compaction("The summary."), text("First answer.")}))};
+
+    SECTION("with the setting, the request starts at the summary")
+    {
+        Agent agent({}, summarising(*profile_for("anthropic")));
+        REQUIRE(agent.service->start(request));
+        const json messages = agent.fake->last_body()["messages"];
+        check_alternates(messages);
+        CHECK(messages[0] == json{{"role", "assistant"}, {"content", json::array({compaction("The summary."), text("First answer.")})}});
+        CHECK(body_of(agent).find("srvtoolu_1") == std::string::npos);
+    }
+    SECTION("without it, the search and its result both go")
+    {
+        Agent agent;
+        REQUIRE(agent.service->start(request));
+        const std::string body = body_of(agent);
+        CHECK(body.find("\"server_tool_use\"") != std::string::npos);
+        CHECK(body.find("\"web_search_tool_result\"") != std::string::npos);
     }
 }
 
