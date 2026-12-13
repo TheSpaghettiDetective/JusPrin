@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9RWKEDS1A3APK35XKRSJ9HZ",
+  "strategy": "manual-commit",
+  "branch": "fix/summary-split-search",
+  "checkpoints_count": 6,
+  "files_touched": [
+    "docs/HLSD/chat-summaries.md",
+    "src/slic3r/GUI/JusPrin/Agent/AnthropicCodec.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/RecordConversion.hpp",
+    "tests/agent/test_anthropic_codec.cpp",
+    "tests/agent/test_provider_live.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 82,
+    "cache_creation_tokens": 739748,
+    "cache_read_tokens": 8503233,
+    "output_tokens": 32853,
+    "api_call_count": 41
+  }
+}

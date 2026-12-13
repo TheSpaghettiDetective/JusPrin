@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>bqu5gbudd</task-id>
+<tool-use-id>toolu_01UXWYVicFX7ZYu2owuyLtua</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/373bcb4e-3b0c-4783-8373-efea4aa200aa/tasks/bqu5gbudd.output</output-file>
+<status>completed</status>
+<summary>Background command "Configure the worktree and build the agent tests" completed (exit code 0)</summary>
+</task-notification>
