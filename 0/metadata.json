@@ -1,0 +1,126 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9RXVBX9740R0T7NEGMVQKG5",
+  "session_id": "373bcb4e-3b0c-4783-8373-efea4aa200aa",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-14T00:04:44.449654Z",
+  "branch": "fix/purpose-length",
+  "checkpoints_count": 1,
+  "save_step_count": 2,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "f16f7d00d812",
+  "checkpoint_transcript_start": 978,
+  "transcript_lines_at_start": 978,
+  "compact_transcript_start": 102,
+  "token_usage": {
+    "input_tokens": 20,
+    "cache_creation_tokens": 44038,
+    "cache_read_tokens": 3458305,
+    "output_tokens": 5456,
+    "api_call_count": 10
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01Q2Lh1sguD1BT2tsD8333Mk",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "claude-api"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "57e5b091b90e",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 822,
+        "end": 823,
+        "entry_ids": [
+          "e98fd6fc-8339-4f5d-b841-df2c10c5ab67"
+        ],
+        "tool_use_id": "toolu_01Q2Lh1sguD1BT2tsD8333Mk"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01Q2Lh1sguD1BT2tsD8333Mk"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: claude-api",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "claude-skill-toolu_01EUbzAh2EsN1eXcKw1wPVhh",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "jusprin-release"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "f16f7d00d812",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 1039,
+        "end": 1040,
+        "entry_ids": [
+          "ae561081-05e9-49b2-8519-9cfb823a37da"
+        ],
+        "tool_use_id": "toolu_01EUbzAh2EsN1eXcKw1wPVhh"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01EUbzAh2EsN1eXcKw1wPVhh"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: jusprin-release",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 9
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 394,
+      "user_lines_removed": 3,
+      "agent_lines_added": 106,
+      "agent_lines_removed": 9,
+      "user_added_per_file": {
+        ".claude/skills/entire-search/SKILL.md": 22,
+        ".claude/skills/figma-agent-design/SKILL.md": 132,
+        ".claude/skills/figma-agent-design/agents/openai.yaml": 4,
+        ".claude/skills/figma-agent-design/references/design-system-governance.md": 103,
+        ".claude/skills/figma-agent-design/references/prompt-and-review.md": 124,
+        ".claude/skills/jusprin-release/SKILL.md": 9
+      },
+      "user_removed_per_file": {
+        ".claude/skills/jusprin-release/SKILL.md": 3
+      }
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
