@@ -280,19 +280,29 @@ TEST_CASE("skill_read takes one skill name and nothing else", "[tools][registry]
     CHECK_FALSE(ToolRegistry::instance().validate_call(definition, R"({"name":"a","index":true})").valid());
 }
 
-TEST_CASE("a setup_record purpose over 60 characters is refused with its length", "[tools][registry][validation]")
+TEST_CASE("a setup_record purpose a little over the 60 characters asked for is taken, and one over 120 is refused with its length",
+          "[tools][registry][validation]")
 {
-    // JUSPRIN-APP-A: the turn ended on a third refused call with this
-    // purpose, 63 characters, while the refusal named nothing.
-    const ToolDefinition& definition = *ToolRegistry::instance().find("setup_record");
-    const std::string     too_long   = "Orelha decorativa, acabamento perfeito, suporte fácil de soltar";
-    const auto refused = ToolRegistry::instance().validate_call(definition, nlohmann::json{{"purpose", too_long}}.dump());
+    // JUSPRIN-APP-A and JUSPRIN-APP-2R: the turn ended on a third refused call
+    // with these purposes, 63 and 62 characters. The model was told the length
+    // and the limit, and missed by one or two again.
+    const ToolRegistry&   registry   = ToolRegistry::instance();
+    const ToolDefinition& definition = *registry.find("setup_record");
+    for (const char* purpose : {"Orelha decorativa, acabamento perfeito, suporte fácil de soltar",
+                                "Suporte de celular de chaveiro, ótima qualidade e logo visível"}) {
+        CAPTURE(purpose);
+        CHECK(registry.validate_call(definition, nlohmann::json{{"purpose", purpose}}.dump()).valid());
+    }
+    // Characters, not bytes: 120 accented ones are 240 bytes and fit.
+    std::string accented;
+    for (int i = 0; i < 120; ++i)
+        accented += "é";
+    CHECK(registry.validate_call(definition, nlohmann::json{{"purpose", accented}}.dump()).valid());
+    // The model is still asked for 60, in the schema and in the refusal.
+    CHECK(definition.input_schema["properties"]["purpose"]["maxLength"] == 60);
+    const auto refused = registry.validate_call(definition, nlohmann::json{{"purpose", accented + "é"}}.dump());
     REQUIRE_FALSE(refused.valid());
-    CHECK(refused.error->message.find("purpose is 63 characters, and it takes at most 60.") != std::string::npos);
-    // Characters, not bytes: 60 of them with an accent is 61 bytes and fits.
-    CHECK(ToolRegistry::instance()
-              .validate_call(definition, nlohmann::json{{"purpose", "Orelha decorativa, acabamento perfeito, suporte fácil soltar"}}.dump())
-              .valid());
+    CHECK(refused.error->message.find("purpose is 121 characters, and it takes at most 60.") != std::string::npos);
 }
 
 TEST_CASE("an empty printer setup call is refused with the inputs it can take", "[tools][registry][validation]")

@@ -851,11 +851,13 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
             (!arguments.contains("purpose") && !arguments.contains("headline")) ||
             !optional_text(arguments, "purpose"))
             return false;
-        // A few words that title the card: at most 60 characters, counted as
-        // a person reads them rather than as UTF-8 bytes.
+        // A few words that title the card, counted as a person reads them
+        // rather than as UTF-8 bytes. The schema asks for 60 characters; a
+        // model cannot count them and misses by a few, so a purpose is refused
+        // only past the 120 a chat keeps. The card clips what does not fit.
         if (arguments.contains("purpose")) {
             const std::string& purpose = arguments["purpose"].get_ref<const std::string&>();
-            if (purpose.empty() || characters_in(purpose) > 60)
+            if (purpose.empty() || characters_in(purpose) > 120)
                 return false;
         }
         // The plan is the rest, flat beside the purpose (a nested object came

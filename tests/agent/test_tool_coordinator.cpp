@@ -786,12 +786,6 @@ TEST_CASE("setup_record refuses a call with neither purpose nor headline, a nest
                                                         {"fields", json::array({json{{"field", "material"},
                                                                                      {"value", "PETG"}}})}}.dump()).valid());
     CHECK_FALSE(registry.validate_call(definition, json{{"purpose", ""}}.dump()).valid());
-    // A few words, not a sentence: at most 60 characters, counted as read.
-    CHECK(registry.validate_call(definition, json{{"purpose", std::string(60, 'x')}}.dump()).valid());
-    CHECK_FALSE(registry.validate_call(definition, json{{"purpose", std::string(61, 'x')}}.dump()).valid());
-    std::string sixty_accented;
-    for (int i = 0; i < 60; ++i) sixty_accented += "\xC3\xA9";
-    CHECK(registry.validate_call(definition, json{{"purpose", sixty_accented}}.dump()).valid());
     CHECK(registry.validate_call(definition, json{{"purpose", "A hook"}, {"headline", "Flat"}}.dump()).valid());
     // The plan is flat beside the purpose; a nested plan, or a plan's parts
     // without its headline, is no plan.
