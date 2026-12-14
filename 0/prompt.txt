@@ -1,0 +1,93 @@
+release new patch version
+
+---
+
+Release notes looks good.
+
+---
+
+<task-notification>
+<task-id>bzwl0v5ob</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/bzwl0v5ob.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for Linux ctest run and print summary" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b9jwfqqoc</task-id>
+<tool-use-id>toolu_01JbDXTWbZSxwtbZY7hiu93r</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/b9jwfqqoc.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the Mac build to finish or fail" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>brsogzs32</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/brsogzs32.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the Mac test suite without app-requiring tests" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b7v4608o7</task-id>
+<tool-use-id>toolu_01T6wLcChoEYXYV9ENLqvoqh</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/e8bf4c3d-9ad1-466c-a8eb-fa489964cab0/tasks/b7v4608o7.output</output-file>
+<status>completed</status>
+<summary>Background command "Run project and printer prompt suites on the free Claude CLI backend" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Yes, Mac chat only
+
+---
+
+I unplugged The external monitor, you can try it again now.
+
+---
+
+published, do the after-publish steps
+
+---
+
+remove the release-2.1.1 worktree too
+
+---
+
+<!-- reply 1 -->
+> Still untested: the macOS fix where the Bambu printer search hears printers once local network access is allowed, without a restart. Testing it needs a Bambu printer and a reset of macOS's local network permission.
+
+this should be fixed. schedule a task in 5 days to check the chats ran on 2.1.2 to see if this is still happening
+
+---
+
+<cross-session-message from="local_39b70399-216d-4c39-b560-6fe20c465fae" from-name="JusPrin 2.1.2: is the Mac Bambu printer search still deaf?">
+Scheduled run report: JusPrin 2.1.2: is the Mac Bambu printer search still deaf?
+
+This check proves nothing yet about the Mac fix. No chat from a JusPrin account, on 2.1.2 or on the earlier versions, ran a Bambu search on a Mac that the data can show. The data runs to 2026-12-09 18:00 UTC.
+
+On 2.1.2 (from 2026-12-04 19:12 UTC), five chats searched for a Bambu printer. Three heard a printer straight away. Two of those ran on Windows: user 266240 (chat b0acc20a…) and user 266211 (chat edc5777e…). Both heard a P1S with LAN Only off, and both people chose not to turn LAN Only on. Two more chats heard the printer at once and then connected, but nothing in them shows the platform: user 266222 (chat 65a11434…) with a P1S, and user 266480 (chat 53fb4e76…) with an X2D. The load balancer logs have no line from that user to confirm the version, so 2.1.2 there is likely but not confirmed.
+
+One 2.1.2 search stayed silent, and it ran on Windows. User 266521's other chats show C:\Users\… paths. The chat is 50964ebc57a54fa4b7adaa89c9ff2918, with a Bambu Lab A1, on 2026-12-09 at 17:37 UTC. The person installed Bambu's plug-in, and the search was read once: `listening`, `seen` empty, "Nothing heard in 30 seconds". The AI asked whether the printer was on and on the same Wi-Fi, and the person had not answered when the data ended, about 20 minutes later. One 30-second read is normal silence, and it was not a Mac.
+
+In the five days before the fix, four searches ran on 2.1.0, 2.1.1 or 2.0.0, all on Windows. Every one heard something on its first read: a printer with LAN Only off, or another model. One person (user 265927) connected a P2S after a wrong code. Another (user 265996) connected an A1 and an X2D. So the silent search did not show up in this data before the fix either.
+
+GitHub: the repository is TheSpaghettiDetective/JusPrin, not jusprin/jusprin. Since Dec 4 its only Bambu issue is #53, a High Flow nozzle mismatch, not a printer that cannot be found.
+
+What this check could not see:
+- Chats from people who use their own API key or a local model never reach the server.
+- Langfuse records no longer carry the app version (`app`) or the chat id on reply records. I took each person's version from the sampled load balancer logs, matched to Langfuse by time.
+- A chat is only stored once it goes quiet, so a search started in the last few minutes is missing.
+
+Nothing for you to decide. The question can only be answered once a Mac user on 2.1.2 runs a Bambu search, or once someone tests on a Mac. One thing to consider: the gateway could put the app's version back into the Langfuse metadata, which would make this check exact.
+
+This run's session: local_39b70399-216d-4c39-b560-6fe20c465fae
+</cross-session-message>

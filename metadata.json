@@ -1,0 +1,28 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9VC0EJ67628S0B9RTEGFH9T",
+  "strategy": "manual-commit",
+  "branch": "jusprin-dev",
+  "checkpoints_count": 16,
+  "files_touched": [
+    "docs/guide/ai-chats-and-account.md",
+    "docs/guide/print-settings.md",
+    "src/slic3r/GUI/JusPrin/Packaging/release-notes/2.1.2.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 734,
+    "cache_creation_tokens": 1415488,
+    "cache_read_tokens": 77983548,
+    "output_tokens": 166250,
+    "api_call_count": 367
+  }
+}
