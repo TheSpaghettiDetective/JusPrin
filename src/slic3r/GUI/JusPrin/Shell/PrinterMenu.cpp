@@ -172,6 +172,21 @@ void PrinterMenu::show_root(const Ptr& self)
     nozzle.enabled           = false;
     rows.push_back(std::move(nozzle));
 
+    // The nozzle's flow is project state, not part of the parent profile, so
+    // unlike the diameter it can change here. Only printers with flow variants
+    // (e.g. a P1S with a High Flow hotend) get the row.
+    const auto flows = SetupCommands::nozzle_flow_types();
+    if (!flows.empty()) {
+        HeaderMenuItem flow;
+        flow.label = _L("Nozzle flow");
+        for (const auto& choice : flows)
+            if (choice.current) flow.decoration.detail = choice.label;
+        flow.decoration.trailing = HeaderIcon::Right;
+        flow.keeps_open          = true;
+        flow.invoke              = [self] { show_nozzle_flows(self); };
+        rows.push_back(std::move(flow));
+    }
+
     HeaderMenuItem plate;
     plate.label = _L("Plate");
     for (const auto& choice : plates)
@@ -276,6 +291,19 @@ void PrinterMenu::show_plates(const Ptr& self)
         choices.push_back(std::move(row));
     }
     show_sublist(self, _L("Plate"), std::move(choices));
+}
+
+void PrinterMenu::show_nozzle_flows(const Ptr& self)
+{
+    std::vector<HeaderMenuItem> choices;
+    for (const auto& choice : SetupCommands::nozzle_flow_types()) {
+        HeaderMenuItem row;
+        row.label            = choice.label;
+        row.decoration.check = choice.current;
+        row.invoke = [self, value = choice.value] { SetupCommands::select_nozzle_flow(self->m_plater, value); };
+        choices.push_back(std::move(row));
+    }
+    show_sublist(self, _L("Nozzle flow"), std::move(choices));
 }
 
 void PrinterMenu::show_sublist(const Ptr& self, const wxString& title, std::vector<HeaderMenuItem> choices)

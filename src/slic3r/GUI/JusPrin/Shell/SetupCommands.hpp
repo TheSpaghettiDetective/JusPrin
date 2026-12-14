@@ -91,6 +91,17 @@ struct BedTypeChoice
 // Empty when the printer does not support a bed-type choice.
 std::vector<BedTypeChoice> bed_types();
 
+struct NozzleFlowChoice
+{
+    int      value{0};           // NozzleVolumeType enum value
+    wxString label;
+    bool     current{false};
+};
+// The nozzle flow types (Standard, High Flow, ...) the first extruder of the
+// selected printer offers, filtered as Orca's sidebar flow combo filters them.
+// Empty when the printer has no flow variants, so the menu shows no row.
+std::vector<NozzleFlowChoice> nozzle_flow_types();
+
 // The installed filaments -- the short list the person switched on -- that
 // fit the current printer and nozzle, brand then name. Uses the same
 // is_visible and is_compatible flags Orca's sidebar filters on; neither rule
@@ -198,6 +209,13 @@ bool install_printer_profiles(Plater& plater, const std::vector<PrinterProfile>&
 // method Orca itself uses; it notifies the combo, so Orca's own handler owns
 // the app-config write, the slice invalidation, and the re-render.
 bool select_bed_type(Plater& plater, int bed_type_value);
+
+// Applies a nozzle flow type to the first extruder exactly as Orca's sidebar
+// flow combo does: TabPrinter::set_extruder_volume_type writes the project's
+// nozzle_volume_type, then the plates' filament volume maps and the machine
+// sync status follow. Without this the slice keeps "Standard" and the send
+// dialog refuses a printer that reports a High Flow nozzle.
+bool select_nozzle_flow(Plater& plater, int volume_type_value);
 
 // Opens an Orca settings tab, exactly as PlaterPresetComboBox::switch_to_tab.
 void open_settings_tab(Preset::Type type);
