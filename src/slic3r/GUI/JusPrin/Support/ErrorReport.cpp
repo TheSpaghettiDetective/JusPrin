@@ -168,19 +168,20 @@ void close_for_lack_of_memory(std::string doing, std::string error)
     } catch (...) {
     }
     boost::log::core::get()->flush();
-    // Kenneth approved these words on 2026-12-15 ("Approve the wording").
+    // Kenneth approved these words on 2026-12-15 ("Approve the wording"), and
+    // the paragraph on closing programs before the one on reopening ("Yes, move it up").
     wxMessageDialog dialog(wxGetApp().GetTopWindow(), _L("JusPrin ran out of memory and has to close."), _L("JusPrin ran out of memory"),
                            wxOK | wxICON_ERROR);
     // The first line in bold, the rest under it in the normal weight.
     dialog.SetExtendedMessage(_L("Your computer's working memory (RAM) is full. This is not about disk space, and your printer is not "
                               "affected. It usually happens when a model has a lot of detail and the computer has little memory.\n\n"
+                              "Before you open JusPrin again, close programs you aren't using, such as other apps or browser "
+                              "windows. If this keeps happening, the model may be too detailed for this computer: try a version "
+                              "of the model with less detail, or use a computer with more memory.\n\n"
                               "JusPrin saves your work as a project a few seconds after each change. When you open JusPrin again, "
                               "click the project with your model's name under Projects on the home screen. Changes from the last "
                               "few seconds may be missing. If you had only just opened the model, open the file again. Your "
-                              "original model file was not changed.\n\n"
-                              "Before you open JusPrin again, close programs you aren't using, such as other apps or browser "
-                              "windows. If this keeps happening, the model may be too detailed for this computer: try a version "
-                              "of the model with less detail, or use a computer with more memory."));
+                              "original model file was not changed."));
     dialog.SetOKLabel(_L("Close JusPrin"));
     dialog.ShowModal();
     std::_Exit(EXIT_FAILURE);
