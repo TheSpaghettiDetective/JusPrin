@@ -376,6 +376,7 @@ private:
     // outcome is held back from subscribers until it is (see pump()).
     std::string                      m_saving_after;
     std::string                      m_announce_after; // the call pump() is running, announced when it is done
+    bool                             m_pumping = false; // pump() is running, so a nested pump() returns at once
     // That call, if it closed its project: its record is forgotten once
     // pump() has announced it (see forget_if_closed()).
     std::string                      m_forget_after_announce;

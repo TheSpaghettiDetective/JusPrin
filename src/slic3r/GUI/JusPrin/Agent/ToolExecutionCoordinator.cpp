@@ -1513,6 +1513,13 @@ bool targets_sliced(const Workspace::WorkspaceSnapshot& snapshot, const std::opt
 
 void ToolExecutionCoordinator::pump()
 {
+    // A call that lets the app handle events while it runs, such as opening
+    // the browser on Windows, lets the timer pump again. Running a call there
+    // would start it inside itself (JUSPRIN-APP-2X: nine times, then the stack
+    // overflowed), so a pump while one runs waits for the next tick.
+    if (m_pumping)
+        return;
+    struct Pumping { bool& on; ~Pumping() { on = false; } } pumping{m_pumping = true};
     for (ToolActivity& activity : m_activities) {
         // A pending call has run; its Job finishes it.
         if (activity.state != ToolState::Running || m_pending.count(activity.action_id) != 0) {

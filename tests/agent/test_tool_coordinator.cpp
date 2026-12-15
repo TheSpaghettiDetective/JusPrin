@@ -382,6 +382,44 @@ TEST_CASE("cancellation stops an action before anything durable happens", "[tool
     CHECK_FALSE(harness.workspace.snapshot().can_undo);
 }
 
+// JUSPRIN-APP-2X: on Windows, opening the browser for issue_report_open let the
+// app handle its timer while the call was still running. Each tick pumped the
+// tools again and started the same call inside itself, nine times, until the
+// stack overflowed.
+TEST_CASE("a pump while a call runs starts nothing, and the call runs once", "[tools][lifecycle]")
+{
+    Harness harness;
+    int     runs  = 0;
+    int     depth = 0;
+    int     most  = 0;
+    harness.coordinator.set_extension_executor([&](ToolHandler, const ToolActivity&) {
+        ++runs;
+        most = std::max(most, ++depth);
+        // What the browser's launch did on that PC: the app's timer fired.
+        for (int tick = 0; tick < 3; ++tick)
+            harness.coordinator.pump();
+        --depth;
+        ToolExecutionCoordinator::ExtensionResult result;
+        result.handled     = true;
+        result.result_json = json{{"state", "opened"}}.dump();
+        return result;
+    });
+    const json        arguments{{"title", "Connection fails"}, {"body", "The printer refused the test."}};
+    const std::string first  = harness.coordinator.submit(ToolRequest{"issue_report_open", arguments.dump()}, "m-2").action_id;
+    const std::string second = harness.coordinator.submit(ToolRequest{"issue_report_open", arguments.dump()}, "m-2").action_id;
+
+    harness.coordinator.pump();
+    CHECK(runs == 1);
+    CHECK(most == 1);
+    CHECK(harness.coordinator.find(first)->state == ToolState::Succeeded);
+    // The next call waits for a pump of its own.
+    CHECK(harness.coordinator.find(second)->state == ToolState::Running);
+    harness.coordinator.pump();
+    CHECK(runs == 2);
+    CHECK(most == 1);
+    CHECK(harness.coordinator.find(second)->state == ToolState::Succeeded);
+}
+
 TEST_CASE("a call its surface leaves pending runs once and ends with the outcome it is given", "[tools][lifecycle]")
 {
     // A surface's tool whose work goes on in a Job: the call stays running
