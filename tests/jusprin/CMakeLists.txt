@@ -24,6 +24,7 @@ add_executable(jusprin_tests
     test_printer_catalog.cpp
     test_check_print_report.cpp
     test_sentry_event.cpp
+    test_error_report.cpp
     test_throw_stack.cpp
     test_page_files.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Shell/FilamentChipModel.cpp
