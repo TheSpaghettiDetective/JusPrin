@@ -1,0 +1,29 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01M9WYY7Q76N37CB0XMGCJRDFX",
+  "strategy": "manual-commit",
+  "branch": "fix/tool-call-nested-start",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Support/ErrorReport.cpp",
+    "src/slic3r/GUI/JusPrin/Support/ErrorReport.hpp",
+    "tests/jusprin/CMakeLists.txt",
+    "tests/jusprin/test_error_report.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 62,
+    "cache_creation_tokens": 216839,
+    "cache_read_tokens": 5176185,
+    "output_tokens": 35520,
+    "api_call_count": 31
+  }
+}
