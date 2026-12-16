@@ -466,6 +466,7 @@
 #include "slic3r/GUI/Camera.hpp"
 #include "slic3r/GUI/NotificationManager.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/SliceBounds.hpp"
+#include "slic3r/GUI/JusPrin/Workspace/SliceCheckProblems.hpp"
 #include "slic3r/GUI/3DScene.hpp"
 #include "slic3r/GUI/JusPrin/Brand/BrandPalette.hpp"
 #include "slic3r/GUI/JusPrin/Canvas/CanvasIcons.hpp"

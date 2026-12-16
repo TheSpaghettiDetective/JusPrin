@@ -909,6 +909,7 @@ TEST_CASE("the slice report says what the plate holds, or that it holds nothing"
                                  {"1000C002", "The nozzle is too soft for this filament", true, ""},
                                  {"10018003", "Traditional timelapse may mark the surface", false, "", "timelapse"}};
     report.conflict           = "Conflicts of G-code paths at Z = 4.20mm (cube-a <-> cube-b)";
+    report.print_blocked      = true;
     h.workspace.set_slice_report_for_testing(plate, report);
     h.workspace.set_plate_sliced(plate, true);
 
@@ -935,6 +936,7 @@ TEST_CASE("the slice report says what the plate holds, or that it holds nothing"
     CHECK(findings["findings"]["items"][2]["appliesWhen"] == "timelapse");
     CHECK(findings["findings"]["conflict"] == report.conflict);
     CHECK(findings["findings"]["toolpathOutsideBed"] == false);
+    CHECK(findings["findings"]["printBlocked"] == true);
     CHECK(findings["material"]["filamentChanges"] == 2);
     CHECK(findings["material"]["supportMm3"] == 120.0);
 

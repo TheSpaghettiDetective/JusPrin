@@ -872,6 +872,7 @@ json slice_report_result(const Workspace::SliceReport& report, Workspace::PlateI
         }
         result["findings"] = {{"items", std::move(items)}, {"conflict", text(report.conflict, truncated)},
                               {"toolpathOutsideBed", report.toolpath_outside}, {"truncated", truncated}};
+        if (report.print_blocked) result["findings"]["printBlocked"] = true;
     }
 
     if (sections.material) {

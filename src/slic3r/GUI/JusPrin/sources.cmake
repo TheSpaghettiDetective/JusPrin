@@ -278,6 +278,8 @@ list(APPEND SLIC3R_GUI_SOURCES
     GUI/JusPrin/Workspace/OrcaOutputs.cpp
     GUI/JusPrin/Workspace/Regions.hpp
     GUI/JusPrin/Workspace/SliceBounds.hpp
+    GUI/JusPrin/Workspace/SliceCheckProblems.cpp
+    GUI/JusPrin/Workspace/SliceCheckProblems.hpp
     GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.hpp
     GUI/JusPrin/Workspace/LoadFacts.cpp
     GUI/JusPrin/Workspace/LoadFacts.hpp

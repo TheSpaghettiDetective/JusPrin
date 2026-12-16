@@ -1437,6 +1437,9 @@ struct SliceReport
     // A toolpath outside the printable area. Recomputed from the build volume
     // rather than read from the result, whose flag is only ever set by a 3mf.
     bool          toolpath_outside{false};
+    // OrcaSlicer's own check refuses to print this slice. It allows a path
+    // 2 mm past the edge, so toolpath_outside alone does not block.
+    bool          print_blocked{false};
     std::optional<SliceSupports>   supports;
     std::optional<SliceSeams>      seams;
     std::optional<SliceFirstLayer> first_layer;

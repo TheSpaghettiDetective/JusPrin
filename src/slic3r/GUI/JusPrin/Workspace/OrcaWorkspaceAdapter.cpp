@@ -3,6 +3,7 @@
 #include "slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
 #include "SliceBounds.hpp"
+#include "SliceCheckProblems.hpp"
 #include "SliceRequests.hpp"
 #include "PlaterProjectState.hpp"
 #include "DialogListeners.hpp"
@@ -16,6 +17,7 @@
 #include "Workspace.hpp"
 
 #include "libslic3r/AppConfig.hpp"
+#include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/Config.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
@@ -2679,12 +2681,23 @@ SliceReport OrcaWorkspaceAdapter::slice_report(PlateId plate, const SliceReportR
         report.conflict = print->get_conflict_string();
     }
 
+    // What OrcaSlicer's own check stored when the slice ended, and whether it
+    // refuses to print for it.
+    for (const SliceCheckProblem& problem : slice_check_problems(result))
+        report.findings.push_back({problem.code, problem.message, true, {}});
+    report.print_blocked = !target->is_slice_result_ready_for_print();
+
     // The result's own toolpath_outside flag is only ever written by a 3mf, so
     // it would be stale on a plate just sliced. Ask the build volume instead,
-    // which is what the canvas does before it draws the same warning.
+    // as the canvas does before it draws the same warning. The plater's volume
+    // stands where the selected plate is and the paths where their own plate
+    // is, so the volume is built from this plate's shape, as PartPlate does.
     const BoundingBoxf3 paths = extrusion_bounds(result);
-    if (paths.defined)
-        report.toolpath_outside = !m_plater.build_volume().all_paths_inside(result, paths);
+    if (paths.defined) {
+        const BuildVolume bed(target->get_shape(), m_plater.build_volume().printable_height(), target->get_extruder_areas(),
+                              target->get_extruder_heights());
+        report.toolpath_outside = !bed.all_paths_inside(result, paths);
+    }
     check_slice(*target, request, report);
     return report;
 }

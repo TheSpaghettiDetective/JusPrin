@@ -203,6 +203,15 @@
         installed_shell()->status_row()->request_slice();
     }
 
+    Workspace::SliceReport report_of_plate(int index, const std::string& label)
+    {
+        auto* workspace = installed_shell()->workspace();
+        const auto report = workspace->slice_report(workspace->snapshot().plates.at(index).id, {});
+        std::cerr << "HARNESS REPORT " << label << " asked_plate=" << index + 1 << " valid=" << report.valid
+                  << " toolpath_outside=" << report.toolpath_outside << " print_blocked=" << report.print_blocked << '\n';
+        return report;
+    }
+
     void begin_issue_readers()
     {
         using PrintIssues::IssueSeverity;
@@ -991,6 +1000,74 @@
                       << " last_kind=" << (last ? last->kind : "") << " last_title='" << (last ? last->title : "") << "' last_state="
                       << (last ? last->state : "") << '\n';
         }});
+        }
+
+        // ---- G. The slice report of a plate that is not the selected one ---------------------
+        if (wanted("G")) {
+        steps.push_back({"g1_two_plates", [self] {
+            self->two_cubes("g1");
+            PartPlateList& plates = self->m_plater->get_partplate_list();
+            self->check(plates.create_plate(true) == 1, "g1_second_plate_created");
+            const BoundingBoxf3 box = plates.get_plate(1)->get_bounding_box();
+            self->place(1, box.center().x(), box.center().y());
+            self->m_plater->select_plate(0);
+        }, {}, {}});
+        steps.push_back({"g1_slice_plate_one", [self] { self->slice_now(); }, self->slice_ended(), {}});
+        steps.push_back({"g1_select_plate_two", [self] { self->m_plater->select_plate(1); }, {}, {}});
+        steps.push_back({"g1_slice_plate_two", [self] { self->slice_now(); }, self->slice_ended(), [self] {
+            self->stop_answering_modals();
+            const auto one = self->report_of_plate(0, "g1 plate two selected"), two = self->report_of_plate(1, "g1 plate two selected");
+            self->check(one.valid && two.valid, "g1_both_plates_sliced");
+            self->check(!one.print_blocked && !two.print_blocked, "g1_neither_plate_is_blocked");
+            self->check(!two.toolpath_outside, "g1_the_selected_plate_is_inside_its_bed");
+            self->check(!one.toolpath_outside, "g1_the_first_plate_is_inside_its_own_bed_while_the_second_is_selected");
+        }});
+        steps.push_back({"g1_select_plate_one", [self] { self->m_plater->select_plate(0); }, {}, [self] {
+            self->check(!self->report_of_plate(0, "g1 plate one selected").toolpath_outside, "g1_the_first_plate_is_inside_when_selected");
+            self->check(!self->report_of_plate(1, "g1 plate one selected").toolpath_outside,
+                        "g1_the_second_plate_is_inside_its_own_bed_while_the_first_is_selected");
+        }});
+        // The skirts of a4 and a5, on the second plate.
+        for (const bool far_out : {false, true}) {
+            const std::string label = far_out ? "g3" : "g2";
+            steps.push_back({label + "_skirt_over_the_second_plates_edge", [self, far_out] {
+                self->m_plater->select_plate(1);
+                const BoundingBoxf3 box = self->m_plater->get_partplate_list().get_plate(1)->get_bounding_box();
+                self->place(1, box.max.x() - 11, box.center().y());
+                self->set_process_option("brim_type", new ConfigOptionEnum<BrimType>(btNoBrim));
+                self->set_process_option("skirt_loops", new ConfigOptionInt(far_out ? 3 : 1));
+                self->set_process_option("skirt_distance", new ConfigOptionFloat(far_out ? 6 : 2));
+            }, {}, {}});
+            steps.push_back({label + "_slice", [self] { self->slice_now(); }, self->slice_ended(), [self] { self->stop_answering_modals(); }});
+            steps.push_back({label + "_select_plate_one", [self] { self->m_plater->select_plate(0); }, {}, [self, label, far_out] {
+                const auto two = self->report_of_plate(1, label + " plate one selected");
+                self->check(two.valid && two.toolpath_outside, label + "_a_path_off_the_second_plate_is_still_reported");
+                // Within 2 mm of the edge OrcaSlicer warns and still prints.
+                self->check(two.print_blocked == far_out, label + "_print_blocked_as_orca_refuses");
+            }});
+        }
+        }
+
+        if (wanted("G")) {
+        // What OrcaSlicer's check stores for nozzles and plate surfaces, worded
+        // without slicing for a printer that has those limits.
+        steps.push_back({"g4_stored_check_worded", [self] {
+            GCodeProcessorResult result;
+            self->check(Workspace::slice_check_problems(result).empty(), "g4_nothing_stored_nothing_said");
+            result.gcode_check_result.error_code                 = 1 | (1 << 1) | (1 << 2);
+            result.gcode_check_result.print_area_error_infos[0]  = {{2, 7}};
+            result.gcode_check_result.print_height_error_infos[1] = {{0, 7}, {1, 7}};
+            result.filament_printable_reuslt.conflict_filament   = {3};
+            const auto problems = Workspace::slice_check_problems(result);
+            for (const auto& problem : problems)
+                std::cerr << "HARNESS RESULT g4 " << problem.code << " '" << one_line(problem.message) << "'\n";
+            self->check(problems.size() == 3 && problems[0].code == "nozzle_printable_area" && problems[1].code == "nozzle_printable_height" &&
+                            problems[2].code == "filament_unprintable_on_plate",
+                        "g4_each_stored_problem_once");
+            self->check(problems.size() == 3 && problems[0].message.find("Filament 3 ") == 0 && problems[1].message.find("Filaments 1, 2 ") == 0 &&
+                            problems[2].message.find(" 4 ") != std::string::npos,
+                        "g4_filaments_counted_from_one");
+        }, {}, {}});
         }
 
         steps.push_back({"readers_done", [self] {
