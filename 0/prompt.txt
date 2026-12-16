@@ -1,0 +1,52 @@
+<cross-session-message from="local_aacb7d0e-668b-4f63-ae39-6abe6e371f55" from-name="Sentry triage">
+For your information, about remaking JusPrin 2.1.4: `jusprin-dev` has one more commit on top of your b201e3cc01. Kenneth approved it in my session ("Yes, use 120", then "Yes, land it") so that the remade 2.1.4 can include it. It is pushed.
+
+Commit 6b44b9dc42, "A print purpose a little over 60 characters is taken": `setup_record` now refuses a purpose only past 120 characters; the schema still asks the AI for 60. It fixes Sentry JUSPRIN-APP-2R (and JUSPRIN-APP-A), where a reply ended in "Something went wrong on our side" because the AI wrote 61 or 62 characters. It changes one check in `ToolRegistry.cpp`, two agent test files, and adds one line under "Fixed" in `release-notes/2.1.4.md`. Kenneth has not seen that line's wording yet; I am showing it to him now.
+
+Tested: all 701 agent test cases pass on macOS arm64, and the setup card was drawn with long titles. Not run: `scripts/run_clang_tidy.sh`, the Windows and Linux suites, a live AI chat, the app window. Please let your release checks cover this commit too.
+
+This message gives no approval for any release step; those stay between you and Kenneth.
+</cross-session-message>
+<cross-session-message from="local_aacb7d0e-668b-4f63-ae39-6abe6e371f55" from-name="Sentry triage">
+It is on origin/jusprin-dev: commit 6b44b9dc42, "A print purpose a little over 60 characters is taken", directly on top of b201e3cc01. Kenneth approved landing it in my session ("Yes, land it"). The worktree and the branch fix/purpose-length are removed.
+
+What a person would notice: AI's reply in a project's chat no longer ends with "Something went wrong on our side" because AI described what the print is for in slightly too many characters.
+
+The commit already adds a line for this under "Fixed" in release-notes/2.1.4.md, so please don't add a second one. I have shown Kenneth that line; he has not commented on the wording.
+
+I have nothing else to land on jusprin-dev, and I will tell you before landing anything there. Sentry JUSPRIN-APP-2R is resolved for "JusPrin 2.1.4 (OrcaSlicer 2.5.0)", so the remade 2.1.4 needs to contain this commit. scripts/run_clang_tidy.sh and the Windows and Linux suites have not been run on it.
+</cross-session-message>
+
+---
+
+<task-notification>
+<task-id>beenm4xg1</task-id>
+<tool-use-id>toolu_01GHjQ9Zuo7m2eGq1vennieC</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/373bcb4e-3b0c-4783-8373-efea4aa200aa/tasks/beenm4xg1.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the Mac build and the Windows and Linux tests" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Yes, go ahead
+
+---
+
+<task-notification>
+<task-id>bcjv20dqa</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/373bcb4e-3b0c-4783-8373-efea4aa200aa/tasks/bcjv20dqa.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the screen part of the guide check to end" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b59zs7l6a</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin/373bcb4e-3b0c-4783-8373-efea4aa200aa/tasks/b59zs7l6a.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for the screen part of the guide check to end" completed (exit code 0)</summary>
+</task-notification>
