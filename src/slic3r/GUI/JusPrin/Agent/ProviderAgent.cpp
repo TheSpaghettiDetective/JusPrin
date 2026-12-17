@@ -881,6 +881,16 @@ AgentError local_output_limit(const std::string& address_or_endpoint, std::optio
             false};
 }
 
+AgentError local_unusable_address(const std::string& example)
+{
+    // TRN %1% is an address the app that runs an AI model on this computer could be at, such as http://127.0.0.1:5001.
+    // Approved by Kenneth on 2026-12-17.
+    return {"local_unusable_address",
+            Slic3r::format(translated(L("JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%.")),
+                           example),
+            false};
+}
+
 AgentError local_cant_run()
 {
     return {"local_cant_run",

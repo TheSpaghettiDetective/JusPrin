@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=((n%10==1 && n%100!=11) ? 0 : ((n%10 >= 2 && n%10 <=4 && (n%100 < 12 || n%100 > 14)) ? 1 : ((n%10 == 0 || (n%10 >= 5 && n%10 <=9)) || (n%100 >= 11 && n%100 <= 14)) ? 2 : 3));\n"
 
 # AI Translated
-msgid "Something went wrong on our side"
-msgstr "Щось пішло не так з нашого боку"
+msgid "Something went wrong in JusPrin"
+msgstr "У JusPrin щось пішло не так"
 
 # AI Translated
 # Needs human review: Meaning of 'until restoration is recovered': check the chat is blocked until a failed restore is put right.
@@ -551,6 +551,11 @@ msgstr[0] "ШІ за адресою %1% зупинив відповідь на %
 msgstr[1] "ШІ за адресою %1% зупинив відповідь на %2% вихідних токенах. Збільште ліміт виводу цієї моделі в налаштуваннях ШІ або виберіть модель із більшим лімітом."
 msgstr[2] "ШІ за адресою %1% зупинив відповідь на %2% вихідних токенах. Збільште ліміт виводу цієї моделі в налаштуваннях ШІ або виберіть модель із більшим лімітом."
 msgstr[3] "ШІ за адресою %1% зупинив відповідь на %2% вихідного токена. Збільште ліміт виводу цієї моделі в налаштуваннях ШІ або виберіть модель із більшим лімітом."
+
+# AI Translated
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr "JusPrin не може використати це як адресу. Введіть лише адресу, без нічого перед нею чи після неї, наприклад %1%."
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
@@ -1804,11 +1809,6 @@ msgstr "Поясни цю проблему та мої варіанти."
 # AI Translated
 msgid "Set up AI..."
 msgstr "Налаштувати ШІ..."
-
-# AI Translated
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
-msgstr "Філаменти %s не можна друкувати безпосередньо на поверхні цієї пластини."
 
 # AI Translated
 #, boost-format
@@ -3316,6 +3316,11 @@ msgstr[2] "%1% точок"
 msgstr[3] "%1% точки"
 
 # AI Translated
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr "Філаменти %s не можна друкувати безпосередньо на поверхні цієї пластини."
+
+# AI Translated
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
 msgstr "Не вдалося активувати OpenGL для 3D-вигляду, тому його неможливо показати."
@@ -3337,6 +3342,10 @@ msgstr "Якщо в комп'ютері більше однієї відеока
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Якщо проблема не зникне, закрийте всі програми оверлеїв і запису екрана та спробуйте ще раз."
+
+# AI Translated
+#~ msgid "Something went wrong on our side"
+#~ msgstr "Щось пішло не так з нашого боку"
 
 # AI Translated
 #~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."

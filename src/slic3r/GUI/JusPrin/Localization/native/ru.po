@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
 # AI Translated
-msgid "Something went wrong on our side"
-msgstr "Что-то пошло не так на нашей стороне"
+msgid "Something went wrong in JusPrin"
+msgstr "В JusPrin что-то пошло не так"
 
 # AI Translated
 # Needs human review: The English ("until restoration is recovered") is unclear; check the meaning in the code.
@@ -550,6 +550,11 @@ msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this m
 msgstr[0] "ИИ по адресу %1% остановил ответ на %2% выходном токене. Увеличьте лимит вывода этой модели в настройках ИИ или выберите модель с большим лимитом."
 msgstr[1] "ИИ по адресу %1% остановил ответ на %2% выходных токенах. Увеличьте лимит вывода этой модели в настройках ИИ или выберите модель с большим лимитом."
 msgstr[2] "ИИ по адресу %1% остановил ответ на %2% выходных токенах. Увеличьте лимит вывода этой модели в настройках ИИ или выберите модель с большим лимитом."
+
+# AI Translated
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr "JusPrin не может использовать это как адрес. Введите только адрес, без чего-либо до или после него, например %1%."
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
@@ -1789,11 +1794,6 @@ msgstr "Объясните эту проблему и что я могу сде�
 # AI Translated
 msgid "Set up AI..."
 msgstr "Настроить ИИ..."
-
-# AI Translated
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
-msgstr "Материалы %s нельзя печатать непосредственно на поверхности этого стола."
 
 # AI Translated
 #, boost-format
@@ -3282,6 +3282,11 @@ msgstr[1] "%1% точки"
 msgstr[2] "%1% точек"
 
 # AI Translated
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr "Материалы %s нельзя печатать непосредственно на поверхности этого стола."
+
+# AI Translated
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
 msgstr "Не удалось активировать OpenGL для 3D-вида, поэтому его нельзя показать."
@@ -3303,6 +3308,10 @@ msgstr "Если в компьютере больше одной видеока�
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Если проблема не исчезнет, закройте все программы оверлеев и записи экрана и попробуйте снова."
+
+# AI Translated
+#~ msgid "Something went wrong on our side"
+#~ msgstr "Что-то пошло не так на нашей стороне"
 
 # AI Translated
 #~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."

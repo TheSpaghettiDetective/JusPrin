@@ -194,6 +194,96 @@
         return nullptr;
     }
 
+    // --local-address-refused <output-directory>: Preferences › BYOAI, A
+    // model on this computer, Set up, with a Markdown link pasted whole into
+    // the address, as the person behind JUSPRIN-APP-2Y pasted it, and Find
+    // models. The harness reads back the line under the field and writes
+    // local-address-refused.png; nothing needs to answer at the address,
+    // because nothing is asked of it.
+    void verify_local_address_refused()
+    {
+        using namespace std::chrono_literals;
+        struct Run
+        {
+            int                                   step{0};
+            std::chrono::steady_clock::time_point at{};
+            std::string                           error;
+            bool                                  done{false};
+        };
+        auto run     = std::make_shared<Run>();
+        m_modal_gate = [this, run](wxDialog& dialog) {
+            auto* window = dynamic_cast<Preferences::PreferencesWindow*>(&dialog);
+            if (window == nullptr)
+                return true;
+            if (run->done)
+                return true;
+            if (!window->page_connected())
+                return false;
+            wxWebView* page = window->web_view().webview();
+            const auto now  = std::chrono::steady_clock::now();
+            if (run->at == std::chrono::steady_clock::time_point{})
+                run->at = now;
+            if (now < run->at + 1s)
+                return false;
+            run->at = now;
+            switch (run->step) {
+            case 0:
+                // BYOAI, second in the list at the left.
+                WebView::RunScript(page, "document.querySelectorAll('.prefs-nav-item')[1].click()");
+                ++run->step;
+                return false;
+            case 1:
+                WebView::RunScript(page, "(function () { if (document.title === 'local-opened') return;"
+                                         " var b = document.querySelector('[data-testid=agent-local] .agent-row-action');"
+                                         " if (b) { b.click(); document.title = 'local-opened'; } })()");
+                if (ui_text(page->GetCurrentTitle()) == "local-opened")
+                    ++run->step;
+                return false;
+            case 2:
+                // Typed as a person's paste reaches React: through the
+                // input's own value setter, then an input event.
+                WebView::RunScript(page, "(function () { var i = document.getElementById('agent-local-address'); if (!i) return;"
+                                         " Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i,"
+                                         " 'http://127.0.0.1:5001/v1](http://127.0.0.1:5001');"
+                                         " i.dispatchEvent(new Event('input', { bubbles: true })); document.title = 'address-typed'; })()");
+                if (ui_text(page->GetCurrentTitle()) == "address-typed")
+                    ++run->step;
+                return false;
+            case 3:
+                WebView::RunScript(page, "(function () { var f = document.getElementById('agent-local-address').closest('.agent-key-form');"
+                                         " var b = f.querySelector('.agent-key-actions .primary');"
+                                         " if (b && !b.disabled) { b.click(); document.title = 'find-pressed'; } })()");
+                if (ui_text(page->GetCurrentTitle()) == "find-pressed")
+                    ++run->step;
+                return false;
+            default:
+                WebView::RunScript(page, "(function () { var e = document.querySelector('[data-testid=local-error]');"
+                                         " if (!e) return; e.closest('.agent-group').scrollIntoView();"
+                                         " document.title = 'local-error:' + e.innerText; })()");
+                if (ui_text(page->GetCurrentTitle()).rfind("local-error:", 0) == 0) {
+                    run->error = ui_text(page->GetCurrentTitle()).substr(12);
+                    capture_web_view(page, "local-address-refused");
+                    run->done = true;
+                }
+                if (++run->step > 14)
+                    run->done = true;
+                return false;
+            }
+        };
+        m_modals_before = m_modals_answered;
+        answer_modals(wxID_CANCEL);
+        installed_shell()->request_preferences();
+        wait_until([this] { return preferences_closed(); }, "local_address_preferences_closed", [self = shared_from_this(), run] {
+            self->stop_answering_modals();
+            std::cout << "HARNESS LOCAL ADDRESS ERROR: " << run->error << std::endl;
+            self->check(run->error ==
+                            "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as "
+                            "http://127.0.0.1:5001.",
+                        "local_address_refusal_names_the_address_in_the_paste");
+            self->finish();
+        });
+    }
+
     // --setup-command-fails <output-directory>: Preferences › BYOAI, Connect…
     // on Claude Code, whose own command fails. A stand-in `claude` comes first
     // on the app's PATH, so the person's real Claude Code is never run; it

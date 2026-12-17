@@ -73,7 +73,7 @@ struct LocalSetupOutcome
     LocalModelList   models;  // Models
     LocalModelRecord record;  // Checked: stored already
     AgentServicePtr  service; // Checked: idle, ready to install
-    AgentError       error;   // Failed: local_unreachable() or local_cant_run()
+    AgentError       error;   // Failed: local_unusable_address(), local_unreachable(), local_cant_run() or local_refused()
     int              elapsed_ms{0};
 };
 
@@ -127,7 +127,8 @@ public:
     void                            remove();
 
 private:
-    enum class Step { Idle, Models, Version, Show, LmsModels, Probe, LoadedContext, OllamaModels };
+    // Unusable: find() was given no address; poll() says so, asking nothing.
+    enum class Step { Idle, Unusable, Models, Version, Show, LmsModels, Probe, LoadedContext, OllamaModels };
     // Where the app's answers wait for poll(). Shared with the requests in
     // flight, which may answer after the setup is gone.
     struct Answers
@@ -143,6 +144,8 @@ private:
     std::optional<LocalSetupOutcome> start_probe();
     std::optional<LocalSetupOutcome> poll_probe();
     LocalSetupOutcome                failed(AgentError error);
+    // The list, as from an app that is neither Ollama nor LM Studio.
+    LocalSetupOutcome                neither();
     LocalSetupOutcome                checked();
     [[noreturn]] void                unexpected(const std::string& what, const Answer& answer);
     void                             stop();
@@ -159,6 +162,7 @@ private:
     std::chrono::steady_clock::time_point m_started{};
     LocalModelList                        m_list;
     std::size_t                           m_showing{0}; // the model /api/show is asked about
+    std::string                           m_typed;      // what find() was given, while Unusable
     std::string                           m_checking;
     unsigned                              m_max_output_tokens{0};
     AgentServicePtr                       m_candidate;

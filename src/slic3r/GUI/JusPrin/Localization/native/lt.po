@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && (n%100<11 || n%100>19) ? 0 : n%10>=2 && n%10<=9 && (n%100<11 || n%100>19) ? 1 : 2);\n"
 
 # AI Translated
-msgid "Something went wrong on our side"
-msgstr "Mūsų pusėje įvyko klaida"
+msgid "Something went wrong in JusPrin"
+msgstr "JusPrin įvyko klaida"
 
 # AI Translated
 msgid "Project chat is blocked until restoration is recovered."
@@ -551,6 +551,11 @@ msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this m
 msgstr[0] "DI adresu %1% sustabdė atsakymą po %2% išvesties žetono. Padidinkite šio modelio išvesties ribą DI nustatymuose arba pasirinkite modelį su didesne riba."
 msgstr[1] "DI adresu %1% sustabdė atsakymą po %2% išvesties žetonų. Padidinkite šio modelio išvesties ribą DI nustatymuose arba pasirinkite modelį su didesne riba."
 msgstr[2] "DI adresu %1% sustabdė atsakymą po %2% išvesties žetonų. Padidinkite šio modelio išvesties ribą DI nustatymuose arba pasirinkite modelį su didesne riba."
+
+# AI Translated
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr "JusPrin negali to naudoti kaip adreso. Įveskite tik adresą, be nieko prieš jį ar po jo, pavyzdžiui, %1%."
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
@@ -1796,11 +1801,6 @@ msgstr "Paaiškink šią problemą ir kokias turiu galimybes."
 # AI Translated
 msgid "Set up AI..."
 msgstr "Nustatyti DI..."
-
-# AI Translated
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
-msgstr "Gijų %s negalima spausdinti tiesiai ant šios plokštės paviršiaus."
 
 # AI Translated
 #, boost-format
@@ -3294,6 +3294,11 @@ msgstr[1] "%1% taškai"
 msgstr[2] "%1% taškų"
 
 # AI Translated
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr "Gijų %s negalima spausdinti tiesiai ant šios plokštės paviršiaus."
+
+# AI Translated
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
 msgstr "Nepavyko suaktyvinti OpenGL 3D vaizdui, todėl jo negalima parodyti."
@@ -3315,6 +3320,10 @@ msgstr "Jei kompiuteryje yra daugiau nei viena vaizdo plokštė, gali padėti mo
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Jei problema išlieka, uždarykite visas perdangos ar ekrano įrašymo programas ir bandykite dar kartą."
+
+# AI Translated
+#~ msgid "Something went wrong on our side"
+#~ msgstr "Mūsų pusėje įvyko klaida"
 
 # AI Translated
 #~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."

@@ -521,3 +521,116 @@ TEST_CASE("an address is kept as the app's base, whatever the person typed", "[L
     CHECK(local_endpoint("http://localhost:1234") == "http://localhost:1234/v1/responses");
     CHECK(local_address_shown("http://127.0.0.1:11434/v1/responses") == "127.0.0.1:11434");
 }
+
+namespace {
+
+// KoboldCpp's server as its source (koboldcpp.py, LostRuins/koboldcpp branch
+// concedo at bc74893ef2ea, 2026-12-17) routes these requests: the model list
+// and Ollama's version by how the path ends, Ollama's show request only at
+// exactly /api/show, and anything else not found with an empty body.
+LocalModelSetup::Answer koboldcpp(const AppRequest& request)
+{
+    const std::size_t scheme = request.url.find("://");
+    const std::size_t slash  = request.url.find('/', scheme + 3);
+    const std::string path   = slash == std::string::npos ? "/" : request.url.substr(slash);
+    const auto ends = [&path](const std::string& end) {
+        return path.size() >= end.size() && path.compare(path.size() - end.size(), end.size(), end) == 0;
+    };
+    if (request.method == "GET" && ends("/v1/models"))
+        return {200, R"({"object":"list","data":[{"id":"koboldcpp/Huihui-Qwen3.5-4B","object":"model","created":1,"owned_by":"koboldcpp"}]})", {}};
+    if (request.method == "GET" && ends("/api/version"))
+        return {200, R"({"version":"0.0.0"})", {}};
+    if (request.method == "GET" && (ends("/api/tags") || ends("/api/ps")))
+        return {200, R"({"models":[{"name":"koboldcpp/Huihui-Qwen3.5-4B","model":"koboldcpp/Huihui-Qwen3.5-4B:latest","size":394998579,"details":{"format":"gguf","family":"koboldcpp"}},{"name":"koboldcpp/Huihui-Qwen3.5-4B","model":"koboldcpp/Huihui-Qwen3.5-4B","size":394998579,"details":{"format":"gguf","family":"koboldcpp"}}]})", {}};
+    if (request.method == "POST" && path == "/api/show")
+        return {200, R"({"license":"Ollama Emulation. Running on KoboldCpp","capabilities":["completion","tools"],"details":{}})", {}};
+    return {404, {}, {}};
+}
+
+} // namespace
+
+// Answers every request the setup makes with what KoboldCpp would, until
+// it has an outcome.
+std::optional<LocalSetupOutcome> asked_koboldcpp(Fixture& fixture)
+{
+    std::optional<LocalSetupOutcome> outcome = fixture.setup->poll();
+    for (int asked = 0; asked < 8 && !outcome && fixture.setup->busy(); ++asked) {
+        const LocalModelSetup::Answer answer = koboldcpp(fixture.asked.back());
+        outcome = fixture.answer(answer.status, answer.body, answer.error);
+    }
+    return outcome;
+}
+
+TEST_CASE("an address pasted as a whole Markdown link is refused with the person's own address, asking nothing",
+          "[LocalModelSetup]")
+{
+    // JUSPRIN-APP-2Y: KoboldCpp answered the list and Ollama's version at
+    // this address, then not Ollama's show request, and the setup went up.
+    Fixture fixture;
+    fixture.setup->find("http://127.0.0.1:5001/v1](http://127.0.0.1:5001");
+    const std::optional<LocalSetupOutcome> outcome = fixture.setup->poll();
+    REQUIRE(outcome);
+    REQUIRE(outcome->kind == LocalSetupOutcome::Kind::Failed);
+    CHECK(outcome->error.code == "local_unusable_address");
+    CHECK(outcome->error.message ==
+          "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as "
+          "http://127.0.0.1:5001.");
+    CHECK(fixture.asked.empty());
+    CHECK_FALSE(fixture.setup->busy());
+}
+
+TEST_CASE("an address is usable only as a scheme, a host, a port and a plain path", "[LocalModelSetup]")
+{
+    for (const char* usable : {"http://127.0.0.1:11434", "https://ollama.example.com", "http://localhost:1234/ollama",
+                               "http://[::1]:11434", "http://my-pc.local:8080/api_proxy/v2"})
+        CHECK(usable_local_address(normalized_local_address(usable)));
+    for (const char* unusable : {"http://127.0.0.1:5001/v1](http://127.0.0.1:5001", "[http://127.0.0.1:5001](http://127.0.0.1:5001)",
+                                 "http://127.0.0.1 11434", "ftp://127.0.0.1:21", "http://127.0.0.1:11434?x=1",
+                                 "Ollama runs at http://127.0.0.1:11434", "http://127.0.0.1:port"})
+        CHECK_FALSE(usable_local_address(normalized_local_address(unusable)));
+}
+
+TEST_CASE("the example for an unusable address is the first address in it, or Ollama's", "[LocalModelSetup]")
+{
+    CHECK(local_address_example("http://127.0.0.1:5001/v1](http://127.0.0.1:5001") == "http://127.0.0.1:5001");
+    CHECK(local_address_example("[localhost:1234](https://example.com)") == "http://localhost:1234");
+    CHECK(local_address_example("Ollama runs at https://192.168.1.20:11434 here") == "https://192.168.1.20:11434");
+    CHECK(local_address_example("my ollama") == "http://127.0.0.1:11434");
+}
+
+TEST_CASE("KoboldCpp at its own address sets up as an app that is neither, on the test reply alone", "[LocalModelSetup]")
+{
+    Fixture fixture;
+    fixture.setup->find("http://127.0.0.1:5001");
+    const std::optional<LocalSetupOutcome> listed = asked_koboldcpp(fixture);
+    REQUIRE(listed);
+    REQUIRE(listed->kind == LocalSetupOutcome::Kind::Models);
+    REQUIRE(listed->models.models.size() == 1);
+    fixture.setup->check("koboldcpp/Huihui-Qwen3.5-4B");
+    CHECK_FALSE(fixture.setup->poll());
+    CHECK_FALSE(fixture.probe_answers());
+    const std::optional<LocalSetupOutcome> outcome = asked_koboldcpp(fixture);
+    REQUIRE(outcome);
+    REQUIRE(outcome->kind == LocalSetupOutcome::Kind::Checked);
+    CHECK(outcome->record.runtime.empty());
+    REQUIRE(fixture.stored.size() == 1);
+    CHECK(fixture.stored.back().address == "http://127.0.0.1:5001");
+}
+
+TEST_CASE("an app that answers Ollama's version but not its show request is neither", "[LocalModelSetup]")
+{
+    Fixture fixture;
+    fixture.setup->find("http://127.0.0.1:11434");
+    CHECK_FALSE(fixture.answer(200, kOllamaModels));
+    CHECK_FALSE(fixture.answer(200, R"({"version":"0.7.0"})"));
+    CHECK_FALSE(fixture.answer(200, ollama_show({"completion", "vision", "tools"})));
+    const std::optional<LocalSetupOutcome> outcome = fixture.answer(404, {});
+    REQUIRE(outcome);
+    REQUIRE(outcome->kind == LocalSetupOutcome::Kind::Models);
+    CHECK(outcome->models.runtime.empty());
+    REQUIRE(outcome->models.models.size() == 2);
+    for (const LocalModelInfo& info : outcome->models.models) {
+        CHECK_FALSE(info.tools.has_value());
+        CHECK_FALSE(info.images.has_value());
+    }
+}

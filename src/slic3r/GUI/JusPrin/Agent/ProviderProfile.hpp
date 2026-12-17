@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <regex>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -145,6 +146,29 @@ inline std::string normalized_local_address(std::string address)
     while (!address.empty() && address.back() == '/')
         address.pop_back();
     return address;
+}
+
+// Whether a normalized_local_address() is one: http or https, a host, an
+// optional port and an optional plain path, nothing else. A Markdown link
+// pasted whole, "http://127.0.0.1:5001/v1](http://127.0.0.1:5001", is not.
+inline bool usable_local_address(const std::string& normalized)
+{
+    static const std::regex address(R"(https?://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?(/[A-Za-z0-9._~%-]*)*)",
+                                    std::regex::icase);
+    return std::regex_match(normalized, address);
+}
+
+// The address to show the person whose address is not usable: the first one
+// in what they typed, such as "http://127.0.0.1:5001" in a pasted link, so
+// the example has their own port; Ollama's when there is none.
+inline std::string local_address_example(const std::string& typed)
+{
+    static const std::regex address(R"((https?://)?((localhost|[0-9]{1,3}(\.[0-9]{1,3}){3}|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?))",
+                                    std::regex::icase);
+    std::smatch found;
+    if (std::regex_search(typed, found, address))
+        return (found[1].matched ? found[1].str() : std::string("http://")) + found[2].str();
+    return "http://127.0.0.1:11434";
 }
 
 // The Responses endpoint at a local address.

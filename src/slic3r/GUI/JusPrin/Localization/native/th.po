@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 # AI Translated
-msgid "Something went wrong on our side"
-msgstr "เกิดข้อผิดพลาดจากฝั่งเรา"
+msgid "Something went wrong in JusPrin"
+msgstr "เกิดข้อผิดพลาดใน JusPrin"
 
 # AI Translated
 # Needs human review: meaning of 'until restoration is recovered': chat is blocked after a failed project restore; check the wording fits
@@ -547,6 +547,11 @@ msgstr "AI ที่ %1% หยุดคำตอบเมื่อถึงข�
 msgid "The AI at %1% stopped the reply at %2% output token. Raise this model's output limit in the AI settings, or pick a model with a larger one."
 msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one."
 msgstr[0] "AI ที่ %1% หยุดคำตอบที่โทเค็นผลลัพธ์ %2% โทเค็น เพิ่มขีดจำกัดผลลัพธ์ของโมเดลนี้ในการตั้งค่า AI หรือเลือกโมเดลที่มีขีดจำกัดสูงกว่า"
+
+# AI Translated
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr "JusPrin ใช้ข้อความนี้เป็นที่อยู่ไม่ได้ โปรดพิมพ์เฉพาะที่อยู่ โดยไม่มีอะไรนำหน้าหรือต่อท้าย เช่น %1%"
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
@@ -1763,11 +1768,6 @@ msgstr "อธิบายปัญหานี้และทางเลือ
 # AI Translated
 msgid "Set up AI..."
 msgstr "ตั้งค่า AI..."
-
-# AI Translated
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
-msgstr "ไม่สามารถพิมพ์เส้นพลาสติก %s ลงบนพื้นผิวของเพลตนี้ได้โดยตรง"
 
 # AI Translated
 #, boost-format
@@ -3219,6 +3219,11 @@ msgid_plural "%1% points"
 msgstr[0] "%1% จุด"
 
 # AI Translated
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr "ไม่สามารถพิมพ์เส้นพลาสติก %s ลงบนพื้นผิวของเพลตนี้ได้โดยตรง"
+
+# AI Translated
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
 msgstr "ไม่สามารถเปิดใช้งาน OpenGL สำหรับมุมมอง 3D ได้ จึงไม่สามารถแสดงผลได้"
@@ -3240,6 +3245,10 @@ msgstr "หากคอมพิวเตอร์มีการ์ดจอม
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "หากปัญหายังคงอยู่ ให้ปิดซอฟต์แวร์โอเวอร์เลย์หรือซอฟต์แวร์บันทึกหน้าจอทั้งหมด แล้วลองอีกครั้ง"
+
+# AI Translated
+#~ msgid "Something went wrong on our side"
+#~ msgstr "เกิดข้อผิดพลาดจากฝั่งเรา"
 
 # AI Translated
 #~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."

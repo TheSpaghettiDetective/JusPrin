@@ -65,6 +65,13 @@ void LocalModelSetup::find(const std::string& address)
     if (m_list.address.empty())
         throw std::runtime_error("jusprin-local-setup: finding models at an empty address");
     m_started = m_clock();
+    // What the person typed is no address, such as a link pasted whole:
+    // they retype it. Nothing is asked of whatever answers there.
+    if (!usable_local_address(m_list.address)) {
+        m_typed = address;
+        m_step  = Step::Unusable;
+        return;
+    }
     m_step    = Step::Models;
     request("GET", "/v1/models");
 }
@@ -118,6 +125,8 @@ std::optional<LocalSetupOutcome> LocalModelSetup::poll()
 {
     if (m_step == Step::Probe)
         return poll_probe();
+    if (m_step == Step::Unusable)
+        return failed(local_unusable_address(local_address_example(m_typed)));
     while (busy()) {
         Answer answer;
         {
@@ -173,6 +182,12 @@ std::optional<LocalSetupOutcome> LocalModelSetup::advance(const Answer& answer)
         if (answer.status != 200 || !body.is_object()) {
             if (std::optional<AgentError> refused = answer.status != 200 ? refusal(m_list, answer) : std::nullopt)
                 return failed(std::move(*refused));
+            // An app that answers Ollama's version but has no Ollama behind
+            // it, such as KoboldCpp, which imitates part of Ollama: it is an
+            // app that is neither, and the check finds out whether its
+            // models run. (Ollama names a model it does not have in words.)
+            if (answer.status == 404)
+                return neither();
             unexpected("describing " + m_list.models[m_showing].id, answer);
         }
         const json capabilities = body.value("capabilities", json::array());
@@ -190,14 +205,8 @@ std::optional<LocalSetupOutcome> LocalModelSetup::advance(const Answer& answer)
     case Step::LmsModels: {
         // An app that is not LM Studio either: what its models can do is
         // unknown, and the check finds out whether they run.
-        if (answer.status != 200 || !body.is_object() || !body.contains("models") || !body["models"].is_array()) {
-            m_step = Step::Idle;
-            LocalSetupOutcome outcome;
-            outcome.kind       = LocalSetupOutcome::Kind::Models;
-            outcome.models     = m_list;
-            outcome.elapsed_ms = elapsed_ms();
-            return outcome;
-        }
+        if (answer.status != 200 || !body.is_object() || !body.contains("models") || !body["models"].is_array())
+            return neither();
         m_list.runtime = kRuntimeLmStudio;
         std::vector<LocalModelInfo> kept;
         for (LocalModelInfo info : m_list.models) {
@@ -240,6 +249,14 @@ std::optional<LocalSetupOutcome> LocalModelSetup::advance(const Answer& answer)
                     if (loaded.contains("context_length") && loaded["context_length"].is_number_integer())
                         context = loaded["context_length"].get<long>();
                 }
+            // An app that lists the model as loaded but not its context is
+            // not Ollama, which always says, but one imitating it, such as
+            // KoboldCpp: like any app that is neither, it is not asked, and
+            // the model passes on the test reply alone.
+            if (loaded_here && !context) {
+                m_list.runtime.clear();
+                return checked();
+            }
             // A cloud model, such as glm-5.3-flash:cloud, runs on ollama.com
             // and is never loaded here: Ollama's list of its models says.
             if (!loaded_here) {
@@ -283,6 +300,7 @@ std::optional<LocalSetupOutcome> LocalModelSetup::advance(const Answer& answer)
         unexpected("listing " + m_checking + ", which it neither loaded nor runs on another computer", answer);
     }
     case Step::Idle:
+    case Step::Unusable:
     case Step::Probe:
         break;
     }
@@ -353,6 +371,21 @@ LocalSetupOutcome LocalModelSetup::failed(AgentError error)
     outcome.error      = std::move(error);
     outcome.elapsed_ms = elapsed_ms();
     stop();
+    return outcome;
+}
+
+LocalSetupOutcome LocalModelSetup::neither()
+{
+    // What an earlier answer said about the models came from an app that
+    // turned out not to be the one it looked like.
+    m_list.runtime.clear();
+    for (LocalModelInfo& info : m_list.models)
+        info.tools = info.images = std::nullopt;
+    m_step = Step::Idle;
+    LocalSetupOutcome outcome;
+    outcome.kind       = LocalSetupOutcome::Kind::Models;
+    outcome.models     = m_list;
+    outcome.elapsed_ms = elapsed_ms();
     return outcome;
 }
 

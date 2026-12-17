@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-msgid "Something went wrong on our side"
+msgid "Something went wrong in JusPrin"
 msgstr ""
 
 msgid "Project chat is blocked until restoration is recovered."
@@ -438,6 +438,10 @@ msgid "The AI at %1% stopped the reply at %2% output token. Raise this model's o
 msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one."
 msgstr[0] ""
 msgstr[1] ""
+
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr ""
 
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
 msgstr ""
@@ -1421,10 +1425,6 @@ msgid "Explain this issue and my options."
 msgstr ""
 
 msgid "Set up AI..."
-msgstr ""
-
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
 msgstr ""
 
 #, boost-format
@@ -2564,6 +2564,10 @@ msgid "%1% point"
 msgid_plural "%1% points"
 msgstr[0] ""
 msgstr[1] ""
+
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr ""
 
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."

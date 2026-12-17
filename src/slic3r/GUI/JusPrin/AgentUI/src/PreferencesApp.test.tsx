@@ -1005,10 +1005,10 @@ describe('Preferences › Agent', () => {
     host.deliver('setup_status', {
       phase: 'error',
       provider: 'openai',
-      error: { code: 'unexpected_error', message: 'Something went wrong on our side', retryable: false },
+      error: { code: 'unexpected_error', message: 'Something went wrong in JusPrin', retryable: false },
     });
 
-    expect(screen.getByTestId('setup-error')).toHaveTextContent(/^Something went wrong on our side$/);
+    expect(screen.getByTestId('setup-error')).toHaveTextContent(/^Something went wrong in JusPrin$/);
     expect(row('openai').getByText('No key')).toBeInTheDocument();
   });
 

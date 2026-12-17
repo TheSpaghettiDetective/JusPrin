@@ -53,6 +53,9 @@ std::string gateway_chat_id(const std::string& chat_key);
 // take the app's tools, or its context is under 32k, so they pick another.
 AgentError local_unreachable(const std::string& address_or_endpoint);
 AgentError local_cant_run();
+// What the person typed is not an address (not usable_local_address()):
+// `example` is local_address_example() of it. Not reported.
+AgentError local_unusable_address(const std::string& example);
 // A model on this computer whose reply stopped at its output limit: the
 // person raises the limit for it in the AI settings, or picks another model.
 // `output_tokens` is where the reply stopped, when the service said.

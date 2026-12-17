@@ -25,7 +25,7 @@ about it, in a form they can use. An audit looks for failures that do not:
   person, a log line alone, a default value, or a callback with no handler
   above it.
 - A failure that is the person's and is sent to us. It ends in "Something
-  went wrong on our side" and a report, although the other side named a cause
+  went wrong in JusPrin" and a report, although the other side named a cause
   the person can act on.
 - A failure that reaches the right one in a form they cannot use: a sentence
   that is untrue about where the problem lies or gives no next step, the

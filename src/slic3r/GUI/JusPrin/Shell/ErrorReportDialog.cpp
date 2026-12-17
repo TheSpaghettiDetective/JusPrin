@@ -112,7 +112,7 @@ ErrorReportDialog::ErrorReportDialog(wxWindow* parent, const ShellTheme& theme, 
     SetBackgroundColour(palette.surface_raised);
     const int text_width = FromDIP(kWidth - 2 * 24);
 
-    auto* title = new wxStaticText(this, wxID_ANY, _L("Something went wrong on our side"));
+    auto* title = new wxStaticText(this, wxID_ANY, _L("Something went wrong in JusPrin"));
     style_label(*title, theme, TextRole::Section, palette.text_primary);
     auto* body = new wxStaticText(this, wxID_ANY,
                                   _L("You can report this to the JusPrin team so they can fix it. The report is anonymous: it has "

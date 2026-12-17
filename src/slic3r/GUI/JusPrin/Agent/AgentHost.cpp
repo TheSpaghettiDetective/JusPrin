@@ -651,7 +651,7 @@ json current_printer_review(Workspace::IWorkspace& workspace, IProductState& pro
 // beside the report.
 // Retryable: an outage or a passing failure lands here too, and a person
 // should not have to type the message again.
-AgentError unexpected_error() { return {"unexpected_error", translated(L("Something went wrong on our side")), true}; }
+AgentError unexpected_error() { return {"unexpected_error", translated(L("Something went wrong in JusPrin")), true}; }
 
 } // namespace
 

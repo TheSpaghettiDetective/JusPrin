@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n==1) ? 0 : 1;\n"
 
 # AI Translated
-msgid "Something went wrong on our side"
-msgstr "Valami hiba történt nálunk"
+msgid "Something went wrong in JusPrin"
+msgstr "Valami hiba történt a JusPrinben"
 
 # AI Translated
 # Needs human review: "until restoration is recovered": check what the person must do before the chat unlocks
@@ -548,6 +548,11 @@ msgid "The AI at %1% stopped the reply at %2% output token. Raise this model's o
 msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one."
 msgstr[0] "A(z) %1% címen futó AI %2% kimeneti tokennél leállította a választ. Növeld a modell kimeneti korlátját az AI-beállításokban, vagy válassz nagyobb korlátú modellt."
 msgstr[1] "A(z) %1% címen futó AI %2% kimeneti tokennél leállította a választ. Növeld a modell kimeneti korlátját az AI-beállításokban, vagy válassz nagyobb korlátú modellt."
+
+# AI Translated
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr "A JusPrin ezt nem tudja címként használni. Csak a címet írd be, előtte és utána semmi mással, például: %1%."
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
@@ -1776,11 +1781,6 @@ msgstr "Magyarázd el ezt a problémát és a lehetőségeimet."
 # AI Translated
 msgid "Set up AI..."
 msgstr "AI beállítása..."
-
-# AI Translated
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
-msgstr "A(z) %s filament nem nyomtatható közvetlenül ennek a tálcának a felületére."
 
 # AI Translated
 #, boost-format
@@ -3249,6 +3249,11 @@ msgstr[0] "%1% pont"
 msgstr[1] "%1% pont"
 
 # AI Translated
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr "A(z) %s filament nem nyomtatható közvetlenül ennek a tálcának a felületére."
+
+# AI Translated
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
 msgstr "Az OpenGL-t nem sikerült aktiválni a 3D nézethez, ezért nem jeleníthető meg."
@@ -3270,6 +3275,10 @@ msgstr "Ha a számítógépben több grafikus kártya van, segíthet, ha a monit
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Ha a probléma továbbra is fennáll, zárj be minden átfedő (overlay) vagy képernyőrögzítő szoftvert, és próbáld újra."
+
+# AI Translated
+#~ msgid "Something went wrong on our side"
+#~ msgstr "Valami hiba történt nálunk"
 
 # AI Translated
 #~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."

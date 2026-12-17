@@ -1176,7 +1176,7 @@ TEST_CASE("an unexpected answer to the AI request ends the reply failed, reporte
     const json* failed = harness.last_of_type("assistant_failed");
     REQUIRE(failed != nullptr);
     CHECK((*failed)["payload"]["error"]["code"] == "unexpected_error");
-    CHECK((*failed)["payload"]["error"]["message"] == "Something went wrong on our side");
+    CHECK((*failed)["payload"]["error"]["message"] == "Something went wrong in JusPrin");
     CHECK((*failed)["payload"]["error"]["retryable"] == true);
     CHECK(harness.host.conversation().back().state == MessageState::Failed);
     CHECK_FALSE(harness.host.stream_active());
@@ -3634,7 +3634,7 @@ TEST_CASE("a tool result the agent fails on, or does not take, ends the reply as
             const json* failed = harness.last_of_type("assistant_failed");
             REQUIRE(failed != nullptr);
             CHECK((*failed)["payload"]["error"]["code"] == "unexpected_error");
-            CHECK((*failed)["payload"]["error"]["message"] == "Something went wrong on our side");
+            CHECK((*failed)["payload"]["error"]["message"] == "Something went wrong in JusPrin");
             CHECK(harness.host.conversation().back().state == MessageState::Failed);
             CHECK_FALSE(harness.host.stream_active());
         }
@@ -4141,7 +4141,7 @@ TEST_CASE("an unexpected answer to a key check ends it in error, reported unchan
     CHECK((*status)["payload"]["phase"] == "error");
     CHECK((*status)["payload"]["provider"] == "openai");
     CHECK((*status)["payload"]["error"]["code"] == "unexpected_error");
-    CHECK((*status)["payload"]["error"]["message"] == "Something went wrong on our side");
+    CHECK((*status)["payload"]["error"]["message"] == "Something went wrong in JusPrin");
     CHECK(setup->cancels == 1);
     CHECK(setup->committed.empty());
     CHECK(harness.host.availability() == AgentAvailability::Unavailable);

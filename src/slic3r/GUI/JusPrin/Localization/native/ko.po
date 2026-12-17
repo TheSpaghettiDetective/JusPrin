@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 # AI Translated
-msgid "Something went wrong on our side"
-msgstr "저희 쪽에서 문제가 발생했습니다"
+msgid "Something went wrong in JusPrin"
+msgstr "JusPrin에서 문제가 발생했습니다"
 
 # AI Translated
 msgid "Project chat is blocked until restoration is recovered."
@@ -545,6 +545,11 @@ msgstr "%1%의 AI가 출력 한도에서 응답을 멈췄습니다. AI 설정에
 msgid "The AI at %1% stopped the reply at %2% output token. Raise this model's output limit in the AI settings, or pick a model with a larger one."
 msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one."
 msgstr[0] "%1%의 AI가 출력 토큰 %2%개에서 응답을 멈췄습니다. AI 설정에서 이 모델의 출력 한도를 올리거나 한도가 더 큰 모델을 선택하세요."
+
+# AI Translated
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr "JusPrin에서 이 값을 주소로 사용할 수 없습니다. 앞뒤에 아무것도 붙이지 말고 주소만 입력하세요. 예: %1%"
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
@@ -1757,11 +1762,6 @@ msgstr "이 문제와 선택할 수 있는 방법을 설명해 주세요."
 # AI Translated
 msgid "Set up AI..."
 msgstr "AI 설정..."
-
-# AI Translated
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
-msgstr "필라멘트 %s은(는) 이 플레이트 표면에 직접 출력할 수 없습니다."
 
 # AI Translated
 #, boost-format
@@ -3210,6 +3210,11 @@ msgid_plural "%1% points"
 msgstr[0] "점 %1%개"
 
 # AI Translated
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr "필라멘트 %s은(는) 이 플레이트 표면에 직접 출력할 수 없습니다."
+
+# AI Translated
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
 msgstr "3D 뷰에서 OpenGL을 활성화할 수 없어 표시할 수 없습니다."
@@ -3231,6 +3236,10 @@ msgstr "컴퓨터에 그래픽 카드가 두 개 이상 있다면 모니터를 �
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "문제가 계속되면 오버레이 또는 화면 캡처 소프트웨어를 모두 닫고 다시 시도하세요."
+
+# AI Translated
+#~ msgid "Something went wrong on our side"
+#~ msgstr "저희 쪽에서 문제가 발생했습니다"
 
 # AI Translated
 #~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."

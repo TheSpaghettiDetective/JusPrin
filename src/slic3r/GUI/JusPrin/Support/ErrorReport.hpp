@@ -4,7 +4,7 @@
 // handling): a failure no person decided an outcome for travels up unchanged
 // to the handler at the top of its entry point, and that handler, and only
 // it, calls report_unexpected_error. The person is told "Something went wrong
-// on our side" in ErrorReportDialog and nothing more specific; the report
+// in JusPrin" in ErrorReportDialog and nothing more specific; the report
 // goes straight to the app's Sentry project (SentryClient.hpp) once they
 // press "Report to JusPrin team" or after they turned automatic reports on.
 //

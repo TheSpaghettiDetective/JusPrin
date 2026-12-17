@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 10:31-0800\n"
+"POT-Creation-Date: 2026-12-17 08:09+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,8 +18,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 # AI Translated
-msgid "Something went wrong on our side"
-msgstr "Zerbait gaizki atera da gure aldetik"
+msgid "Something went wrong in JusPrin"
+msgstr "Zerbait gaizki atera da JusPrin-en"
 
 # AI Translated
 msgid "Project chat is blocked until restoration is recovered."
@@ -550,6 +550,11 @@ msgid "The AI at %1% stopped the reply at %2% output token. Raise this model's o
 msgid_plural "The AI at %1% stopped the reply at %2% output tokens. Raise this model's output limit in the AI settings, or pick a model with a larger one."
 msgstr[0] "%1% helbideko AAk erantzuna gelditu du irteerako %2% tokenera iristean. Handitu modelo honen irteera-muga AAren ezarpenetan, edo aukeratu muga handiagoa duen modelo bat."
 msgstr[1] "%1% helbideko AAk erantzuna gelditu du irteerako %2% tokenetara iristean. Handitu modelo honen irteera-muga AAren ezarpenetan, edo aukeratu muga handiagoa duen modelo bat."
+
+# AI Translated
+#, boost-format
+msgid "JusPrin can't use this as an address. Type just the address, with nothing before or after it, such as %1%."
+msgstr "JusPrin-ek ezin du hau helbide gisa erabili. Idatzi helbidea bakarrik, aurretik edo ondoren ezer gabe, adibidez %1%."
 
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
@@ -1775,11 +1780,6 @@ msgstr "Azaldu arazo hau eta nire aukerak."
 # AI Translated
 msgid "Set up AI..."
 msgstr "Konfiguratu AA..."
-
-# AI Translated
-#, c-format, boost-format
-msgid "Filaments %s cannot be printed directly on the surface of this plate."
-msgstr "%s filamentuak ezin dira zuzenean inprimatu plaka honen gainazalean."
 
 # AI Translated
 #, boost-format
@@ -3248,6 +3248,11 @@ msgstr[0] "%1% puntu"
 msgstr[1] "%1% puntu"
 
 # AI Translated
+#, c-format, boost-format
+msgid "Filaments %s cannot be printed directly on the surface of this plate."
+msgstr "%s filamentuak ezin dira zuzenean inprimatu plaka honen gainazalean."
+
+# AI Translated
 #. TRN The OpenGL context could not be made current, so nothing can be drawn in the 3D view.
 msgid "OpenGL could not be activated for the 3D view, so it cannot be shown."
 msgstr "Ezin izan da OpenGL aktibatu 3D ikuspegirako; beraz, ezin da erakutsi."
@@ -3269,6 +3274,10 @@ msgstr "Ordenagailuak txartel grafiko bat baino gehiago baditu, monitorea beste 
 # AI Translated
 msgid "If the problem remains, close any overlay or screen capture software and try again."
 msgstr "Arazoak jarraitzen badu, itxi gainjartze- edo pantaila-grabaketa-software guztiak eta saiatu berriro."
+
+# AI Translated
+#~ msgid "Something went wrong on our side"
+#~ msgstr "Zerbait gaizki atera da gure aldetik"
 
 # AI Translated
 #~ msgid "This project's chats were saved by a newer version of JusPrin. Get the new version to see them."

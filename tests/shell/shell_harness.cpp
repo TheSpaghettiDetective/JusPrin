@@ -1789,7 +1789,8 @@ struct HarnessState
         RemoveKeyFails,
         ViewStartFails,
         PreferencesRequestsFail,
-        SetupCommandFails
+        SetupCommandFails,
+        LocalAddressRefused
     };
 
     std::atomic<int>  result{-1};
@@ -2403,6 +2404,10 @@ public:
             }
             if (m_state->mode == HarnessState::Mode::SetupCommandFails) {
                 verify_setup_command_fails();
+                return;
+            }
+            if (m_state->mode == HarnessState::Mode::LocalAddressRefused) {
+                verify_local_address_refused();
                 return;
             }
             if (m_state->mode == HarnessState::Mode::ViewStartFails) {
@@ -3149,7 +3154,7 @@ private:
         const FailedAction asked = fail_printable();
         check(asked.menu_open, "left_pane_failed_action_menu_is_open");
         check(asked.reported == 1, "left_pane_failed_action_is_reported");
-        check(asked.seen.size() == 1 && asked.seen.front().find("Something went wrong on our side") != std::string::npos,
+        check(asked.seen.size() == 1 && asked.seen.front().find("Something went wrong in JusPrin") != std::string::npos,
               "left_pane_failed_action_shows_only_the_report_window");
 
         // The JusPrin view never shows OrcaSlicer's Preview page (Check print is
@@ -3866,7 +3871,7 @@ private:
             const std::string bar = self->chat_red_bar();
             self->check(bar.empty(), "nameless_file_shows_no_red_bar: " + bar);
             self->check(unexpected_errors_logged() == reported + 1, "nameless_file_is_reported");
-            self->check(seen->shown.size() == 1 && seen->shown.front().find("Something went wrong on our side") != std::string::npos,
+            self->check(seen->shown.size() == 1 && seen->shown.front().find("Something went wrong in JusPrin") != std::string::npos,
                         "nameless_file_shows_only_the_report_window");
             seen->Unregister();
             then();
@@ -3975,7 +3980,7 @@ private:
                     self->check(unexpected_errors_logged() == reported_before + 1,
                                 "chat_restore_forged_send_is_reported");
                     self->check(seen->shown.size() == 1 &&
-                                    seen->shown.front().find("Something went wrong on our side") != std::string::npos,
+                                    seen->shown.front().find("Something went wrong in JusPrin") != std::string::npos,
                                 "chat_restore_forged_send_shows_only_the_report_window");
                     seen->Unregister();
                     // What the person sees once the app refused the message.
@@ -4347,7 +4352,7 @@ private:
                                [](const auto& project) { return project.id == "harness-interrupted-restore"; }),
                   "interrupted_restore_project_stays_off_home");
             check(unexpected_errors_logged("listing the saved projects") == before + 1 && seen.shown.size() == 1 &&
-                      seen.shown.front().find("Something went wrong on our side") != std::string::npos,
+                      seen.shown.front().find("Something went wrong in JusPrin") != std::string::npos,
                   "interrupted_restore_project_is_reported");
             std::filesystem::remove_all(interrupted);
         }
@@ -4468,7 +4473,7 @@ private:
 
     static bool only_report_window(const Attempt& attempt)
     {
-        return attempt.seen.size() == 1 && attempt.seen.front().find("Something went wrong on our side") != std::string::npos;
+        return attempt.seen.size() == 1 && attempt.seen.front().find("Something went wrong in JusPrin") != std::string::npos;
     }
 
     // Opening a saved project from Home that cannot be opened: the person is
@@ -4712,7 +4717,7 @@ private:
         int windows() const
         {
             return int(std::count_if(seen->shown.begin(), seen->shown.end(), [](const std::string& shown) {
-                return shown.find("Something went wrong on our side") != std::string::npos;
+                return shown.find("Something went wrong in JusPrin") != std::string::npos;
             }));
         }
         bool said_by_system() const
@@ -4793,7 +4798,7 @@ private:
                             installed_shell()->status_row()->project_summary().BeforeFirst('\n').EndsWith(wxGetTranslation("Couldn't save")),
                         "ours_header_says_couldnt_save_never_saved");
             self->check(unexpected_errors_logged() > reported && seen->shown.size() == 1 &&
-                            seen->shown.front().find("Something went wrong on our side") != std::string::npos,
+                            seen->shown.front().find("Something went wrong in JusPrin") != std::string::npos,
                         "ours_save_failure_reported_once");
             seen.reset();
             const auto    chosen   = choose_export(std::filesystem::path(data_dir()) / "export-target" / "ours.3mf");
@@ -7730,7 +7735,7 @@ private:
                 std::cerr << " '" << shown << "'";
             std::cerr << '\n';
             check(problem.empty() && unexpected_errors_logged("testing a print host's connection") == reported + 1 &&
-                      seen.shown.size() == 1 && seen.shown.front().find("Something went wrong on our side") != std::string::npos,
+                      seen.shown.size() == 1 && seen.shown.front().find("Something went wrong in JusPrin") != std::string::npos,
                   "host_test_failure_of_ours_is_reported");
         }
         const auto saved_address = [] { return printer_profile(kAddedPrinter)->config.opt_string("print_host"); };
@@ -9916,7 +9921,7 @@ private:
                 std::cerr << "HARNESS KEPT FILE CHANGED reported " << unexpected_errors_logged("showing Print history") - reported
                           << ", dialogs " << seen->shown.size() << '\n';
                 self->check(unexpected_errors_logged("showing Print history") > reported && seen->shown.size() == 1 &&
-                                seen->shown.front().find("Something went wrong on our side") != std::string::npos,
+                                seen->shown.front().find("Something went wrong in JusPrin") != std::string::npos,
                             "print_history_changed_package_is_reported");
                 seen.reset();
                 self->capture_history("print-again-kept-file-changed");
@@ -15801,7 +15806,7 @@ private:
             self->after(1500, "tool_server_view_settled", [self, discovery, seen, reported] {
                 self->check(installed_shell() != nullptr, "tool_server_failure_keeps_the_view");
                 self->check(unexpected_errors_logged() == reported + 1, "tool_server_failure_is_reported");
-                self->check(seen->shown.size() == 1 && seen->shown.front().find("Something went wrong on our side") != std::string::npos,
+                self->check(seen->shown.size() == 1 && seen->shown.front().find("Something went wrong in JusPrin") != std::string::npos,
                             "tool_server_failure_shows_only_the_report_window");
                 seen->Unregister();
                 fs::remove_all(discovery);
@@ -15832,7 +15837,7 @@ private:
                 self->check(unexpected_errors_logged() == reported + 2, "view_start_failure_is_reported");
                 self->check(seen->shown.size() == 2 &&
                                 std::all_of(seen->shown.begin(), seen->shown.end(), [](const std::string& shown) {
-                                    return shown.find("Something went wrong on our side") != std::string::npos;
+                                    return shown.find("Something went wrong in JusPrin") != std::string::npos;
                                 }),
                             "view_start_failure_shows_only_the_report_window");
                 seen->Unregister();
@@ -18389,6 +18394,14 @@ int main(int argc, char** argv)
                 return 2;
             }
             state->mode        = HarnessState::Mode::SetupCommandFails;
+            state->capture_dir = fs::absolute(argv[index]);
+        }
+        else if (argument == "--local-address-refused") {
+            if (++index == argc) {
+                std::cerr << "--local-address-refused requires an output directory\n";
+                return 2;
+            }
+            state->mode        = HarnessState::Mode::LocalAddressRefused;
             state->capture_dir = fs::absolute(argv[index]);
         }
         else if (argument == "--preferences-capture") {

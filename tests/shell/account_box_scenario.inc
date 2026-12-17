@@ -192,7 +192,7 @@
             if (run->seen)
                 run->seen->Unregister();
             const auto& shown = run->seen ? run->seen->shown : std::vector<std::string>{};
-            auto report_window = [](const std::string& text) { return text.find("Something went wrong on our side") != std::string::npos; };
+            auto report_window = [](const std::string& text) { return text.find("Something went wrong in JusPrin") != std::string::npos; };
             std::cout << "HARNESS REMOVE KEY: on disk after the failed removal=" << run->on_disk_after_remove
                       << " page still lists it=" << run->page_lists_after_remove << " windows=" << shown.size() << std::endl;
             self->check(run->step == 2, "remove_key_fails_both_pressed");
@@ -326,7 +326,7 @@
                 const std::string name = names[i];
                 self->check(run->reported[i + 1] == run->reported[i] + 1, name + "_is_reported");
                 self->check(run->windows[i + 1] == run->windows[i] + 1 &&
-                                shown[run->windows[i]].find("Something went wrong on our side") != std::string::npos,
+                                shown[run->windows[i]].find("Something went wrong in JusPrin") != std::string::npos,
                             name + "_shows_only_the_report_window");
             }
             self->finish();
