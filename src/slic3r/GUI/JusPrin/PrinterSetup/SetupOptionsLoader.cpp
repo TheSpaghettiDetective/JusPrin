@@ -4,6 +4,7 @@
 #include "libslic3r/Preset.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/PrintConfig.hpp"
+#include "slic3r/GUI/JusPrin/Printers/PlateChoice.hpp"
 
 #include <boost/algorithm/string/case_conv.hpp>
 
@@ -23,15 +24,12 @@ std::string first_of(const Preset& preset, const char* key)
 
 // The plates OrcaSlicer's sidebar lists for this printer, in its order:
 // every BedType after Default, less the model's not_support_bed_type, which
-// names them by label (Sidebar::reset_bed_type_combox_choices). The sidebar
-// shows the list only for a Bambu Lab printer or one whose profile turns on
-// support_multi_bed_types (Sidebar::update_presets); for any other printer it
-// offers no choice, and neither does the form.
-std::vector<PlateOption> plates_of(PresetBundle& bundle, const Preset& printer)
+// names them by label (Sidebar::reset_bed_type_combox_choices). For a printer
+// the sidebar gives no choice, neither does the form.
+std::vector<PlateOption> plates_of(const PresetBundle& bundle, const Preset& printer)
 {
     std::vector<PlateOption> plates;
-    const auto* multi = printer.config.option<ConfigOptionBool>("support_multi_bed_types");
-    if (!bundle.is_bbl_vendor() && !(multi != nullptr && multi->value))
+    if (!Printers::offers_plate_choice(bundle, printer))
         return plates;
     const ConfigOptionDef*              definition = print_config_def.get("curr_bed_type");
     const VendorProfile::PrinterModel* model      = PresetUtils::system_printer_model(printer);

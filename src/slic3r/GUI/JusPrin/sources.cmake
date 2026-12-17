@@ -114,6 +114,7 @@ list(APPEND SLIC3R_GUI_SOURCES
     GUI/JusPrin/Printers/PrinterOrigin.hpp
     GUI/JusPrin/Printers/SendConnection.cpp
     GUI/JusPrin/Printers/SendConnection.hpp
+    GUI/JusPrin/Printers/PlateChoice.hpp
     GUI/JusPrin/Printers/PresetLookup.hpp
     GUI/JusPrin/Printers/PrinterNames.cpp
     GUI/JusPrin/Printers/PrinterNames.hpp

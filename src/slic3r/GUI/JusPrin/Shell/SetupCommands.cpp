@@ -2,6 +2,7 @@
 #include "slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.hpp"
 #include "slic3r/GUI/JusPrin/Printers/HostLaneReader.hpp"
 #include "slic3r/GUI/JusPrin/Printers/NamedPrinters.hpp"
+#include "slic3r/GUI/JusPrin/Printers/PlateChoice.hpp"
 #include "slic3r/GUI/JusPrin/PrinterSetup/PrinterDiscovery.hpp"
 
 #include "libslic3r/AppConfig.hpp"
@@ -190,6 +191,11 @@ std::vector<BedTypeChoice> bed_types()
     std::vector<BedTypeChoice> choices;
     auto* plater = wxGetApp().plater();
     if (plater == nullptr)
+        return choices;
+
+    // The sidebar keeps its last list, hidden, for a printer without a choice.
+    const PresetBundle* presets = wxGetApp().preset_bundle;
+    if (presets == nullptr || !Printers::offers_plate_choice(*presets, presets->printers.get_edited_preset()))
         return choices;
 
     // Orca filters the list per printer model; read its filtered list rather

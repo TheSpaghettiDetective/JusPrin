@@ -1449,6 +1449,7 @@ private:
         verify_legacy_delete_history();
         verify_disabled_gizmo_wheel();
         verify_plate_type();
+        verify_printer_with_one_plate();
         verify_layout_checks_before_changing();
         verify_layout_enabled_in_details();
         verify_first_model_is_not_an_edit();
@@ -2434,6 +2435,84 @@ private:
         const WorkspaceSnapshot after = workspace.snapshot();
         check(after.plates[1].bed_type == other, "plate_type_reads_layout_choice_in_orca_words");
         check(after.plates[0].bed_type == project_type, "plate_type_other_plate_unchanged");
+    }
+
+    // OrcaSlicer gives a choice of plate only for a Bambu Lab printer or one
+    // whose profile turns on support_multi_bed_types. For any other printer it
+    // selects the printer's one plate again each time its sidebar follows the
+    // printer, so a plate the AI or the printer menu had chosen went back by
+    // itself, and the bed temperature with it.
+    void verify_printer_with_one_plate()
+    {
+        check(m_plater->new_project(true, true) != wxID_CANCEL, "one_plate_new_project");
+        AppConfig&        config   = *m_app.app_config;
+        PresetCollection& printers = m_app.preset_bundle->printers;
+        Tab*              tab      = m_app.get_tab(Preset::TYPE_PRINTER);
+        const std::string original = printers.get_selected_preset_name();
+        const std::string one      = "Harness One Plate Printer";
+        OrcaWorkspaceAdapter workspace(*m_plater);
+        const std::string original_plate = workspace.configured_printer().plate_type;
+
+        printers.save_current_preset(one);
+        Preset* preset = printers.find_preset(one, false);
+        check(preset != nullptr && tab->select_preset(original), "one_plate_printer_made");
+        preset = printers.find_preset(one, false);
+        preset->config.set_key_value("printer_model", new ConfigOptionString("Harness One Plate Model"));
+        preset->config.set_key_value("support_multi_bed_types", new ConfigOptionBool(false));
+        preset->config.set_key_value("default_bed_type", new ConfigOptionString(""));
+
+        const std::string only  = "Smooth High Temp Plate";
+        const std::string other = "Textured PEI Plate";
+        PrinterSetupRequest pick_first;
+        pick_first.plate_type = other;
+        PrinterSetupPreview applied;
+        check(workspace.apply_printer_setup(pick_first, applied).succeeded() && workspace.configured_printer().plate_type == other,
+              "one_plate_first_printer_takes_a_plate");
+        PrinterSetupRequest to_one;
+        to_one.printer_preset = one;
+        const PrinterSetupPreview switching = workspace.preview_printer_setup(to_one);
+        check(switching.valid && std::any_of(switching.substitutions.begin(), switching.substitutions.end(),
+                                             [&](const SetupSubstitution& item) { return item.kind == "plate" && item.from == other; }),
+              "one_plate_preview_says_the_switch_replaces_the_plate");
+        check(workspace.apply_printer_setup(to_one, applied).succeeded() && applied.resulting.plate_type == only, "one_plate_printer_selected");
+
+        check(SetupCommands::bed_types().empty(), "one_plate_menu_offers_no_choice");
+        PrinterSetupRequest pick;
+        pick.plate_type = other;
+        const PrinterSetupPreview preview = workspace.preview_printer_setup(pick);
+        check(!preview.valid && preview.issues.size() == 1 && preview.issues.front().code == "unsupported_plate" &&
+                  preview.issues.front().message.find(only) != std::string::npos &&
+                  preview.issues.front().message.find("hot_plate_temp_initial_layer") != std::string::npos,
+              "one_plate_preview_refuses_another_plate");
+        const bool        accepted = workspace.apply_printer_setup(pick, applied).succeeded();
+        const std::string before   = workspace.configured_printer().plate_type;
+        m_plater->sidebar().update_presets(Preset::TYPE_PRINTER);
+        const std::string after = workspace.configured_printer().plate_type;
+        std::cout << "HARNESS NOTE one plate printer: set " << (accepted ? "accepted" : "refused") << ", plate " << before
+                  << ", after the sidebar follows the printer " << after << std::endl;
+        check(before == after, "one_plate_choice_does_not_go_back_by_itself");
+        check(!accepted && after == only, "one_plate_setup_refuses_another_plate");
+        pick.plate_type = only;
+        check(workspace.preview_printer_setup(pick).valid, "one_plate_its_own_plate_is_valid");
+
+        LayoutRequest layout;
+        LayoutPlate   row;
+        row.id       = workspace.snapshot().plates[0].id;
+        row.bed_type = other;
+        layout.plates.push_back(row);
+        LayoutResult laid_out;
+        check(workspace.lay_out(layout, "one-plate", laid_out).error == WorkspaceError::InvalidArgument &&
+                  workspace.snapshot().plates[0].bed_type == only,
+              "one_plate_layout_refuses_another_plate");
+
+        PrinterSetupRequest back;
+        back.printer_preset = original;
+        check(workspace.apply_printer_setup(back, applied).succeeded(), "one_plate_first_printer_reselected");
+        PrinterSetupRequest restore;
+        restore.plate_type = original_plate;
+        check(workspace.apply_printer_setup(restore, applied).succeeded(), "one_plate_first_plate_restored");
+        config.clear_printer_settings(one);
+        check(printers.delete_preset(one) && printers.get_selected_preset_name() == original, "one_plate_fixture_restored");
     }
 
     // A layout OrcaSlicer would refuse part-way is refused before any row is

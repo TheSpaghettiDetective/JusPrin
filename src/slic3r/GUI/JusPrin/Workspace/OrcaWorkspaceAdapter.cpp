@@ -48,6 +48,7 @@
 #include "slic3r/GUI/JusPrin/Printers/HostLaneReader.hpp"
 #include "slic3r/GUI/JusPrin/Printers/HostLanes.hpp"
 #include "slic3r/GUI/JusPrin/Printers/NamedPrinters.hpp"
+#include "slic3r/GUI/JusPrin/Printers/PlateChoice.hpp"
 #include "slic3r/GUI/JusPrin/Printers/PresetLookup.hpp"
 #include "slic3r/GUI/JusPrin/Printers/SendConnection.hpp"
 #include "slic3r/GUI/JusPrin/Printers/PrinterNames.hpp"
@@ -1353,9 +1354,13 @@ std::string printer_model_id(const PresetBundle& presets, const Preset& printer)
 }
 
 // The plates a printer offers: every plate, less the ones its model excludes,
-// as Sidebar::update_bed_type_list computes them for the selected printer.
-std::vector<std::string> supported_plates(const PresetCollection& printers, const Preset& printer)
+// as Sidebar::reset_bed_type_combox_choices computes them for the selected
+// printer; for a printer without a choice, its one plate.
+std::vector<std::string> supported_plates(const PresetBundle& bundle, const Preset& printer)
 {
+    if (!Printers::offers_plate_choice(bundle, printer))
+        return {plate_label(Printers::only_plate(printer))};
+    const PresetCollection&            printers = bundle.printers;
     const VendorProfile::PrinterModel* model = PresetUtils::system_printer_model(printer);
     if (model == nullptr)
         if (const Preset* parent = printers.get_preset_parent(printer))
@@ -1367,6 +1372,22 @@ std::vector<std::string> supported_plates(const PresetCollection& printers, cons
                                         model->not_support_bed_types.end())
                 result.push_back(label);
     return result;
+}
+
+// Why a plate is refused, naming what to do instead.
+std::string unsupported_plate(const PresetBundle& bundle, const Preset& printer)
+{
+    const std::vector<std::string> plates = supported_plates(bundle, printer);
+    if (!Printers::offers_plate_choice(bundle, printer)) {
+        const BedType only = Printers::only_plate(printer);
+        return printer.name + " has no choice of plate: the app always uses " + plates.front() +
+               " for it, whatever plate is on the printer. Its bed temperature is the filament's " + get_bed_temp_1st_layer_key(only) +
+               " and " + get_bed_temp_key(only) + "; change those for the plate the person has.";
+    }
+    std::string offered;
+    for (const std::string& label : plates)
+        offered += (offered.empty() ? "" : ", ") + label;
+    return printer.name + " offers these plates: " + offered + ".";
 }
 
 // The number of filament slots the project has once Orca has switched to a
@@ -1531,20 +1552,17 @@ PrinterSetupPreview OrcaWorkspaceAdapter::preview_printer_setup(const PrinterSet
                 result.substitutions.push_back({"filament", filament_names[slot], "not made for " + printer_name + "; the app picks another"});
         }
 
-    const std::vector<std::string> plates  = supported_plates(printers, *printer);
+    const std::vector<std::string> plates  = supported_plates(*bundle, *printer);
     std::string                    current = configured_printer().plate_type;
     std::string                    plate   = current;
     if (request.plate_type) {
         const auto found = std::find_if(plates.begin(), plates.end(), [&request](const std::string& label) {
             return ascii_lower(label) == ascii_lower(*request.plate_type);
         });
-        if (found == plates.end()) {
-            std::string offered;
-            for (const std::string& label : plates) offered += (offered.empty() ? "" : ", ") + label;
-            issue("unsupported_plate", printer_name + " offers these plates: " + offered + ".");
-        } else {
+        if (found == plates.end())
+            issue("unsupported_plate", unsupported_plate(*bundle, *printer));
+        else
             plate = *found;
-        }
     } else if (printer_changes && !current.empty() && std::find(plates.begin(), plates.end(), current) == plates.end()) {
         result.substitutions.push_back({"plate", current, printer_name + " does not offer it; the app picks another"});
     }
@@ -1820,6 +1838,13 @@ CommandResult OrcaWorkspaceAdapter::lay_out(const LayoutRequest& request, const 
             return CommandResult::failure(WorkspaceError::NotFound, "That plate is not in the open project. Read workspace_inspect for the plate ids.");
         if (row.bed_type && !bed_type_of(*row.bed_type))
             return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + *row.bed_type + "\" is not a plate type the app knows");
+        if (row.bed_type) {
+            const PresetBundle&            bundle  = *wxGetApp().preset_bundle;
+            const Preset&                  printer = bundle.printers.get_edited_preset();
+            const std::vector<std::string> offered = supported_plates(bundle, printer);
+            if (std::find(offered.begin(), offered.end(), plate_label(*bed_type_of(*row.bed_type))) == offered.end())
+                return CommandResult::failure(WorkspaceError::InvalidArgument, unsupported_plate(bundle, printer));
+        }
     }
     if (request.arrange && request.arrange->plate && plate_index(*request.arrange->plate) < 0)
         return CommandResult::failure(WorkspaceError::NotFound, "That plate is not in the open project. Read workspace_inspect for the plate ids.");
