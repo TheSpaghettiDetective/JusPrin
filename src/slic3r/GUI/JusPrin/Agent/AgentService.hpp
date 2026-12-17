@@ -151,15 +151,9 @@ struct AgentRequest
     // The presets or the plate type in force differ from those the model was
     // last asked to check against the recorded purpose.
     bool                                  setup_unchecked_change{false};
-    // The G-code that most recently left the project, newest first, each with
-    // whether its plate's manufacturing inputs are still what they were then:
-    // what the model reads when the person says how a print went.
-    struct GcodeHistoryEntry
-    {
-        GcodeRecord record;
-        bool        same_inputs_as_now{false};
-    };
-    std::vector<GcodeHistoryEntry>        gcode_history;
+    // The G-code that most recently left the project, newest first: what the
+    // model reads when the person says how a print went.
+    std::vector<GcodeRecord>              gcode_history;
     // Messages before this turn's the model has not been sent, as they go:
     // the person's side (words with any print issue, file-load reports) and
     // the app's notes in the operator's voice.

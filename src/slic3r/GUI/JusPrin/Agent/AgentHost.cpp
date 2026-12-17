@@ -3367,10 +3367,8 @@ AgentRequest AgentHost::make_agent_request(const ConversationMessage& assistant,
         request.setup_unchecked_change = setup_unchecked(conversation_id, request.workspace);
         const std::vector<GcodeRecord> records = document.gcode_records();
         for (auto record = records.rbegin(); record != records.rend() && request.gcode_history.size() < kGcodeHistoryInRequest;
-             ++record) {
-            const std::optional<std::string> inputs = manufacturing_input_hash(request.workspace, record->plate_index);
-            request.gcode_history.push_back({*record, inputs && *inputs == record->manufacturing_input_hash});
-        }
+             ++record)
+            request.gcode_history.push_back(*record);
     }
 
     const std::optional<ConversationMessage> user = find_stored_message(assistant.in_reply_to);

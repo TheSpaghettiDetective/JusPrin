@@ -411,7 +411,7 @@ TEST_CASE("the workspace carries the recent print history", "[agent][loop]")
     unfinished.printer_name = "Garage X1C";
     unfinished.started_at   = "2026-10-28T09:00:00Z";
     record.prints           = {finished, unfinished};
-    request.gcode_history   = {{record, true}};
+    request.gcode_history   = {record};
     REQUIRE(h.agent->start(request));
 
     const std::string block = h.body(0)["items"][1]["parts"][1]["text"].get<std::string>();
@@ -423,7 +423,9 @@ TEST_CASE("the workspace carries the recent print history", "[agent][loop]")
     CHECK(entry["printerPreset"] == "Bambu Lab X1 Carbon 0.4 nozzle");
     CHECK(entry["filamentPreset"] == "Gray PETG");
     CHECK_FALSE(entry.contains("processPreset"));
-    CHECK(entry["sameInputsAsNow"] == true);
+    // Nothing compares the project's settings with the ones the G-code was made
+    // with, so the history does not say whether they are the same.
+    CHECK_FALSE(entry.contains("sameInputsAsNow"));
     CHECK(entry["estimatedSeconds"] == 9360.0);
     CHECK(entry["exports"] == json::array({json{{"at", "2026-10-27T13:05:00Z"}, {"file", "bracket-v3.gcode"}}}));
     CHECK(entry["sends"] ==

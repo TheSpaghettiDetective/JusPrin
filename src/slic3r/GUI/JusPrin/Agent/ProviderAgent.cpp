@@ -114,8 +114,7 @@ json workspace_json(const AgentRequest& request)
     // for when the person says how a print went. A print with no finish may
     // still be running or may have stopped: nothing records which.
     json history = json::array();
-    for (const AgentRequest::GcodeHistoryEntry& entry : request.gcode_history) {
-        const GcodeRecord& record = entry.record;
+    for (const GcodeRecord& record : request.gcode_history) {
         json exports = json::array(), sends = json::array(), prints = json::array();
         for (const GcodeDestination& destination : record.destinations) {
             if (destination.kind == GcodeDestination::Kind::Export)
@@ -137,7 +136,6 @@ json workspace_json(const AgentRequest& request)
                   {"printerPreset", record.printer},
                   {"filamentPreset", record.material},
                   {"processPreset", record.process},
-                  {"sameInputsAsNow", entry.same_inputs_as_now},
                   {"exports", std::move(exports)},
                   {"sends", std::move(sends)},
                   {"prints", std::move(prints)}};
