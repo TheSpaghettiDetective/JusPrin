@@ -2740,6 +2740,7 @@ TEST_CASE("pictures, attachments, slice detail, cancels and exports", "[tools][o
     const auto settings = json::parse(differs.result_json);
     CHECK(settings["settings"] == json::array({json{{"key", "wall_loops"}, {"file", "2"}, {"project", "4"}}}));
     CHECK(settings["longSettings"] == json::array({"machine_start_gcode"}));
+    CHECK(settings["mainSettings"] == json::array({json{{"key", "layer_height"}, {"file", "0.2"}}}));
     CHECK_FALSE(settings.contains("plateId"));
     CHECK(differs.result_json.find("/files/") == std::string::npos);
     CHECK(json::parse(run("slice_inspect", json{{"view", "gcode"}, {"attachmentId", "a-1"}}).second.result_json)["gcode"] == "G28\n");

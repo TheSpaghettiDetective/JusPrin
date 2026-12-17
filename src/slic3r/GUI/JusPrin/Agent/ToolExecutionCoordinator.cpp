@@ -2181,6 +2181,10 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             result["gcode"]     = inspection.gcode;
             result["firstLine"] = inspection.first_line;
         } else if (inspection.valid && request.view == View::Settings) {
+            json main = json::array();
+            for (const auto& [key, value] : inspection.main_settings)
+                main.push_back({{"key", key}, {"file", value}});
+            result["mainSettings"] = std::move(main);
             json settings = json::array();
             for (const Workspace::SettingDifference& setting : inspection.settings)
                 settings.push_back({{"key", setting.key}, {"file", setting.file}, {"project", setting.project}});
@@ -2189,13 +2193,16 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                 result["longSettings"] = inspection.long_settings;
         } else if (inspection.valid) {
             json layers = json::array();
-            for (const Workspace::SliceLayer& layer : inspection.layers)
+            for (const Workspace::SliceLayer& layer : inspection.layers) {
                 layers.push_back({{"index", layer.index}, {"zMm", std::round(layer.z * 1000) / 1000},
                                   {"heightMm", std::round(layer.height * 1000) / 1000}, {"seconds", std::round(layer.seconds * 10) / 10},
                                   {"roles", layer.roles}, {"speedMmS", range(layer.speed_min, layer.speed_max)},
                                   {"fanPercent", range(layer.fan_min, layer.fan_max)},
                                   {"temperatureC", range(layer.temperature_min, layer.temperature_max)},
                                   {"flowMm3S", range(layer.flow_min, layer.flow_max)}});
+                if (!layer.events.empty())
+                    layers.back()["events"] = layer.events;
+            }
             result["layers"]     = std::move(layers);
             result["layerCount"] = inspection.layer_count;
         }

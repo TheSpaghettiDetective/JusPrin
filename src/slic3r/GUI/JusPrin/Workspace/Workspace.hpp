@@ -1064,6 +1064,7 @@ struct SliceLayer
     double                   fan_min{0}, fan_max{0};           // percent
     double                   temperature_min{0}, temperature_max{0};
     double                   flow_min{0}, flow_max{0};         // mm3/s
+    std::vector<std::string> events; // pause, color_change, filament_change, custom_gcode
 };
 
 // A setting whose value in a G-code's own settings block is not the project's.
@@ -1081,6 +1082,7 @@ struct SliceInspection
     std::string             gcode;
     std::size_t             first_line{0};
     std::vector<SettingDifference> settings;
+    std::vector<std::pair<std::string, std::string>> main_settings; // the file's values, whether or not they differ
     std::vector<std::string>       long_settings; // differ too, but are too long to show
     std::optional<std::size_t> next; // where the next call starts, absent at the end
 };

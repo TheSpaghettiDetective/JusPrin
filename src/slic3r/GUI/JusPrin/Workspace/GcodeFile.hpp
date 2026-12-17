@@ -39,7 +39,10 @@ void read_gcode_lines(const std::string& path, std::size_t first, SliceInspectio
 
 // The settings in the file's own settings block whose value is not the
 // project's. `project` is as OrcaSlicer would slice it now: the file holds the
-// values chosen for the printer's nozzles, not the presets' own lists. With no settings to read, `reason` says why.
+// values chosen for the printer's nozzles, not the presets' own lists. The
+// main settings are given whether or not they differ: asked what a file was
+// printed with, the model otherwise took a listed setting with a similar name
+// for one that was not listed because it was the same. With no settings to read, `reason` says why.
 void compare_gcode_settings(const std::string& path, const DynamicPrintConfig& project, SliceInspection& inspection);
 
 } // namespace Slic3r::GUI::JusPrin::Workspace

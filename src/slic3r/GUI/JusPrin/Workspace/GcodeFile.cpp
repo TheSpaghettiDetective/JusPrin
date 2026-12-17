@@ -75,6 +75,14 @@ std::vector<SliceLayer> slice_layers(const GCodeProcessorResult& result)
         SliceLayer& layer = layers[move.layer_id];
         layer.index       = move.layer_id;
         layer.seconds += move.time[normal];
+        // What the G-code does here besides printing: a pause or a filament
+        // change is often where a print went wrong.
+        const char* event = move.type == EMoveType::Pause_Print  ? "pause" :
+                            move.type == EMoveType::Color_change ? "color_change" :
+                            move.type == EMoveType::Tool_change  ? "filament_change" :
+                            move.type == EMoveType::Custom_GCode ? "custom_gcode" : nullptr;
+        if (event != nullptr && std::find(layer.events.begin(), layer.events.end(), event) == layer.events.end())
+            layer.events.push_back(event);
         if (move.type != EMoveType::Extrude || move.extrusion_role == erCustom)
             continue;
         const bool first = roles[move.layer_id].empty();
@@ -139,14 +147,20 @@ void read_gcode_lines(const std::string& path, std::size_t first, SliceInspectio
 
 void compare_gcode_settings(const std::string& path, const DynamicPrintConfig& project, SliceInspection& inspection)
 {
-    open_gcode(path);
-    DynamicPrintConfig file;
+    boost::nowide::ifstream text = open_gcode(path);
+    DynamicPrintConfig      file;
     try {
         file.load_from_gcode_file(path, ForwardCompatibilitySubstitutionRule::EnableSilent);
     } catch (const RuntimeError& error) {
-        // Another slicer's file, or one cut off before its settings.
+        // Another slicer's file, or one cut off before its settings. Where the
+        // settings usually are keeps the model from reading the file from its
+        // start, 64 KB at a time.
+        std::size_t lines = 0;
+        for (std::string line; std::getline(text, line);)
+            ++lines;
         inspection.reason = std::string("The app could not read this file's settings (") + error.what() +
-                            "). View gcode still reads its lines.";
+                            "). View gcode still reads its lines: it has " + std::to_string(lines) +
+                            ", and slicers usually write their settings in the last few hundred, as comments.";
         return;
     }
     // What OrcaSlicer works out or rewrites itself, so the file's value is not
@@ -156,6 +170,14 @@ void compare_gcode_settings(const std::string& path, const DynamicPrintConfig& p
     // the thumbnail list it respaces.
     static const std::set<std::string> written_by_the_slice{"different_settings_to_system", "extruder_colour",      "filament_map_2",
                                                             "has_scarf_joint_seam",         "flush_volumes_matrix", "thumbnails"};
+    // What people ask of a print: its machine and material, and what decides
+    // its strength, finish and adhesion.
+    for (const char* key : {"printer_settings_id", "nozzle_diameter", "filament_type", "layer_height", "initial_layer_print_height",
+                            "wall_loops", "top_shell_layers", "bottom_shell_layers", "sparse_infill_density", "sparse_infill_pattern",
+                            "nozzle_temperature", "nozzle_temperature_initial_layer", "fan_min_speed", "fan_max_speed",
+                            "filament_flow_ratio", "outer_wall_speed", "enable_support", "brim_type"})
+        if (file.has(key))
+            inspection.main_settings.emplace_back(key, file.opt_serialize(key));
     for (const std::string& key : file.keys()) {
         if (!project.has(key) || written_by_the_slice.count(key) != 0)
             continue;

@@ -41,7 +41,8 @@
 //              Agent (JUSPRIN_JOURNEY_PROVIDER openai or anthropic, its
 //              OPENAI_API_KEY or ANTHROPIC_API_KEY, JUSPRIN_JOURNEY_MODEL) and
 //              plays one chat through files: after each turn settles it writes
-//              turn-N.json and waits for next-N.txt, the next message or END
+//              turn-N.json and waits for next-N.txt, the next message or END;
+//              files in a next-N folder made before it are attached to it
 //   --request-log <directory>
 //              with --live-agent, --manual-live-agent, --plan-journey or
 //              --project-prompt-requests: writes every request the project
@@ -14747,6 +14748,39 @@ private:
             finish();
             return;
         }
+        const fs::path attached = next.parent_path() / next.stem();
+        if (fs::is_directory(attached)) {
+            const std::size_t before = persistence().document().attachments().size();
+            std::size_t       files  = 0;
+            for (const auto& entry : fs::directory_iterator(attached)) {
+                std::ifstream     file(entry.path().string(), std::ios::binary);
+                const std::string bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+                const std::string script = "window.__jusprinTest && window.__jusprinTest.attach(" +
+                                           nlohmann::json(entry.path().filename().string()).dump() + ", '" +
+                                           std::string(wxBase64Encode(bytes.data(), bytes.size()).ToUTF8()) + "', '')";
+                WebView::RunScript(installed_shell()->agent_pane()->web_view().webview(), wxString::FromUTF8(script));
+                ++files;
+            }
+            // The page attaches what its own list holds, which follows the
+            // stored file a moment later.
+            const auto stored = std::make_shared<std::optional<std::chrono::steady_clock::time_point>>();
+            wait_until(
+                [this, before, files, stored] {
+                    if (persistence().document().attachments().size() < before + files)
+                        return false;
+                    if (!*stored)
+                        *stored = std::chrono::steady_clock::now();
+                    return std::chrono::steady_clock::now() - **stored > std::chrono::seconds(3);
+                },
+                "journey_attachments_" + std::to_string(m_journey_turn),
+                [self = shared_from_this(), text] { self->plan_journey_send_text(text); });
+            return;
+        }
+        plan_journey_send_text(text);
+    }
+
+    void plan_journey_send_text(const std::string& text)
+    {
         AgentWebView& web_view      = installed_shell()->agent_pane()->web_view();
         m_journey_messages_before   = web_view.host().conversation().size();
         m_journey_activities_before = web_view.host().tools().activities().size();
@@ -18134,6 +18168,10 @@ void install_harness_agent(const HarnessState& state)
         const char* key = std::getenv(provider == "anthropic" ? "ANTHROPIC_API_KEY" : "OPENAI_API_KEY");
         if (key == nullptr || *key == '\0')
             return;
+        // A chat stays on the provider it started with only while that
+        // provider is set up, so it is set up in this run's own settings.
+        wxGetApp().app_config->set("jusprin_agent", "provider", provider);
+        wxGetApp().app_config->set("jusprin_agent", provider + "_api_key", std::string(key));
         const char* model = std::getenv("JUSPRIN_JOURNEY_MODEL");
         Agent::ProviderListeners listeners;
         listeners.usage = [provider](const Agent::AgentUsage& usage) {

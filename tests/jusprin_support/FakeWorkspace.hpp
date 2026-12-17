@@ -417,6 +417,7 @@ public:
             if (request.view == SliceInspectRequest::View::Settings) {
                 inspection.settings      = {{"wall_loops", "2", "4"}};
                 inspection.long_settings = {"machine_start_gcode"};
+                inspection.main_settings = {{"layer_height", "0.2"}};
             } else if (request.view == SliceInspectRequest::View::Gcode)
                 inspection.gcode = "G28\n";
             else
