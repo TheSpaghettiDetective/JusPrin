@@ -1,0 +1,36 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MA22QT7BKV62J8WCP7VHR6BC",
+  "strategy": "manual-commit",
+  "branch": "gcode-file-inspect",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Agent/ToolExecutionCoordinator.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/GcodeFile.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/GcodeFile.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/Workspace.hpp",
+    "tests/agent/test_tool_coordinator.cpp",
+    "tests/jusprin/test_gcode_file.cpp",
+    "tests/jusprin_support/FakeWorkspace.hpp",
+    "tests/printer_prompt/printer_tools.json",
+    "tests/project_prompt/project_tools.json",
+    "tests/shell/shell_harness.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 80246,
+    "cache_read_tokens": 6536305,
+    "output_tokens": 27123,
+    "api_call_count": 21
+  }
+}

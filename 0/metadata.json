@@ -1,0 +1,59 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MA22QT7BKV62J8WCP7VHR6BC",
+  "session_id": "d17d0fed-d635-4ec9-8fc3-cada95c03ce9",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-17T13:23:23.552418Z",
+  "branch": "gcode-file-inspect",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Agent/ToolExecutionCoordinator.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/GcodeFile.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/GcodeFile.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/Workspace.hpp",
+    "tests/agent/test_tool_coordinator.cpp",
+    "tests/jusprin/test_gcode_file.cpp",
+    "tests/jusprin_support/FakeWorkspace.hpp",
+    "tests/printer_prompt/printer_tools.json",
+    "tests/project_prompt/project_tools.json",
+    "tests/shell/shell_harness.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "d2bdd652ad89",
+  "checkpoint_transcript_start": 4395,
+  "transcript_lines_at_start": 4395,
+  "compact_transcript_start": 417,
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 80246,
+    "cache_read_tokens": 6536305,
+    "output_tokens": 27123,
+    "api_call_count": 21
+  },
+  "session_metrics": {
+    "turn_count": 9
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-17T13:23:22.748758Z",
+    "agent_lines": 664,
+    "agent_removed": 34,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 664,
+    "total_lines_changed": 698,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
