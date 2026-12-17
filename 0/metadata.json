@@ -1,0 +1,54 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MA0NV8PSEK1B1SK4WFND5VZQ",
+  "session_id": "d17d0fed-d635-4ec9-8fc3-cada95c03ce9",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-17T00:18:50.417047Z",
+  "branch": "plate-choice-and-print-history",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/PrinterSetup/SetupOptionsLoader.cpp",
+    "src/slic3r/GUI/JusPrin/Printers/PlateChoice.hpp",
+    "src/slic3r/GUI/JusPrin/Shell/SetupCommands.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaWorkspaceAdapter.cpp",
+    "src/slic3r/GUI/JusPrin/sources.cmake",
+    "tests/workspace/real_adapter_harness.cpp"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "a6d7a4484bad",
+  "checkpoint_transcript_start": 3550,
+  "transcript_lines_at_start": 3550,
+  "compact_transcript_start": 344,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0
+  },
+  "session_metrics": {
+    "turn_count": 2
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-17T00:18:49.49888Z",
+    "agent_lines": 165,
+    "agent_removed": 16,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 165,
+    "total_lines_changed": 181,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}
