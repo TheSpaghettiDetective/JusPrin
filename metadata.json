@@ -1,0 +1,49 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MA20SH158X4AT0ZG3J6J9ANH",
+  "strategy": "manual-commit",
+  "branch": "gcode-file-inspect",
+  "checkpoints_count": 5,
+  "files_touched": [
+    "agent-docs/jusprin/mcp-tool-extension-guide.md",
+    "src/libslic3r/Config.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/AgentHost.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ManufacturingHistory.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ManufacturingHistory.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolExecutionCoordinator.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolExecutionCoordinator.hpp",
+    "src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp",
+    "src/slic3r/GUI/JusPrin/PrinterSetup/PrinterConversation.cpp",
+    "src/slic3r/GUI/JusPrin/Shell/ShellController.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/GcodeFile.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/GcodeFile.hpp",
+    "src/slic3r/GUI/JusPrin/Workspace/OrcaOutputs.cpp",
+    "src/slic3r/GUI/JusPrin/Workspace/Workspace.hpp",
+    "src/slic3r/GUI/JusPrin/sources.cmake",
+    "tests/agent/test_agent_bridge.cpp",
+    "tests/agent/test_tool_coordinator.cpp",
+    "tests/jusprin/CMakeLists.txt",
+    "tests/jusprin/test_gcode_file.cpp",
+    "tests/jusprin_support/FakeWorkspace.hpp",
+    "tests/printer_prompt/printer_tools.json",
+    "tests/project_prompt/project_tools.json",
+    "tests/shell/shell_harness.cpp",
+    "tests/workspace/real_adapter_harness.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 90,
+    "cache_creation_tokens": 714384,
+    "cache_read_tokens": 9910172,
+    "output_tokens": 60904,
+    "api_call_count": 45
+  }
+}
