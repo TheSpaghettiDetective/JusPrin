@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MA24QR2NN4ANNQE8SM4KFJ71",
+  "session_id": "d17d0fed-d635-4ec9-8fc3-cada95c03ce9",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-17T13:58:19.065249Z",
+  "branch": "bed-edge-nozzle-offset",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "resources/profiles/Elegoo.json",
+    "resources/profiles/Elegoo/machine/EN4SERIES/Elegoo Neptune 4 Max 0.4 nozzle.json"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5-2",
+  "turn_id": "a40b844b709c",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 628,
+    "cache_creation_tokens": 3268627,
+    "cache_read_tokens": 71218035,
+    "output_tokens": 432172,
+    "api_call_count": 314
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-12-17T13:58:18.206531Z",
+    "agent_lines": 2,
+    "agent_removed": 2,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 2,
+    "total_lines_changed": 4,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}

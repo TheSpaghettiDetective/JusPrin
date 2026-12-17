@@ -1,0 +1,27 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MA24QR2NN4ANNQE8SM4KFJ71",
+  "strategy": "manual-commit",
+  "branch": "bed-edge-nozzle-offset",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "resources/profiles/Elegoo.json",
+    "resources/profiles/Elegoo/machine/EN4SERIES/Elegoo Neptune 4 Max 0.4 nozzle.json"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 628,
+    "cache_creation_tokens": 3268627,
+    "cache_read_tokens": 71218035,
+    "output_tokens": 432172,
+    "api_call_count": 314
+  }
+}
