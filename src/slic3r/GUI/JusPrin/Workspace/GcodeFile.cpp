@@ -1,0 +1,172 @@
+#include "GcodeFile.hpp"
+
+#include "libslic3r/Config.hpp"
+#include "libslic3r/Exception.hpp"
+#include "libslic3r/ExtrusionEntity.hpp"
+#include "libslic3r/GCode/GCodeProcessor.hpp"
+#include "libslic3r/PrintConfig.hpp"
+
+#include <boost/nowide/fstream.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <ios>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace Slic3r::GUI::JusPrin::Workspace {
+namespace {
+
+constexpr std::size_t kGcodeBytes   = 64 * 1024;
+constexpr std::size_t kSettingBytes = 300;
+
+boost::nowide::ifstream open_gcode(const std::string& path)
+{
+    boost::nowide::ifstream file(path, std::ios::binary);
+    if (!file)
+        throw std::logic_error("The G-code file " + path + " could not be opened");
+    return file;
+}
+
+// How the file marks its layers: the way Bambu Lab printers' G-code does, the
+// way every other printer's does, or not at all, as Cura's files are.
+enum class Markers { None, BambuLab, Other };
+Markers layer_markers(const std::string& path)
+{
+    boost::nowide::ifstream file = open_gcode(path);
+    for (std::string line; std::getline(file, line);) {
+        if (line.rfind("; CHANGE_LAYER", 0) == 0)
+            return Markers::BambuLab;
+        if (line.rfind(";LAYER_CHANGE", 0) == 0)
+            return Markers::Other;
+    }
+    return Markers::None;
+}
+
+// OrcaSlicer's reader chooses the markers by this flag, which belongs to the
+// selected printer and is put back.
+class ReadAsBambuLab
+{
+public:
+    explicit ReadAsBambuLab(bool bambu) : m_before(GCodeProcessor::s_IsBBLPrinter) { GCodeProcessor::s_IsBBLPrinter = bambu; }
+    ~ReadAsBambuLab() { GCodeProcessor::s_IsBBLPrinter = m_before; }
+    ReadAsBambuLab(const ReadAsBambuLab&)            = delete;
+    ReadAsBambuLab& operator=(const ReadAsBambuLab&) = delete;
+
+private:
+    bool m_before;
+};
+
+} // namespace
+
+std::vector<SliceLayer> slice_layers(const GCodeProcessorResult& result)
+{
+    std::vector<SliceLayer>            layers;
+    std::vector<std::set<std::string>> roles;
+    const auto normal = std::size_t(PrintEstimatedStatistics::ETimeMode::Normal);
+    for (const GCodeProcessorResult::MoveVertex& move : result.moves) {
+        if (move.layer_id >= layers.size()) {
+            layers.resize(move.layer_id + 1);
+            roles.resize(move.layer_id + 1);
+        }
+        SliceLayer& layer = layers[move.layer_id];
+        layer.index       = move.layer_id;
+        layer.seconds += move.time[normal];
+        if (move.type != EMoveType::Extrude || move.extrusion_role == erCustom)
+            continue;
+        const bool first = roles[move.layer_id].empty();
+        roles[move.layer_id].insert(ExtrusionEntity::role_to_string(move.extrusion_role));
+        const auto widen = [first](double& low, double& high, double value) {
+            low  = first ? value : std::min(low, value);
+            high = first ? value : std::max(high, value);
+        };
+        layer.z      = move.position.z();
+        layer.height = move.height;
+        widen(layer.speed_min, layer.speed_max, move.feedrate);
+        widen(layer.fan_min, layer.fan_max, move.fan_speed);
+        widen(layer.temperature_min, layer.temperature_max, move.temperature);
+        widen(layer.flow_min, layer.flow_max, move.volumetric_rate());
+    }
+    for (std::size_t index = 0; index < layers.size(); ++index)
+        layers[index].roles.assign(roles[index].begin(), roles[index].end());
+    return layers;
+}
+
+GcodeFileLayers gcode_file_layers(const std::string& path)
+{
+    GcodeFileLayers read;
+    const Markers   markers = layer_markers(path);
+    if (markers == Markers::None) {
+        read.reason = "This file does not mark its layers in a way the app knows. View gcode still reads its lines.";
+        return read;
+    }
+    const ReadAsBambuLab flag(markers == Markers::BambuLab);
+    GCodeProcessor       processor;
+    processor.init_filament_maps_and_nozzle_type_when_import_only_gcode();
+    try {
+        processor.process_file(path);
+    } catch (const RuntimeError& error) {
+        // The file opened, so what the reader refuses is in its contents, such
+        // as a file cut off before its settings.
+        read.reason = std::string("The app could not read this file's layers (") + error.what() + "). View gcode still reads its lines.";
+        return read;
+    }
+    read.layers = slice_layers(processor.extract_result());
+    return read;
+}
+
+void read_gcode_lines(const std::string& path, std::size_t first, SliceInspection& inspection)
+{
+    boost::nowide::ifstream file = open_gcode(path);
+    std::string             line;
+    std::size_t             number = 0;
+    while (number < first && std::getline(file, line))
+        ++number;
+    inspection.first_line = number;
+    while (std::getline(file, line)) {
+        if (inspection.gcode.size() + line.size() + 1 > kGcodeBytes) {
+            inspection.next = number;
+            break;
+        }
+        inspection.gcode += line;
+        inspection.gcode += '\n';
+        ++number;
+    }
+}
+
+void compare_gcode_settings(const std::string& path, const DynamicPrintConfig& project, SliceInspection& inspection)
+{
+    open_gcode(path);
+    DynamicPrintConfig file;
+    try {
+        file.load_from_gcode_file(path, ForwardCompatibilitySubstitutionRule::EnableSilent);
+    } catch (const RuntimeError& error) {
+        // Another slicer's file, or one cut off before its settings.
+        inspection.reason = std::string("The app could not read this file's settings (") + error.what() +
+                            "). View gcode still reads its lines.";
+        return;
+    }
+    // What OrcaSlicer works out or rewrites itself, so the file's value is not
+    // one anybody set: the names of the settings that differ from the stock
+    // profiles, the colours its preview shows, the filament slots and the scarf
+    // seam flag it derives, the flush volumes it writes already multiplied, and
+    // the thumbnail list it respaces.
+    static const std::set<std::string> written_by_the_slice{"different_settings_to_system", "extruder_colour",      "filament_map_2",
+                                                            "has_scarf_joint_seam",         "flush_volumes_matrix", "thumbnails"};
+    for (const std::string& key : file.keys()) {
+        if (!project.has(key) || written_by_the_slice.count(key) != 0)
+            continue;
+        std::string then = file.opt_serialize(key), now = project.opt_serialize(key);
+        if (then == now)
+            continue;
+        if (then.size() > kSettingBytes || now.size() > kSettingBytes)
+            inspection.long_settings.push_back(key);
+        else
+            inspection.settings.push_back({key, std::move(then), std::move(now)});
+    }
+}
+
+} // namespace Slic3r::GUI::JusPrin::Workspace

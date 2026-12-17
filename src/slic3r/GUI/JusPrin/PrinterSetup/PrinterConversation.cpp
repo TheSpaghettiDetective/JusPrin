@@ -263,7 +263,9 @@ PrinterConversation::~PrinterConversation() { abandon_connection("The person clo
 
 std::vector<std::string> PrinterConversation::settings_tools()
 {
-    return {"settings_apply_patch", "settings_get", "settings_preview_patch", "settings_search"};
+    // slice_inspect reads a G-code file the person attaches: only its name
+    // and size are in the message.
+    return {"settings_apply_patch", "settings_get", "settings_preview_patch", "settings_search", "slice_inspect"};
 }
 
 std::vector<std::string> PrinterConversation::session_tools()

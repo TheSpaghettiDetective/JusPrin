@@ -3775,6 +3775,54 @@ TEST_CASE("provider attachment context is size bounded on a UTF-8 boundary", "[a
     CHECK(supplied.summary.find("truncated") != std::string::npos);
 }
 
+TEST_CASE("an attached G-code file is named to the model, not pasted, and slice_inspect reads it", "[agent][provider][attachments]")
+{
+    auto provider = std::make_unique<ToolCallingAgent>();
+    ToolCallingAgent* scripted = provider.get();
+    Harness harness(std::move(provider));
+    harness.handshake();
+    REQUIRE(harness.workspace.select_object(harness.workspace.snapshot().plates[0].objects[0].id).succeeded());
+
+    const json file = attach(harness, "gcode-file", "part.gcode", "G28\nG1 X10\n");
+    const std::string id = file["id"];
+    harness.deliver("user_message", json{{"clientMessageId", "gcode-c-1"}, {"text", "why did this fail"},
+                                          {"attachmentIds", json::array({id})}});
+    REQUIRE(scripted->last_request.attachments.size() == 1);
+    const auto& supplied = scripted->last_request.attachments.front();
+    CHECK(supplied.text.empty());
+    CHECK(supplied.name == "part.gcode");
+    CHECK(supplied.summary.find("slice_inspect, attachmentId " + id) != std::string::npos);
+
+    ToolExecutionCoordinator& tools = harness.host.tools();
+    const auto read = [&tools](const json& arguments) {
+        const std::string action = tools.submit({"slice_inspect", arguments.dump()}, "m-1").action_id;
+        for (int turn = 0; turn < 10 && tools.find(action)->state != ToolState::Succeeded && tools.find(action)->state != ToolState::Failed; ++turn)
+            tools.pump();
+        return *tools.find(action);
+    };
+    CHECK(read({{"view", "gcode"}, {"attachmentId", id}}).state == ToolState::Succeeded);
+    std::ifstream stored(std::filesystem::u8path(harness.workspace.m_last_inspect.file), std::ios::binary);
+    CHECK(std::string(std::istreambuf_iterator<char>(stored), {}) == "G28\nG1 X10\n");
+
+    const json notes = attach(harness, "text-file", "notes.txt", "hello");
+    CHECK(read({{"view", "gcode"}, {"attachmentId", notes["id"]}}).error->code == "invalid_arguments");
+
+    // A print from the history, by the first digits of its hash, while the
+    // project keeps its copy.
+    const std::string hash(64, 'c');
+    GcodeRecord record;
+    record.hash = hash;
+    GcodeDestination exported;
+    exported.kind = GcodeDestination::Kind::Export;
+    exported.path = "/prints/part.gcode";
+    harness.persistence.document().add_gcode_destination(record, exported, "2026-12-17T08:00:00Z");
+    CHECK(read({{"view", "settings"}, {"gcode", "cccccccc"}}).error->code == "refused");
+    CHECK(read({{"view", "settings"}, {"gcode", "dddddddd"}}).error->code == "not_found");
+    const std::string copy = keep_gcode_copy(harness.persistence.jusprin_data_dir(), hash, harness.workspace.m_last_inspect.file);
+    CHECK(read({{"view", "settings"}, {"gcode", "cccccccc"}}).state == ToolState::Succeeded);
+    CHECK(harness.workspace.m_last_inspect.file == copy);
+}
+
 namespace {
 
 // Stands in for a real provider check: the test decides when the answer

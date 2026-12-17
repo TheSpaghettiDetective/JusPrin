@@ -1976,20 +1976,14 @@ ShellController::open_print_dialog(const Agent::ToolExecutionCoordinator::PrintD
     const Agent::ProjectStateDocument& document = m_persistence->document();
 
     if (!request.gcode.empty()) {
-        std::vector<Agent::GcodeRecord> matches;
-        for (const Agent::GcodeRecord& record : document.gcode_records())
-            if (record.hash.rfind(request.gcode, 0) == 0)
-                matches.push_back(record);
-        if (matches.empty())
-            return Outcome{"not_found", "This project's print history has no G-code " + request.gcode + ".", {}};
-        if (matches.size() > 1)
-            return Outcome{"invalid_arguments", "More than one G-code in the print history starts with " + request.gcode +
-                                                    "; give more of its digits.", {}};
+        const Agent::NamedGcode named = Agent::gcode_named(document.gcode_records(), request.gcode);
+        if (!named.record)
+            return Outcome{named.error, named.message, {}};
         // print_again_state asks only about a print host: a Bambu printer the
         // send window does not list is asked about here.
         if (!Printers::selected_printer_has_connection())
             return Outcome{"no_printer", "No printer connection is set up for the selected printer.", {}};
-        switch (m_gcode_history->print_again_state(document.project_id(), matches.front())) {
+        switch (m_gcode_history->print_again_state(document.project_id(), *named.record)) {
         case GcodeHistoryRecorder::PrintAgain::Ready: break;
         case GcodeHistoryRecorder::PrintAgain::NotKept:
             return Outcome{"refused", "The project no longer keeps this G-code's file, so it can't be printed again as it was. "
@@ -2004,7 +1998,7 @@ ShellController::open_print_dialog(const Agent::ToolExecutionCoordinator::PrintD
             return Outcome{"refused", "The file kept for this G-code changed on disk after it was kept, so JusPrin will not "
                                       "send it. Slice the plate again and print that.", {}};
         }
-        print_again(document.project_id(), matches.front().hash);
+        print_again(document.project_id(), named.record->hash);
         return Outcome{{}, {}, dialog};
     }
 

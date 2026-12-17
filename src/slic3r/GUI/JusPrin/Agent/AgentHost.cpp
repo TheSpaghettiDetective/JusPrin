@@ -688,6 +688,25 @@ AgentHost::AgentHost(Workspace::IWorkspace& workspace,
         return (std::filesystem::u8path(m_persistence.jusprin_data_dir()) / std::filesystem::u8path(record->relative_path()))
             .u8string();
     });
+    m_tools.set_gcode_file_resolver([this](const std::string& attachment_id, const std::string& gcode) {
+        using File = ToolExecutionCoordinator::GcodeFile;
+        const ProjectStateDocument& document = m_persistence.document();
+        if (gcode.empty()) {
+            const std::optional<AttachmentRecord> record = document.find_attachment(attachment_id);
+            if (!record || record->kind != "gcode" || record->stored_name.empty())
+                return File{{}, "invalid_arguments", "No G-code file attached in this chat has the id \"" + attachment_id +
+                                                         "\". Use an attachment id from the person's message."};
+            return File{(std::filesystem::u8path(m_persistence.jusprin_data_dir()) / std::filesystem::u8path(record->relative_path()))
+                            .u8string(), {}, {}};
+        }
+        const NamedGcode named = gcode_named(document.gcode_records(), gcode);
+        if (!named.record)
+            return File{{}, named.error, named.message};
+        const std::string copy = kept_gcode_copy(m_persistence.jusprin_data_dir(), named.record->hash);
+        if (copy.empty())
+            return File{{}, "refused", "The project no longer keeps this G-code's file, so it can't be read."};
+        return File{copy, {}, {}};
+    });
     m_tools.set_extension_executor([this](ToolHandler handler, const ToolActivity& activity) {
         // A session with a subject of its own answers for its own tools; the
         // host reads skills either way.
@@ -3464,8 +3483,12 @@ AgentRequest AgentHost::make_agent_request(const ConversationMessage& assistant,
         context.summary    = record->summary;
         context.importable = record->kind == "model" && !record->stored_name.empty();
 
-        if ((record->kind == "text" || record->kind == "gcode" || record->kind == "svg") &&
-            !record->stored_name.empty()) {
+        if (record->kind == "gcode") {
+            // Its size makes it the costliest part of a chat, and its settings
+            // are at its end, so the model reads what it needs of it.
+            context.summary = std::to_string(record->size_bytes) + " bytes, not shown here. Read it with slice_inspect, attachmentId " +
+                              record->id + ".";
+        } else if ((record->kind == "text" || record->kind == "svg") && !record->stored_name.empty()) {
             context.text = m_persistence.read_attachment_blob(record->relative_path());
             if (context.text.size() > kAgentTextContextCap) {
                 context.text.resize(kAgentTextContextCap);

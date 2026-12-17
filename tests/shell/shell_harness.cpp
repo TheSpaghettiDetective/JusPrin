@@ -16958,7 +16958,7 @@ private:
             std::cout << "layer 1: z " << layers.layers[1].z << " time " << layers.layers[1].seconds << " s, speed "
                       << layers.layers[1].speed_min << "-" << layers.layers[1].speed_max << ", roles " << layers.layers[1].roles.size()
                       << std::endl;
-        inspect.gcode = true;
+        inspect.view = Workspace::SliceInspectRequest::View::Gcode;
         const auto gcode = workspace->inspect_slice(inspect);
         check(gcode.valid && !gcode.gcode.empty() && gcode.gcode.size() <= 64 * 1024 && gcode.next.has_value(), "outputs_inspect_gcode");
 
@@ -16982,11 +16982,47 @@ private:
             std::getline(written, first_line);
         }
         check(!first_line.empty() && first_line[0] == ';', "outputs_export_gcode_is_gcode");
+
         exported("sliced_3mf", folder / "plate.gcode.3mf", "outputs_export_sliced_3mf");
         exported("project_3mf", folder / "project.3mf", "outputs_export_project_3mf");
         exported("stl", folder / "plate.stl", "outputs_export_stl");
         const auto presets = exported("presets", folder, "outputs_export_presets");
         std::cout << "exported presets: " << presets.files.size() << " files" << std::endl;
+        // The settings a G-code file was made with against the project's: none
+        // differ right after its slice, and one the person changes since does.
+        {
+            using View = Workspace::SliceInspectRequest::View;
+            const auto differences = [&](const char* when) {
+                Workspace::SliceInspectRequest compare;
+                compare.view = View::Settings;
+                compare.file = (folder / "plate.gcode").string();
+                const auto compared = workspace->inspect_slice(compare);
+                for (const Workspace::SettingDifference& setting : compared.settings)
+                    std::cout << "HARNESS NOTE " << when << ": " << setting.key << " file " << setting.file << " project " << setting.project << std::endl;
+                for (const std::string& key : compared.long_settings)
+                    std::cout << "HARNESS NOTE " << when << ": " << key << " (long)" << std::endl;
+                if (!compared.valid) std::cout << "HARNESS NOTE " << when << ": " << compared.reason << std::endl;
+                return compared;
+            };
+            const auto unchanged = differences("sliced");
+            check(unchanged.valid && unchanged.settings.empty() && unchanged.long_settings.empty(), "outputs_file_settings_match_its_project");
+            Workspace::SliceInspectRequest from_file;
+            from_file.file  = (folder / "plate.gcode").string();
+            from_file.count = 5;
+            const auto file_layers = workspace->inspect_slice(from_file);
+            check(file_layers.valid && file_layers.layer_count == layers.layer_count && file_layers.layers.size() == 5 &&
+                      file_layers.layers[1].roles == layers.layers[1].roles && std::abs(file_layers.layers[1].z - layers.layers[1].z) < 0.01 &&
+                      std::abs(file_layers.layers[1].speed_max - layers.layers[1].speed_max) < 1,
+                  "outputs_file_layers_match_the_slice");
+            auto&             prints = wxGetApp().preset_bundle->prints;
+            DynamicPrintConfig edit;
+            edit.set_deserialize_strict("wall_loops", prints.get_edited_preset().config.opt_int("wall_loops") == 5 ? "6" : "5");
+            wxGetApp().get_tab(Preset::TYPE_PRINT)->load_config(edit);
+            const auto changed = differences("wall_loops changed");
+            check(changed.valid && changed.settings.size() == 1 && changed.settings[0].key == "wall_loops", "outputs_file_settings_show_a_later_change");
+            prints.discard_current_changes();
+            wxGetApp().get_tab(Preset::TYPE_PRINT)->load_current_preset();
+        }
 #ifndef _WIN32
         // A folder that takes no files: both used to report success, listing
         // files that were never written.

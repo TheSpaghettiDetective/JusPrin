@@ -129,6 +129,16 @@ constexpr std::size_t kKeptGcodeCopies = 20;
 // Returns the copy's path. Throws when the copy cannot be written.
 std::string keep_gcode_copy(const std::string& project_dir, const std::string& hash, const std::string& source,
                             std::size_t keep = kKeptGcodeCopies);
+// The record a print history id names: the first digits of its G-code's hash,
+// 8 or more. With none, or more than one, `error` and `message` are the tool
+// error for it.
+struct NamedGcode
+{
+    std::optional<GcodeRecord> record;
+    std::string                error, message;
+};
+NamedGcode gcode_named(const std::vector<GcodeRecord>& records, const std::string& digits);
+
 // The kept copy's path, or empty when the project no longer keeps one.
 std::string kept_gcode_copy(const std::string& project_dir, const std::string& hash);
 

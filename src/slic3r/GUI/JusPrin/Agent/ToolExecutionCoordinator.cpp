@@ -2134,31 +2134,59 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
     if (definition->handler == ToolHandler::SliceInspect) {
         const auto arguments = json::parse(activity.arguments_json);
         const auto snapshot  = m_workspace.snapshot();
-        std::optional<Workspace::PlateId> plate = snapshot.active_plate;
-        if (arguments.contains("plateId"))
-            plate = Workspace::PlateId(snapshot.session, std::stoull(arguments["plateId"].get<std::string>()));
-        // OrcaSlicer keeps at least one plate in every project.
-        if (!plate)
-            throw std::logic_error("slice_inspect found no active plate");
-        if (std::none_of(snapshot.plates.begin(), snapshot.plates.end(),
-                         [&plate](const Workspace::WorkspacePlate& candidate) { return candidate.id == *plate; })) {
-            fail(activity, "not_found", kPlateNotFound);
-            return;
-        }
+        using View = Workspace::SliceInspectRequest::View;
         Workspace::SliceInspectRequest request;
-        request.plate = *plate;
-        request.gcode = arguments["view"] == "gcode";
+        request.view = arguments["view"] == "gcode" ? View::Gcode : arguments["view"] == "settings" ? View::Settings : View::Layers;
+        json result{{"view", arguments["view"]},
+                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}};
+        if (arguments.contains("attachmentId") || arguments.contains("gcode")) {
+            if (!m_gcode_file_resolver)
+                throw std::logic_error("slice_inspect is registered with no host to find the file");
+            const GcodeFile file = m_gcode_file_resolver(arguments.value("attachmentId", ""), arguments.value("gcode", ""));
+            if (file.path.empty()) {
+                fail(activity, file.error, file.message);
+                return;
+            }
+            // OrcaSlicer's reader shares a flag with the slicing thread.
+            if (request.view == View::Layers && snapshot.slicing.running) {
+                fail(activity, "busy", "The app reads a file's layers only while it is not slicing. Try again when the slice ends.");
+                return;
+            }
+            request.file = file.path;
+        } else {
+            std::optional<Workspace::PlateId> plate = snapshot.active_plate;
+            if (arguments.contains("plateId"))
+                plate = Workspace::PlateId(snapshot.session, std::stoull(arguments["plateId"].get<std::string>()));
+            // OrcaSlicer keeps at least one plate in every project.
+            if (!plate)
+                throw std::logic_error("slice_inspect found no active plate");
+            if (std::none_of(snapshot.plates.begin(), snapshot.plates.end(),
+                             [&plate](const Workspace::WorkspacePlate& candidate) { return candidate.id == *plate; })) {
+                fail(activity, "not_found", kPlateNotFound);
+                return;
+            }
+            request.plate     = *plate;
+            result["plateId"] = std::to_string(plate->value());
+        }
         request.first = arguments.value("first", std::size_t(0));
         request.count = arguments.value("count", std::size_t(100));
         const auto inspection = m_workspace.inspect_slice(request);
-        json result{{"valid", inspection.valid}, {"plateId", std::to_string(plate->value())}, {"view", arguments["view"]},
-                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}};
+        result["valid"]       = inspection.valid;
+        if (!inspection.reason.empty())
+            result["reason"] = inspection.reason;
         const auto range = [](double low, double high) {
             return json{{"before", std::round(low * 100) / 100}, {"after", std::round(high * 100) / 100}};
         };
-        if (inspection.valid && request.gcode) {
+        if (inspection.valid && request.view == View::Gcode) {
             result["gcode"]     = inspection.gcode;
             result["firstLine"] = inspection.first_line;
+        } else if (inspection.valid && request.view == View::Settings) {
+            json settings = json::array();
+            for (const Workspace::SettingDifference& setting : inspection.settings)
+                settings.push_back({{"key", setting.key}, {"file", setting.file}, {"project", setting.project}});
+            result["settings"] = std::move(settings);
+            if (!inspection.long_settings.empty())
+                result["longSettings"] = inspection.long_settings;
         } else if (inspection.valid) {
             json layers = json::array();
             for (const Workspace::SliceLayer& layer : inspection.layers)

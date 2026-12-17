@@ -3596,7 +3596,7 @@ private:
     {
         long low = 100000, high = -1;
         for (std::size_t first = 0;;) {
-            const SliceInspection inspected = workspace.inspect_slice({plate, false, first, 1000});
+            const SliceInspection inspected = workspace.inspect_slice({plate, SliceInspectRequest::View::Layers, first, 1000});
             for (const SliceLayer& layer : inspected.layers)
                 if (layer.index > 0 && layer.temperature_max > 0)
                     low = std::min(low, std::lround(layer.temperature_min)), high = std::max(high, std::lround(layer.temperature_max));

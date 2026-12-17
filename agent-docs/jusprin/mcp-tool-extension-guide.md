@@ -598,7 +598,7 @@ Text is not a shape yet. Orca makes text with `Emboss::start_create_volume` (`Jo
 | Tool | Class | Contract | Owner | Bound |
 |---|---|---|---|---|
 | `view_render` | R | Render the scene: mode prepare or preview, camera preset or angles, layer range and visibility toggles in preview mode. Prepare mode uses the thumbnail renderer; preview mode is a later capability on the same tool. | `GLCanvas3D` thumbnail rendering | 1 image |
-| `slice_inspect` | R | Expert detail for a sliced plate with identical inputs (`plateId`, layer or line range, `cursor`) and `view` of `layers` (height, time, roles, speed range, fan, temperature, flow per layer) or `gcode` (raw text). | `GCodeProcessor` result; plate G-code file | 100 layers or 64 KB per call |
+| `slice_inspect` | R | Expert detail for a sliced plate with identical inputs (`plateId`), a G-code file attached in the chat (`attachmentId`) or the copy a project kept of a print (`gcode`, the digits `printHistory` gives). `view`: `layers` (height, time, roles, speed range, fan, temperature, flow per layer), `gcode` (raw text), or `settings` (each setting whose value in the G-code is not the project's). An attached G-code file is named in the message, never pasted: this tool is how the model reads it. | `GCodeProcessor` result; the G-code file, read by OrcaSlicer's own readers (`Workspace/GcodeFile.cpp`) | 100 layers or 64 KB per call |
 | `activity_cancel` | M\* | Cancel an action handle through Orca's real path; reports whether cancellation won the race. | `BackgroundSlicingProcess` stop; job worker cancel | |
 
 ### `output`

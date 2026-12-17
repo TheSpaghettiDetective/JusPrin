@@ -144,6 +144,18 @@ public:
     {
         m_attachment_path_resolver = std::move(resolver);
     }
+    // The G-code file slice_inspect was asked to read: one attached in this
+    // chat, by its attachment ID, or a print from the history, by the first
+    // digits of its hash. One of the two is empty. With no path, `error` and
+    // `message` are the tool error.
+    struct GcodeFile
+    {
+        std::string path, error, message;
+    };
+    void set_gcode_file_resolver(std::function<GcodeFile(const std::string& attachment_id, const std::string& gcode)> resolver)
+    {
+        m_gcode_file_resolver = std::move(resolver);
+    }
     // The host can durably bracket each printable-project mutation. Empty callbacks
     // preserve GUI-free coordinator behavior in unit tests and task chats. `before`
     // throws when it can't save, and returns an empty version for the blank project.
@@ -356,6 +368,7 @@ private:
     ExtensionPreflight               m_extension_preflight;
     std::function<std::string()>     m_action_id_allocator;
     std::function<std::string(const std::string&)> m_attachment_path_resolver;
+    std::function<GcodeFile(const std::string&, const std::string&)> m_gcode_file_resolver;
     std::function<std::string(const ToolActivity&)> m_version_before;
     std::function<void(const ToolActivity&, const std::string&)> m_version_after;
     std::function<void(const ToolActivity&)> m_document_boundary;

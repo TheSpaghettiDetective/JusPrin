@@ -2727,6 +2727,35 @@ TEST_CASE("pictures, attachments, slice detail, cancels and exports", "[tools][o
     CHECK(gcode["gcode"] == "G28\nG1 X10\nM104 S0\n");
     CHECK_FALSE(gcode.contains("next"));
 
+    // A G-code file: an attached one or a print from the history. The host
+    // finds it, and its path is never in the result.
+    using GcodeFile = ToolExecutionCoordinator::GcodeFile;
+    h.coordinator.set_gcode_file_resolver([](const std::string& attachment, const std::string& print) {
+        if (attachment == "a-1") return GcodeFile{"/files/attached.gcode", {}, {}};
+        if (print == "0123abcd") return GcodeFile{"/files/printed.gcode", {}, {}};
+        return GcodeFile{{}, "refused", "The project no longer keeps this G-code's file, so it can't be read."};
+    });
+    const auto differs = run("slice_inspect", json{{"view", "settings"}, {"gcode", "0123abcd"}}).second;
+    CHECK(h.workspace.m_last_inspect.file == "/files/printed.gcode");
+    const auto settings = json::parse(differs.result_json);
+    CHECK(settings["settings"] == json::array({json{{"key", "wall_loops"}, {"file", "2"}, {"project", "4"}}}));
+    CHECK(settings["longSettings"] == json::array({"machine_start_gcode"}));
+    CHECK_FALSE(settings.contains("plateId"));
+    CHECK(differs.result_json.find("/files/") == std::string::npos);
+    CHECK(json::parse(run("slice_inspect", json{{"view", "gcode"}, {"attachmentId", "a-1"}}).second.result_json)["gcode"] == "G28\n");
+    CHECK(h.workspace.m_last_inspect.file == "/files/attached.gcode");
+    const auto unreadable = json::parse(run("slice_inspect", json{{"view", "layers"}, {"attachmentId", "a-1"}}).second.result_json);
+    CHECK(unreadable["valid"] == false);
+    CHECK(unreadable["reason"] == "This file does not mark its layers in a way the app knows.");
+    CHECK(run("slice_inspect", json{{"view", "settings"}, {"gcode", "ffffffff"}}).second.error->code == "refused");
+    const auto takes = [&](const json& arguments) {
+        return registry.validate_call(*registry.find("slice_inspect"), arguments.dump()).valid();
+    };
+    CHECK_FALSE(takes({{"view", "settings"}, {"gcode", "0123abcd"}, {"attachmentId", "a-1"}}));
+    CHECK_FALSE(takes({{"view", "settings"}, {"gcode", "0123abcd"}, {"plateId", "1"}}));
+    CHECK_FALSE(takes({{"view", "settings"}, {"gcode", "0123"}}));
+    CHECK_FALSE(takes({{"view", "settings"}, {"attachmentId", ""}}));
+
     // A cancel needs no card and stops only what the tools started. An edit
     // invalidates the slice, so slicing again starts a run.
     h.workspace.set_plate_sliced(plate, false);

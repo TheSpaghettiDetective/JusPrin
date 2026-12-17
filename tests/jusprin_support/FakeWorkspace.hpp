@@ -406,14 +406,28 @@ public:
     }
     std::map<std::string, AttachmentContent> m_attachment_contents;
 
+    mutable SliceInspectRequest m_last_inspect;
     SliceInspection inspect_slice(const SliceInspectRequest& request) const override
     {
         SliceInspection inspection;
+        m_last_inspect = request;
+        if (!request.file.empty()) {
+            // What a file holds is OrcaSlicer's reader's answer, tested with it.
+            inspection.valid = request.view != SliceInspectRequest::View::Layers;
+            if (request.view == SliceInspectRequest::View::Settings) {
+                inspection.settings      = {{"wall_loops", "2", "4"}};
+                inspection.long_settings = {"machine_start_gcode"};
+            } else if (request.view == SliceInspectRequest::View::Gcode)
+                inspection.gcode = "G28\n";
+            else
+                inspection.reason = "This file does not mark its layers in a way the app knows.";
+            return inspection;
+        }
         const auto plate = std::find_if(m_snapshot.plates.begin(), m_snapshot.plates.end(), [&](const auto& p) { return p.id == request.plate; });
         if (plate == m_snapshot.plates.end() || !plate->sliced)
             return inspection;
         inspection.valid = true;
-        if (request.gcode) {
+        if (request.view == SliceInspectRequest::View::Gcode) {
             inspection.gcode      = "G28\nG1 X10\nM104 S0\n";
             inspection.first_line = request.first;
             return inspection;

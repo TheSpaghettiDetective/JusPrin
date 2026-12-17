@@ -1435,11 +1435,14 @@
     "type": "function"
   },
   {
-    "description": "Expert detail of a sliced plate (default the active plate). view layers: per layer, from first (default 0), up to count (1 to 100) layers: height, time, extrusion roles, speed, fan, temperature and volumetric flow ranges, with layerCount and the next first to ask for. view gcode: the G-code text from line first (0-based), up to 64 KB, with the next first. A plate that has not been sliced says so.",
+    "description": "Expert detail of a sliced plate (default the active plate) or of a G-code file: attachmentId, a G-code file the person attached in this chat, or gcode, a print from the workspace's printHistory (its 8 hex digits), read from the copy the project kept. Name at most one. view settings: each printer, filament and process setting whose value in the G-code is not the project's now, as key, file and project; longSettings names those too long to show. Use it first when a print came out wrong, as the project may have changed since. Settings given to one object are not in it. view layers: per layer, from first (default 0), up to count (1 to 100) layers: height, time, extrusion roles, speed, fan, temperature and volumetric flow ranges, with layerCount and the next first to ask for. view gcode: the G-code text from line first (0-based), up to 64 KB, with the next first. A plate that has not been sliced says so, and a file that can't be read this way says why in reason.",
     "name": "slice_inspect",
     "parameters": {
       "additionalProperties": false,
       "properties": {
+        "attachmentId": {
+          "type": "string"
+        },
         "count": {
           "maximum": 100,
           "minimum": 1,
@@ -1449,13 +1452,18 @@
           "minimum": 0,
           "type": "integer"
         },
+        "gcode": {
+          "pattern": "^[0-9a-f]{8,64}$",
+          "type": "string"
+        },
         "plateId": {
           "type": "string"
         },
         "view": {
           "enum": [
             "layers",
-            "gcode"
+            "gcode",
+            "settings"
           ],
           "type": "string"
         }

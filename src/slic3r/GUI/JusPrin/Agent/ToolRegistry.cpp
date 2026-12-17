@@ -129,6 +129,15 @@ bool is_hex_colour(const std::string& value)
            std::all_of(value.begin() + 1, value.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
 }
 
+// The first 8 or more digits of a G-code's hash, as printHistory gives them.
+bool is_gcode_id(const json& value)
+{
+    if (!value.is_string())
+        return false;
+    const std::string& text = value.get_ref<const std::string&>();
+    return text.size() >= 8 && text.size() <= 64 && text.find_first_not_of("0123456789abcdef") == std::string::npos;
+}
+
 bool is_unsigned_string(const json& value)
 {
     if (!value.is_string())
@@ -461,8 +470,15 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
                !arguments["id"].get_ref<const std::string&>().empty() && arguments["id"].get_ref<const std::string&>().size() <= 512;
 
     if (definition.handler == ToolHandler::SliceInspect) {
-        if (!has_only(arguments, {"plateId", "view", "first", "count"}) || !arguments.contains("view") ||
-            (arguments["view"] != "layers" && arguments["view"] != "gcode"))
+        if (!has_only(arguments, {"plateId", "attachmentId", "gcode", "view", "first", "count"}) || !arguments.contains("view") ||
+            (arguments["view"] != "layers" && arguments["view"] != "gcode" && arguments["view"] != "settings"))
+            return false;
+        // One slice or file to read.
+        if (arguments.count("plateId") + arguments.count("attachmentId") + arguments.count("gcode") > 1 ||
+            (arguments.contains("gcode") && !is_gcode_id(arguments["gcode"])) ||
+            (arguments.contains("attachmentId") &&
+             (!arguments["attachmentId"].is_string() || arguments["attachmentId"].get_ref<const std::string&>().empty() ||
+              arguments["attachmentId"].get_ref<const std::string&>().size() > 512)))
             return false;
         return (!arguments.contains("plateId") || is_unsigned_string(arguments["plateId"])) &&
                (!arguments.contains("first") || arguments["first"].is_number_unsigned()) &&
@@ -834,10 +850,7 @@ bool valid_arguments(const ToolDefinition& definition, const json& arguments)
     if (definition.handler == ToolHandler::PrintDialogOpen)
         return has_only(arguments, {"plateId", "gcode"}) && !(arguments.contains("plateId") && arguments.contains("gcode")) &&
                (!arguments.contains("plateId") || is_unsigned_string(arguments["plateId"])) &&
-               (!arguments.contains("gcode") ||
-                (arguments["gcode"].is_string() && arguments["gcode"].get<std::string>().size() >= 8 &&
-                 arguments["gcode"].get<std::string>().size() <= 64 &&
-                 arguments["gcode"].get<std::string>().find_first_not_of("0123456789abcdef") == std::string::npos));
+               (!arguments.contains("gcode") || is_gcode_id(arguments["gcode"]));
 
     if (definition.handler == ToolHandler::SliceStart)
         return has_only(arguments, {"plateId", "preempt"}) &&
@@ -1422,8 +1435,9 @@ std::vector<ToolDefinition> make_definitions()
                        {"id", "folder", "kind", "mimeType", "bytes", "truncated", "sessionId", "revision"}),
          ActionClass::ReadOnly, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::AttachmentRead},
         {"slice_inspect", L("Inspect a slice in detail"),
-         "Expert detail of a sliced plate (default the active plate). view layers: per layer, from first (default 0), up to count (1 to 100) layers: height, time, extrusion roles, speed, fan, temperature and volumetric flow ranges, with layerCount and the next first to ask for. view gcode: the G-code text from line first (0-based), up to 64 KB, with the next first. A plate that has not been sliced says so.",
-         object_schema({{"plateId", id}, {"view", {{"type", "string"}, {"enum", json::array({"layers", "gcode"})}}},
+         "Expert detail of a sliced plate (default the active plate) or of a G-code file: attachmentId, a G-code file the person attached in this chat, or gcode, a print from the workspace's printHistory (its 8 hex digits), read from the copy the project kept. Name at most one. view settings: each printer, filament and process setting whose value in the G-code is not the project's now, as key, file and project; longSettings names those too long to show. Use it first when a print came out wrong, as the project may have changed since. Settings given to one object are not in it. view layers: per layer, from first (default 0), up to count (1 to 100) layers: height, time, extrusion roles, speed, fan, temperature and volumetric flow ranges, with layerCount and the next first to ask for. view gcode: the G-code text from line first (0-based), up to 64 KB, with the next first. A plate that has not been sliced says so, and a file that can't be read this way says why in reason.",
+         object_schema({{"plateId", id}, {"attachmentId", id}, {"gcode", {{"type", "string"}, {"pattern", "^[0-9a-f]{8,64}$"}}},
+                        {"view", {{"type", "string"}, {"enum", json::array({"layers", "gcode", "settings"})}}},
                         {"first", integer_schema()}, {"count", {{"type", "integer"}, {"minimum", 1}, {"maximum", 100}}}},
                        {"view"}),
          object_schema({{"valid", boolean_schema()}, {"plateId", id}, {"view", id}, {"layerCount", integer_schema()},
@@ -1435,8 +1449,11 @@ std::vector<ToolDefinition> make_definitions()
                                                               {"index", "zMm", "heightMm", "seconds", "roles", "speedMmS", "fanPercent",
                                                                "temperatureC", "flowMm3S"}), 100)},
                         {"gcode", {{"type", "string"}, {"maxLength", 64 * 1024}}}, {"firstLine", integer_schema()},
+                        {"settings", array_schema(object_schema({{"key", string_schema()}, {"file", string_schema()}, {"project", string_schema()}},
+                                                                {"key", "file", "project"}), 2000)},
+                        {"longSettings", array_schema(string_schema(), 2000)}, {"reason", string_schema()},
                         {"next", integer_schema()}, {"sessionId", id}, {"revision", revision}},
-                       {"valid", "plateId", "view", "sessionId", "revision"}),
+                       {"valid", "view", "sessionId", "revision"}),
          ActionClass::ReadOnly, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::SliceInspect},
         {"activity_cancel", L("Cancel a run"),
          "Stop something the tools started, by its handle: a slice (slice_start's handle), or an arrange or orient job (plate_layout's or object_place's handle). Says whether it stopped it; a job's end is read from workspace_inspect's slicing section.",

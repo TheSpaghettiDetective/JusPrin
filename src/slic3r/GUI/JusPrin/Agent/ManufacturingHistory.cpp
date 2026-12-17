@@ -93,6 +93,21 @@ std::string keep_gcode_copy(const std::string& project_dir, const std::string& h
     return copy.u8string();
 }
 
+NamedGcode gcode_named(const std::vector<GcodeRecord>& records, const std::string& digits)
+{
+    NamedGcode named;
+    for (const GcodeRecord& record : records) {
+        if (record.hash.rfind(digits, 0) != 0)
+            continue;
+        if (named.record)
+            return {{}, "invalid_arguments", "More than one G-code in the print history starts with " + digits + "; give more of its digits."};
+        named.record = record;
+    }
+    if (!named.record)
+        return {{}, "not_found", "This project's print history has no G-code " + digits + "."};
+    return named;
+}
+
 std::string kept_gcode_copy(const std::string& project_dir, const std::string& hash)
 {
     const std::filesystem::path copy = kept_gcode_dir(project_dir) / std::filesystem::u8path(hash + ".gcode");

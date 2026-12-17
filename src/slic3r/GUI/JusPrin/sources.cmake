@@ -276,6 +276,8 @@ list(APPEND SLIC3R_GUI_SOURCES
     GUI/JusPrin/Workspace/OrcaRegions.cpp
     GUI/JusPrin/Workspace/OrcaReshape.cpp
     GUI/JusPrin/Workspace/OrcaSliceChecks.cpp
+    GUI/JusPrin/Workspace/GcodeFile.cpp
+    GUI/JusPrin/Workspace/GcodeFile.hpp
     GUI/JusPrin/Workspace/OrcaOutputs.cpp
     GUI/JusPrin/Workspace/Regions.hpp
     GUI/JusPrin/Workspace/SliceBounds.hpp

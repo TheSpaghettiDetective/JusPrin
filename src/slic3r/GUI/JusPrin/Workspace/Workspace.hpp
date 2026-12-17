@@ -1045,10 +1045,12 @@ struct AttachmentContent
 // Expert detail of a sliced plate: its layers, or its G-code text.
 struct SliceInspectRequest
 {
+    enum class View : std::uint8_t { Layers, Gcode, Settings };
     PlateId     plate;
-    bool        gcode{false};
+    View        view{View::Layers};
     std::size_t first{0}; // layer index, or 0-based line number
     std::size_t count{100};
+    std::string file;     // UTF-8 path of a G-code file to read instead of the plate's slice
 };
 
 struct SliceLayer
@@ -1064,13 +1066,22 @@ struct SliceLayer
     double                   flow_min{0}, flow_max{0};         // mm3/s
 };
 
+// A setting whose value in a G-code's own settings block is not the project's.
+struct SettingDifference
+{
+    std::string key, file, project;
+};
+
 struct SliceInspection
 {
     bool                    valid{false};
+    std::string             reason; // why a file could not be read this way
     std::size_t             layer_count{0};
     std::vector<SliceLayer> layers;
     std::string             gcode;
     std::size_t             first_line{0};
+    std::vector<SettingDifference> settings;
+    std::vector<std::string>       long_settings; // differ too, but are too long to show
     std::optional<std::size_t> next; // where the next call starts, absent at the end
 };
 
@@ -2098,7 +2109,7 @@ public:
 
     // Seeing and exporting. `render_view` draws one plate offscreen;
     // `read_attachment` reads a file the project lists as an attachment;
-    // `inspect_slice` reads a current slice; `check_export` refuses what
+    // `inspect_slice` reads a current slice or a G-code file; `check_export` refuses what
     // `export_file` would refuse, without writing; the cancels stop a run
     // and say whether they stopped it.
     virtual CommandResult render_view(const RenderRequest& request, RenderedImage& image) = 0;

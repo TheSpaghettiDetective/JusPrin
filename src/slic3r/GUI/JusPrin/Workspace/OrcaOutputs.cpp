@@ -1,8 +1,9 @@
 // What a project produces and shows: an offscreen picture of a plate (the
-// thumbnail renderer), its packed attachments, a current slice's layers and
-// G-code, the files export writes through Orca's own writers, and stopping a
-// run the tool system started.
+// thumbnail renderer), its packed attachments, a current slice's or a G-code
+// file's layers, text and settings, the files export writes through Orca's own
+// writers, and stopping a run the tool system started.
 
+#include "GcodeFile.hpp"
 #include "OrcaWorkspaceAdapter.hpp"
 #include "ProjectAutosave.hpp"
 #include "ProjectVersionStore.hpp"
@@ -55,7 +56,6 @@ namespace fs = boost::filesystem;
 constexpr int         kImageEdge   = 1280;
 constexpr std::size_t kImageBytes  = 2 * 1024 * 1024;
 constexpr std::size_t kTextBytes   = 32 * 1024;
-constexpr std::size_t kGcodeBytes  = 64 * 1024;
 constexpr std::size_t kLayerLimit  = 100;
 
 int plate_index_of(PartPlateList& plates, std::optional<PlateId> plate, ProjectSessionId session)
@@ -68,6 +68,32 @@ int plate_index_of(PartPlateList& plates, std::optional<PlateId> plate, ProjectS
         if (plates.get_plate(index)->id().id == plate->value())
             return index;
     return -1;
+}
+
+// The project's settings as OrcaSlicer would slice this plate with them now,
+// the steps of Plater::priv::update_background_process and Print::apply: the
+// values for the printer's own nozzles, then what it switches off for a print
+// like this one, such as the prime tower of a single filament.
+DynamicPrintConfig settings_as_sliced(PartPlate& plate)
+{
+    PresetBundle&      bundle = *wxGetApp().preset_bundle;
+    DynamicPrintConfig settings;
+    if (bundle.get_printer_extruder_count() > 1) {
+        std::vector<int> maps    = plate.get_real_filament_maps(bundle.project_config);
+        std::vector<int> volumes = plate.get_filament_volume_maps();
+        if (volumes.empty())
+            volumes = bundle.get_default_nozzle_volume_types_for_filaments(maps);
+        settings = bundle.full_config(true, maps, volumes);
+    } else
+        settings = bundle.full_config(true);
+    // The print host's address and key stay out, as in full_config_secure.
+    const DynamicPrintConfig secure = bundle.full_config_secure();
+    for (const std::string& key : settings.keys())
+        if (!secure.has(key))
+            settings.erase(key);
+    settings.normalize_fdm_1();
+    settings.normalize_fdm_2(int(plate.get_objects_on_this_plate().size()), int(plate.get_extruders(true).size()));
+    return settings;
 }
 
 std::optional<Camera::ViewAngleType> view_angle(const std::string& view)
@@ -241,72 +267,42 @@ SliceInspection OrcaWorkspaceAdapter::inspect_slice(const SliceInspectRequest& r
 {
     wxASSERT(wxIsMainThread());
     SliceInspection inspection;
-    PartPlateList& plates = m_plater.get_partplate_list();
-    const int      index  = plate_index_of(plates, request.plate, m_session);
-    if (index < 0)
-        return inspection;
-    PartPlate* plate = plates.get_plate(index);
-    if (!plate->is_slice_result_valid() || m_plater.is_background_process_slicing() || plate->get_slice_result() == nullptr)
-        return inspection;
-    const GCodeProcessorResult& result = *plate->get_slice_result();
-    inspection.valid = true;
-
-    if (request.gcode) {
-        const std::string source = !result.filename.empty() ? result.filename : plate->get_tmp_gcode_path();
-        boost::nowide::ifstream file(source, std::ios::binary);
-        std::string line;
-        std::size_t number = 0;
-        while (number < request.first && std::getline(file, line))
-            ++number;
-        inspection.first_line = number;
-        while (std::getline(file, line)) {
-            if (inspection.gcode.size() + line.size() + 1 > kGcodeBytes) {
-                inspection.next = number;
-                break;
-            }
-            inspection.gcode += line;
-            inspection.gcode += '\n';
-            ++number;
-        }
-        return inspection;
+    std::string                 source = request.file;
+    const GCodeProcessorResult* sliced = nullptr;
+    PartPlateList&              plates = m_plater.get_partplate_list();
+    PartPlate*                  plate  = plates.get_curr_plate();
+    if (source.empty()) {
+        const int index = plate_index_of(plates, request.plate, m_session);
+        if (index < 0)
+            return inspection;
+        plate = plates.get_plate(index);
+        if (!plate->is_slice_result_valid() || m_plater.is_background_process_slicing() || plate->get_slice_result() == nullptr)
+            return inspection;
+        sliced = plate->get_slice_result();
+        source = !sliced->filename.empty() ? sliced->filename : plate->get_tmp_gcode_path();
     }
 
-    // The preview's own layer split: a new layer at each new layer id, its
-    // height the last extrusion's, its time the moves' times summed.
-    std::vector<SliceLayer> layers;
-    std::vector<std::set<std::string>> roles;
-    const auto normal = std::size_t(PrintEstimatedStatistics::ETimeMode::Normal);
-    for (const GCodeProcessorResult::MoveVertex& move : result.moves) {
-        if (move.layer_id >= layers.size()) {
-            layers.resize(move.layer_id + 1);
-            roles.resize(move.layer_id + 1);
+    if (request.view == SliceInspectRequest::View::Gcode) {
+        read_gcode_lines(source, request.first, inspection);
+    } else if (request.view == SliceInspectRequest::View::Settings) {
+        compare_gcode_settings(source, settings_as_sliced(*plate), inspection);
+    } else {
+        std::vector<SliceLayer> layers;
+        if (sliced != nullptr) {
+            layers = slice_layers(*sliced);
+        } else {
+            GcodeFileLayers read = gcode_file_layers(source);
+            layers            = std::move(read.layers);
+            inspection.reason = std::move(read.reason);
         }
-        SliceLayer& layer = layers[move.layer_id];
-        layer.index       = move.layer_id;
-        layer.seconds += move.time[normal];
-        if (move.type != EMoveType::Extrude || move.extrusion_role == erCustom)
-            continue;
-        const bool first = roles[move.layer_id].empty();
-        roles[move.layer_id].insert(ExtrusionEntity::role_to_string(move.extrusion_role));
-        const auto widen = [first](double& low, double& high, double value) {
-            low  = first ? value : std::min(low, value);
-            high = first ? value : std::max(high, value);
-        };
-        layer.z      = move.position.z();
-        layer.height = move.height;
-        widen(layer.speed_min, layer.speed_max, move.feedrate);
-        widen(layer.fan_min, layer.fan_max, move.fan_speed);
-        widen(layer.temperature_min, layer.temperature_max, move.temperature);
-        widen(layer.flow_min, layer.flow_max, move.volumetric_rate());
+        inspection.layer_count  = layers.size();
+        const std::size_t count = std::min(request.count, kLayerLimit);
+        for (std::size_t index = request.first; index < layers.size() && index < request.first + count; ++index)
+            inspection.layers.push_back(std::move(layers[index]));
+        if (request.first + count < layers.size())
+            inspection.next = request.first + count;
     }
-    inspection.layer_count = layers.size();
-    const std::size_t count = std::min(request.count, kLayerLimit);
-    for (std::size_t index = request.first; index < layers.size() && index < request.first + count; ++index) {
-        layers[index].roles.assign(roles[index].begin(), roles[index].end());
-        inspection.layers.push_back(layers[index]);
-    }
-    if (request.first + count < layers.size())
-        inspection.next = request.first + count;
+    inspection.valid = inspection.reason.empty();
     return inspection;
 }
 
