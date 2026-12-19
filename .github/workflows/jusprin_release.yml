@@ -231,8 +231,11 @@ jobs:
               echo "::error::Release $DRAFT_ID is no longer a draft."
               exit 1
             fi
+            # Send the tag too: without it GitHub renames a draft's tag to
+            # "untagged-...", and the upload below no longer finds the draft.
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" \
-              -f target_commitish="$GITHUB_SHA" -f name="$title" -F prerelease="$PRERELEASE" \
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
+              -f name="$title" -F prerelease="$PRERELEASE" \
               -f body="$(cat "$notes")" > /dev/null
             gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
           fi
