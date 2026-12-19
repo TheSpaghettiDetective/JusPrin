@@ -3,6 +3,7 @@
 #include "libslic3r/AppConfig.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/I18N.hpp"
+#include "slic3r/GUI/JusPrin/OrcaMessages/OwnDialogs.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ErrorReportDialog.hpp"
 #include "slic3r/GUI/JusPrin/Support/SentryClient.hpp"
 #include "slic3r/GUI/JusPrin/Support/ThrowStack.hpp"
@@ -184,7 +185,10 @@ void close_for_lack_of_memory(std::string doing, std::string error)
                               "few seconds may be missing. If you had only just opened the model, open the file again. Your "
                               "original model file was not changed."));
     dialog.SetOKLabel(_L("Close JusPrin"));
-    dialog.ShowModal();
+    // JusPrin's own window: OrcaMessages takes any plain OK box that is not,
+    // answering it unseen, so the app closed with nothing shown (seen on
+    // Windows with a real out-of-memory, 2026-12-19).
+    OrcaMessages::show_own_modal(dialog);
     std::_Exit(EXIT_FAILURE);
 }
 
