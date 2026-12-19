@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MA6S1VXE90728ZD6T1N618GF",
+  "strategy": "manual-commit",
+  "branch": "claude/release-draft-tag",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".github/workflows/jusprin_release.yml"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 1087,
+    "cache_creation_tokens": 68872,
+    "cache_read_tokens": 719376,
+    "output_tokens": 4134,
+    "api_call_count": 9
+  }
+}
