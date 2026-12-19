@@ -16,10 +16,12 @@
 // queue, and poll() reads them on the owner's thread. The HTTP client and
 // the settings are injected, so the tests drive it with recorded answers.
 
+#include "AgentProtocol.hpp"
 #include "AgentService.hpp"
 #include "AgentTransport.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <functional>

@@ -12,6 +12,7 @@
 #include <boost/log/core.hpp>
 #include <boost/log/trivial.hpp>
 
+#include <wx/event.h>
 #include <wx/msgdlg.h>
 #include <wx/thread.h>
 #include <wx/utils.h>
