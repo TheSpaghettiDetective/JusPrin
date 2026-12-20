@@ -2,25 +2,19 @@
 
 #include "libslic3r/AppConfig.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
-#include "slic3r/GUI/I18N.hpp"
-#include "slic3r/GUI/JusPrin/OrcaMessages/OwnDialogs.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ErrorReportDialog.hpp"
 #include "slic3r/GUI/JusPrin/Support/SentryClient.hpp"
 #include "slic3r/GUI/JusPrin/Support/ThrowStack.hpp"
 #include "slic3r/GUI/JusPrin/Updates/Version.hpp"
 
 #include <boost/core/demangle.hpp>
-#include <boost/log/core.hpp>
 #include <boost/log/trivial.hpp>
 
-#include <wx/event.h>
-#include <wx/msgdlg.h>
 #include <wx/thread.h>
 #include <wx/utils.h>
 #include <wx/window.h>
 
 #include <algorithm>
-#include <cstdlib>
 #include <deque>
 #include <filesystem>
 #include <typeinfo>
@@ -145,71 +139,14 @@ void report_if_automatic(std::string doing, std::string error, std::vector<void*
 
 } // namespace
 
-namespace {
-
-// The computer refused JusPrin memory. Carrying on would leave the app in a
-// state nobody can vouch for, so, as OrcaSlicer does, it says so and closes.
-// It is the computer's limit, not a failure of ours, so it is reported only
-// when reports go automatically, in case a leak of ours looks the same. The
-// app ends without the crash handler, which would report it regardless.
-void close_for_lack_of_memory(std::string doing, std::string error)
-{
-    if (!wxThread::IsMain()) {
-        wxGetApp().CallAfter([doing = std::move(doing), error = std::move(error)]() mutable {
-            close_for_lack_of_memory(std::move(doing), std::move(error));
-        });
-        return;
-    }
-    static bool closing = false;
-    if (std::exchange(closing, true))
-        return;
-    BOOST_LOG_TRIVIAL(error) << "Out of memory while " << doing << ": " << error << "; JusPrin closes";
-    try {
-        if (reports_automatically())
-            sentry_send(make_error_report(std::move(doing), std::move(error), {}), true);
-    } catch (...) {
-    }
-    boost::log::core::get()->flush();
-    // Kenneth approved these words on 2026-12-15 ("Approve the wording"), and
-    // the paragraph on closing programs before the one on reopening ("Yes, move it up").
-    wxMessageDialog dialog(wxGetApp().GetTopWindow(), _L("JusPrin ran out of memory and has to close."), _L("JusPrin ran out of memory"),
-                           wxOK | wxICON_ERROR);
-    // The first line in bold, the rest under it in the normal weight.
-    dialog.SetExtendedMessage(_L("Your computer's working memory (RAM) is full. This is not about disk space, and your printer is not "
-                              "affected. It usually happens when a model has a lot of detail and the computer has little memory.\n\n"
-                              "Before you open JusPrin again, close programs you aren't using, such as other apps or browser "
-                              "windows. If this keeps happening, the model may be too detailed for this computer: try a version "
-                              "of the model with less detail, or use a computer with more memory.\n\n"
-                              "JusPrin saves your work as a project a few seconds after each change. When you open JusPrin again, "
-                              "click the project with your model's name under Projects on the home screen. Changes from the last "
-                              "few seconds may be missing. If you had only just opened the model, open the file again. Your "
-                              "original model file was not changed."));
-    dialog.SetOKLabel(_L("Close JusPrin"));
-    // JusPrin's own window: OrcaMessages takes any plain OK box that is not,
-    // answering it unseen, so the app closed with nothing shown (seen on
-    // Windows with a real out-of-memory, 2026-12-19).
-    OrcaMessages::show_own_modal(dialog);
-    std::_Exit(EXIT_FAILURE);
-}
-
-} // namespace
-
 // Both take the failure's stack here, in the code that reports it.
 void report_unexpected_error(std::string doing, std::string error, std::string where, std::string page_event)
 {
-    if (out_of_memory()) {
-        close_for_lack_of_memory(std::move(doing), std::move(error));
-        return;
-    }
     report_unexpected(std::move(doing), std::move(error), std::move(where), std::move(page_event), failure_stack());
 }
 
 void report_if_automatic(std::string doing, std::string error)
 {
-    if (out_of_memory()) {
-        close_for_lack_of_memory(std::move(doing), std::move(error));
-        return;
-    }
     report_if_automatic(std::move(doing), std::move(error), failure_stack());
 }
 

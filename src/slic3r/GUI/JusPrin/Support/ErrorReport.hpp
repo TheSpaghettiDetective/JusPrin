@@ -20,8 +20,6 @@
 // An exception that leaves any other native event is OrcaSlicer's to handle,
 // exactly as upstream handles it (GUI_App::OnExceptionInMainLoop).
 
-#include <exception>
-#include <new>
 #include <string>
 #include <vector>
 #include <utility>
@@ -60,24 +58,6 @@ void report_unexpected_error(std::string doing, std::string error, std::string w
 // (LaunchReport): sent only when automatic reports are on, and no dialog
 // opens. Any thread.
 void report_if_automatic(std::string doing, std::string error);
-
-// Whether the exception being handled is the system refusing memory. That
-// is not the app's own failure: report_unexpected_error then tells the person
-// the computer ran out of memory and closes JusPrin, as OrcaSlicer does, in
-// place of "Something went wrong on our side". False outside a catch block.
-inline bool out_of_memory()
-{
-    const std::exception_ptr current = std::current_exception();
-    if (!current)
-        return false;
-    try {
-        std::rethrow_exception(current);
-    } catch (const std::bad_alloc&) {
-        return true;
-    } catch (...) {
-        return false;
-    }
-}
 
 // The exception being handled, as a report names it: its type and what().
 // Call inside a catch block.
