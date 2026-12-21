@@ -1,1 +1,36 @@
-yes
+<scheduled-task name="jusprin-2-1-4-production-check" file="/Users/kenneth/.claude/scheduled-tasks/jusprin-2-1-4-production-check/SKILL.md">
+This is an automated run of a scheduled task. The user is not present to answer questions. For implementation details, execute autonomously without asking clarifying questions — make reasonable choices and note them in your output. "write" actions (e.g. MCP tools that send, post, create, update, or delete), only take them if the task file asks for that specific action. When in doubt, producing a report of what you found is the correct output. This run was scheduled for Sun Dec 20 2026 18:00:00 GMT+0800; it is now Sun Dec 20 2026 19:23:48 GMT+0800.
+
+JusPrin 2.1.4 (the desktop 3D-printing app) was published on GitHub at 2026-12-19T08:55:49Z. This is the day-after check that the JusPrin release instructions ask for.
+
+Work in the tsd-enterprise repository at /Users/kenneth/Projects/tsd-enterprise. Read that repository's top-level CLAUDE.md, then read and follow its skill `.claude/skills/jusprin-production-check/SKILL.md` for the period from 2026-12-19T08:55:49Z to now (UTC). Use the GCP service account ai-agent@tsdtechnology.iam.gserviceaccount.com (`gcloud config set account ai-agent@tsdtechnology.iam.gserviceaccount.com`) and a kubeconfig of your own, as the skill says. Only read; change nothing in production, and push or post nothing. Do bulk downloads or log reads in one command at a time, never by starting many gcloud or kubectl processes in parallel: an earlier check that started dozens at once froze this Mac. This Mac may reach the internet through a proxy (HTTPS_PROXY in the environment); if a call fails with a network error, wait a minute and retry up to three times before reporting it.
+
+Also check Sentry for the new release itself. The Sentry instance is https://sentry.obico.io, organization `sentry`, project `jusprin-app`; the read token is in "Sentry Access" in /Users/kenneth/.claude/CLAUDE.md (put it in the shell only, never in a file). List the issues whose release is `JusPrin 2.1.4 (OrcaSlicer 2.5.0)`. For a native crash or error report, check that the app's own frames show function, file and line; for a page error, that the frames name the pages' sources (AgentUI/src/... or HomeUI/src/...). Bare addresses or `app:///home/index.html` positions mean that platform's debug files or a page's source map are missing: say which platform. If there are no 2.1.4 reports yet, say so plainly. Also say whether any issue is new in 2.1.4 compared with 2.1.3 (`JusPrin 2.1.3 (OrcaSlicer 2.5.0)`).
+
+Look in particular for the failures 2.1.4 says it fixes, and say for each whether it still happens to people on 2.1.4, or that nobody has exercised it yet:
+- on Windows, a project that cannot be saved when the user folder's name has an accent;
+- an AI reply cut off after two minutes;
+- a long chat that stops working for good after a web search, when the chat was summarised;
+- a reply that ends in an error because AI's description of what the print is for was slightly too long;
+- a printer chat reply that ends in an error because AI previewed a printer setup without saying what to change.
+
+Write the result for Kenneth in plain full sentences: what failed, whose failure each one is (the person's, ours, or a service nobody here can fix), how many people it reached, and anything he must decide or do. Keep it under about 400 words.
+
+**Last step, always, even if the run failed, stopped early or found nothing:** load `mcp__ccd_session_mgmt__send_message` and `mcp__ccd_sidebar__set_unread` with ToolSearch. Send session `local_7c9f34f2-8c0b-4522-b419-41d56450bf43` a message whose first line is `Scheduled run report: JusPrin 2.1.4 production check, day after release`, followed by the result in a few sentences, anything Kenny must decide or do, and this run's own session ID (from `mcp__ccd_session_mgmt__get_session` with `"self"`). Then call `set_unread` on `local_7c9f34f2-8c0b-4522-b419-41d56450bf43` with `unread: true`.
+</scheduled-task>
+
+---
+
+check if this has been handled by another session
+
+---
+
+Treat it as ours
+
+---
+
+what's about the macOS 12 regex page error on 2.1.4? is it a new issue introduced by 2.1.4?
+
+---
+
+Fix it
