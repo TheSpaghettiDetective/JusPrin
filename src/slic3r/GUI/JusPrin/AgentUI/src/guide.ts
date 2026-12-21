@@ -113,6 +113,8 @@ export function searchGuide(sections: GuideSection[], query: string): GuideSecti
 // The first sentence of a section that holds a typed word, or its first one.
 export function searchSnippet(section: GuideSection, query: string): string {
   const words = searchWords(query);
-  const sentences = section.text.split(/(?<=[.!?])\s+/);
+  // Split after each . ! or ? that whitespace follows. Without lookbehind,
+  // which macOS 12's web view refuses (WebShared/noLookbehind.ts).
+  const sentences = section.text.replace(/([.!?])\s+/g, '$1\u0000').split('\u0000');
   return sentences.find((sentence) => words.some((word) => sentence.toLowerCase().includes(word))) ?? sentences[0] ?? '';
 }

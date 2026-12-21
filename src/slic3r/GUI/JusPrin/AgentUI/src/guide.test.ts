@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { guideLabels, guideSkillFile, hasLabel } from './guide';
+import { guideLabels, guideSkillFile, hasLabel, searchSnippet } from './guide';
 import { parseSkill } from './skillParser';
 
 const src = __dirname;
@@ -102,5 +102,20 @@ describe('the app guide', () => {
       + '# Some area\n\nI can do this myself.\n\nSee the other part.\n');
     expect(() => guideSkillFile('bad', '# No description\n')).toThrow('ai-description');
     expect(() => guideSkillFile('bad', '<!-- ai-description: Fine. -->\n# Title\n<!-- todo -->\n')).toThrow('comments');
+  });
+});
+
+describe('a guide search result', () => {
+  const section = { area: 'printing', heading: 'Slicing', id: 'slicing',
+    text: 'Slice the plate first.  Then check the time!\nIs a 0.2 mm layer fine? Yes, for most prints.' };
+
+  it('shows the sentence that holds a typed word, with its own punctuation', () => {
+    expect(searchSnippet(section, 'time')).toBe('Then check the time!');
+    expect(searchSnippet(section, 'layer')).toBe('Is a 0.2 mm layer fine?');
+    expect(searchSnippet(section, 'prints')).toBe('Yes, for most prints.');
+  });
+
+  it('shows the first sentence when no sentence holds a typed word', () => {
+    expect(searchSnippet(section, 'nozzle')).toBe('Slice the plate first.');
   });
 });

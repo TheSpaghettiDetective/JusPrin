@@ -5,6 +5,7 @@ import { lingui } from '@lingui/vite-plugin';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { fileURLToPath } from 'node:url';
 import { inlinedScriptSourceMap } from '../WebShared/inlinedScriptSourceMap';
+import { noLookbehind } from '../WebShared/noLookbehind';
 
 const resources = fileURLToPath(new URL('../../../../../resources', import.meta.url));
 const shared = fileURLToPath(new URL('../WebShared', import.meta.url));
@@ -20,6 +21,7 @@ export default defineConfig({
     react({ babel: { plugins: ['@lingui/babel-plugin-lingui-macro'] } }),
     lingui(),
     viteSingleFile(),
+    noLookbehind(),
     // For Sentry only (Packaging/sentry_page_maps.sh); dist/ is not shipped.
     ...inlinedScriptSourceMap(fileURLToPath(new URL('./dist/index.html.map', import.meta.url))),
   ],
