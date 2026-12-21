@@ -18,6 +18,40 @@
     "output_tokens": 138317,
     "api_call_count": 150
   },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "claude-skill-toolu_01FU3mGbuMN4gFTCS13o4Rnv",
+      "event_type": "tool_invocation",
+      "skill": {
+        "name": "obico-gmail"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "skill_tool_use",
+        "confidence": "explicit"
+      },
+      "turn_id": "465c822fa72a",
+      "transcript_anchor": {
+        "unit": "line",
+        "start": 2247,
+        "end": 2248,
+        "entry_ids": [
+          "0e3bf87c-e7cc-4918-a417-4c70bca08bd6"
+        ],
+        "tool_use_id": "toolu_01FU3mGbuMN4gFTCS13o4Rnv"
+      },
+      "native": {
+        "tool_name": "Skill",
+        "tool_use_id": "toolu_01FU3mGbuMN4gFTCS13o4Rnv"
+      },
+      "collapse": {
+        "target": "tool_pair",
+        "label": "Skill: obico-gmail",
+        "default_collapsed": true
+      }
+    }
+  ],
   "session_metrics": {
     "turn_count": 9
   },
