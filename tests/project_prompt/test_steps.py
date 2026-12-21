@@ -268,7 +268,7 @@ class Steps(unittest.TestCase):
         result = json.loads(bodies[1]["input"][-1]["output"])
         self.assertEqual(result["state"], "failed")
         self.assertEqual(result["error"]["code"], "invalid_arguments")
-        self.assertIn("Not a parameter of this tool: sessionId.", result["error"]["message"])
+        self.assertIn("sessionId is not a parameter of this tool", result["error"]["message"])
         self.assertTrue(detail.startswith("after settings_search (refused): "), detail)
 
     def test_a_rule_beyond_the_schema_is_the_apps_too(self):

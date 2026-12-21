@@ -55,6 +55,7 @@ npm install (src/slic3r/GUI/JusPrin/AgentUI/node_modules) for esbuild.
 import argparse
 import collections
 import concurrent.futures
+import importlib.util
 import json
 import os
 import pathlib
@@ -70,6 +71,11 @@ import urllib.request
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "project_prompt"))
 import claude_cli  # noqa: E402
+# The project suite's runner, for its tool_call_check: loaded under its own
+# name, since this module is run_prompt_tests too.
+_SPEC = importlib.util.spec_from_file_location("project_prompt_runner", HERE.parent / "project_prompt" / "run_prompt_tests.py")
+PROJECT_RUNNER = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(PROJECT_RUNNER)
 # The model prompts are judged on (decided 2026-09-28): DeepSeek V4 Flash on
 # OpenRouter, served only by the hosts that answer an app note -- the others
 # render the app's developer messages so that the model replies with nothing
@@ -263,43 +269,13 @@ def output_text(item):
 
 
 def invalid_arguments(tool, arguments):
-    """The registry's check before a tool runs, as far as the schema says."""
-    schema = next((t["parameters"] for t in TOOLS if t["name"] == tool), None)
-    if schema is None:
+    """The app's own check before a tool runs (ToolRegistry::validate_call,
+    through the project suite's tool_call_check), so a call is refused
+    exactly when the app refuses it and in its words."""
+    if not any(t["name"] == tool for t in TOOLS):
         return {"code": "unknown_tool", "message": f'There is no tool named "{tool}" here. Nothing was queued. Use one of the listed tools.'}
-    missing = [name for name in schema.get("required", []) if name not in arguments]
-    extra = [name for name in arguments if name not in schema.get("properties", {})]
-    # ToolRegistry's valid_arguments for the connection tools: a non-empty
-    # address with a known hostType, and a non-empty deviceId.
-    if tool == "printer_host_connect" and not extra and not (
-            arguments.get("address") and arguments.get("hostType") in ("moonraker", "octoprint")):
-        return {"code": "invalid_arguments",
-                "message": "The tool arguments do not match the registered contract. Give hostType and the print host's "
-                           "address. Without an address, ask the person for it, and call this once there is one."}
-    if tool == "printer_bambu_connect" and not extra and not arguments.get("deviceId"):
-        return {"code": "invalid_arguments",
-                "message": "The tool arguments do not match the registered contract."}
-    if missing or extra:
-        return {"code": "invalid_arguments",
-                "message": f"Missing {missing}, unexpected {extra}. Nothing was queued. "
-                           "Check the arguments against this tool's parameters and call it again."}
-    # ToolRegistry's valid_settings_scope and valid_persist_as: each scope
-    # takes exactly its own target, as an object.
-    if tool.startswith("settings_"):
-        scope, target = arguments.get("scope"), arguments.get("target")
-        shapes = {"process": target is None,
-                  "object": isinstance(target, dict) and set(target) == {"objectId"} and isinstance(target["objectId"], str),
-                  "filament": isinstance(target, dict) and set(target) == {"preset"} and isinstance(target["preset"], str) and target["preset"],
-                  "printer": isinstance(target, dict) and set(target) == {"preset"} and isinstance(target["preset"], str) and target["preset"]}
-        persist = arguments.get("persistAs")
-        if not shapes.get(scope, False) or (persist is not None and (scope == "object" or not isinstance(persist, str) or not persist)):
-            message = ("The tool arguments do not match the registered contract. scope process takes no target; object "
-                       "takes target.objectId; filament and printer take target.preset, the preset's name. persistAs is "
-                       "not for object.")
-            if isinstance(target, str):
-                message += ' target must be a JSON object, not a string holding one: "target": {"preset": "<name>"}.'
-            return {"code": "invalid_arguments", "message": message}
-    return None
+    verdict = PROJECT_RUNNER.CHECK_CALL(tool, json.dumps(arguments))
+    return None if verdict["valid"] else {"code": verdict["code"], "message": verdict["message"]}
 
 
 def succeeded(result):

@@ -1,0 +1,3033 @@
+{
+ "source": "https://github.com/json-schema-org/JSON-Schema-Test-Suite at 58cec0539a002c4a3e0706f7a7db9a36fd1fb036, draft-07 cases for the keywords the tool registry's schemas use",
+ "license": "Copyright (c) 2012 Julian Berman\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
+ "groups": [
+  {
+   "description": "additionalProperties with schema",
+   "specification": [
+    {
+     "core": "10.3.2.3",
+     "quote": "The value of \"additionalProperties\" MUST be a valid JSON Schema."
+    }
+   ],
+   "schema": {
+    "properties": {
+     "foo": {},
+     "bar": {}
+    },
+    "additionalProperties": {
+     "type": "boolean"
+    }
+   },
+   "tests": [
+    {
+     "description": "no additional properties is valid",
+     "data": {
+      "foo": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "an additional valid property is valid",
+     "data": {
+      "foo": 1,
+      "bar": 2,
+      "quux": true
+     },
+     "valid": true
+    },
+    {
+     "description": "an additional invalid property is invalid",
+     "data": {
+      "foo": 1,
+      "bar": 2,
+      "quux": 12
+     },
+     "valid": false
+    }
+   ],
+   "file": "additionalProperties.json"
+  },
+  {
+   "description": "additionalProperties can exist by itself",
+   "specification": [
+    {
+     "core": "10.3.2.3",
+     "quote": "With no other applicator applying to object instances. This validates all the instance values irrespective of their property names"
+    }
+   ],
+   "schema": {
+    "additionalProperties": {
+     "type": "boolean"
+    }
+   },
+   "tests": [
+    {
+     "description": "an additional valid property is valid",
+     "data": {
+      "foo": true
+     },
+     "valid": true
+    },
+    {
+     "description": "an additional invalid property is invalid",
+     "data": {
+      "foo": 1
+     },
+     "valid": false
+    }
+   ],
+   "file": "additionalProperties.json"
+  },
+  {
+   "description": "additionalProperties are allowed by default",
+   "specification": [
+    {
+     "core": "10.3.2.3",
+     "quote": "Omitting this keyword has the same assertion behavior as an empty schema."
+    }
+   ],
+   "schema": {
+    "properties": {
+     "foo": {},
+     "bar": {}
+    }
+   },
+   "tests": [
+    {
+     "description": "additional properties are allowed",
+     "data": {
+      "foo": 1,
+      "bar": 2,
+      "quux": true
+     },
+     "valid": true
+    }
+   ],
+   "file": "additionalProperties.json"
+  },
+  {
+   "description": "additionalProperties with null valued instance properties",
+   "schema": {
+    "additionalProperties": {
+     "type": "null"
+    }
+   },
+   "tests": [
+    {
+     "description": "allows null values",
+     "data": {
+      "foo": null
+     },
+     "valid": true
+    }
+   ],
+   "file": "additionalProperties.json"
+  },
+  {
+   "description": "empty string property name declared in properties",
+   "schema": {
+    "properties": {
+     "": {}
+    },
+    "additionalProperties": false
+   },
+   "tests": [
+    {
+     "description": "empty name is not additional",
+     "data": {
+      "": 1
+     },
+     "valid": true
+    }
+   ],
+   "file": "additionalProperties.json"
+  },
+  {
+   "description": "empty string property name as an additional property",
+   "schema": {
+    "properties": {
+     "foo": {}
+    },
+    "additionalProperties": {
+     "type": "integer"
+    }
+   },
+   "tests": [
+    {
+     "description": "empty name valid against additionalProperties",
+     "data": {
+      "foo": "bar",
+      "": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "empty name invalid against additionalProperties",
+     "data": {
+      "foo": "bar",
+      "": "baz"
+     },
+     "valid": false
+    }
+   ],
+   "file": "additionalProperties.json"
+  },
+  {
+   "description": "simple enum validation",
+   "schema": {
+    "enum": [
+     1,
+     2,
+     3
+    ]
+   },
+   "tests": [
+    {
+     "description": "one of the enum is valid",
+     "data": 1,
+     "valid": true
+    },
+    {
+     "description": "something else is invalid",
+     "data": 4,
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "heterogeneous enum validation",
+   "schema": {
+    "enum": [
+     6,
+     "foo",
+     [],
+     true,
+     {
+      "foo": 12
+     }
+    ]
+   },
+   "tests": [
+    {
+     "description": "one of the enum is valid",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "something else is invalid",
+     "data": null,
+     "valid": false
+    },
+    {
+     "description": "objects are deep compared",
+     "data": {
+      "foo": false
+     },
+     "valid": false
+    },
+    {
+     "description": "valid object matches",
+     "data": {
+      "foo": 12
+     },
+     "valid": true
+    },
+    {
+     "description": "extra properties in object is invalid",
+     "data": {
+      "foo": 12,
+      "boo": 42
+     },
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "heterogeneous enum-with-null validation",
+   "schema": {
+    "enum": [
+     6,
+     null
+    ]
+   },
+   "tests": [
+    {
+     "description": "null is valid",
+     "data": null,
+     "valid": true
+    },
+    {
+     "description": "number is valid",
+     "data": 6,
+     "valid": true
+    },
+    {
+     "description": "something else is invalid",
+     "data": "test",
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enums in properties",
+   "compatibility": "4",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "foo": {
+      "enum": [
+       "foo"
+      ]
+     },
+     "bar": {
+      "enum": [
+       "bar"
+      ]
+     }
+    },
+    "required": [
+     "bar"
+    ]
+   },
+   "tests": [
+    {
+     "description": "both properties are valid",
+     "data": {
+      "foo": "foo",
+      "bar": "bar"
+     },
+     "valid": true
+    },
+    {
+     "description": "wrong foo value",
+     "data": {
+      "foo": "foot",
+      "bar": "bar"
+     },
+     "valid": false
+    },
+    {
+     "description": "wrong bar value",
+     "data": {
+      "foo": "foo",
+      "bar": "bart"
+     },
+     "valid": false
+    },
+    {
+     "description": "missing optional property is valid",
+     "data": {
+      "bar": "bar"
+     },
+     "valid": true
+    },
+    {
+     "description": "missing required property is invalid",
+     "data": {
+      "foo": "foo"
+     },
+     "valid": false
+    },
+    {
+     "description": "missing all properties is invalid",
+     "data": {},
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with escaped characters",
+   "schema": {
+    "enum": [
+     "foo\nbar",
+     "foo\rbar"
+    ]
+   },
+   "tests": [
+    {
+     "description": "member 1 is valid",
+     "data": "foo\nbar",
+     "valid": true
+    },
+    {
+     "description": "member 2 is valid",
+     "data": "foo\rbar",
+     "valid": true
+    },
+    {
+     "description": "another string is invalid",
+     "data": "abc",
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with false does not match 0",
+   "schema": {
+    "enum": [
+     false
+    ]
+   },
+   "tests": [
+    {
+     "description": "false is valid",
+     "data": false,
+     "valid": true
+    },
+    {
+     "description": "integer zero is invalid",
+     "data": 0,
+     "valid": false
+    },
+    {
+     "description": "float zero is invalid",
+     "data": 0.0,
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with [false] does not match [0]",
+   "schema": {
+    "enum": [
+     [
+      false
+     ]
+    ]
+   },
+   "tests": [
+    {
+     "description": "[false] is valid",
+     "data": [
+      false
+     ],
+     "valid": true
+    },
+    {
+     "description": "[0] is invalid",
+     "data": [
+      0
+     ],
+     "valid": false
+    },
+    {
+     "description": "[0.0] is invalid",
+     "data": [
+      0.0
+     ],
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with true does not match 1",
+   "schema": {
+    "enum": [
+     true
+    ]
+   },
+   "tests": [
+    {
+     "description": "true is valid",
+     "data": true,
+     "valid": true
+    },
+    {
+     "description": "integer one is invalid",
+     "data": 1,
+     "valid": false
+    },
+    {
+     "description": "float one is invalid",
+     "data": 1.0,
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with [true] does not match [1]",
+   "schema": {
+    "enum": [
+     [
+      true
+     ]
+    ]
+   },
+   "tests": [
+    {
+     "description": "[true] is valid",
+     "data": [
+      true
+     ],
+     "valid": true
+    },
+    {
+     "description": "[1] is invalid",
+     "data": [
+      1
+     ],
+     "valid": false
+    },
+    {
+     "description": "[1.0] is invalid",
+     "data": [
+      1.0
+     ],
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with 0 does not match false",
+   "schema": {
+    "enum": [
+     0
+    ]
+   },
+   "tests": [
+    {
+     "description": "false is invalid",
+     "data": false,
+     "valid": false
+    },
+    {
+     "description": "integer zero is valid",
+     "data": 0,
+     "valid": true
+    },
+    {
+     "description": "float zero is valid",
+     "data": 0.0,
+     "valid": true
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with [0] does not match [false]",
+   "schema": {
+    "enum": [
+     [
+      0
+     ]
+    ]
+   },
+   "tests": [
+    {
+     "description": "[false] is invalid",
+     "data": [
+      false
+     ],
+     "valid": false
+    },
+    {
+     "description": "[0] is valid",
+     "data": [
+      0
+     ],
+     "valid": true
+    },
+    {
+     "description": "[0.0] is valid",
+     "data": [
+      0.0
+     ],
+     "valid": true
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with 1 does not match true",
+   "schema": {
+    "enum": [
+     1
+    ]
+   },
+   "tests": [
+    {
+     "description": "true is invalid",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "integer one is valid",
+     "data": 1,
+     "valid": true
+    },
+    {
+     "description": "float one is valid",
+     "data": 1.0,
+     "valid": true
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum with [1] does not match [true]",
+   "schema": {
+    "enum": [
+     [
+      1
+     ]
+    ]
+   },
+   "tests": [
+    {
+     "description": "[true] is invalid",
+     "data": [
+      true
+     ],
+     "valid": false
+    },
+    {
+     "description": "[1] is valid",
+     "data": [
+      1
+     ],
+     "valid": true
+    },
+    {
+     "description": "[1.0] is valid",
+     "data": [
+      1.0
+     ],
+     "valid": true
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "nul characters in strings",
+   "schema": {
+    "enum": [
+     "hello\u0000there"
+    ]
+   },
+   "tests": [
+    {
+     "description": "match string with nul",
+     "data": "hello\u0000there",
+     "valid": true
+    },
+    {
+     "description": "do not match string lacking nul",
+     "data": "hellothere",
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "characters with the same visual representation but different codepoint",
+   "comment": "μ is U+03BC",
+   "schema": {
+    "enum": [
+     "μ"
+    ]
+   },
+   "tests": [
+    {
+     "description": "character uses the same codepoint",
+     "data": "μ",
+     "comment": "U+03BC",
+     "valid": true
+    },
+    {
+     "description": "character looks the same but uses a different codepoint",
+     "data": "µ",
+     "comment": "U+00B5",
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "characters with the same visual representation, but different number of codepoints",
+   "comment": "ä is U+00E4",
+   "schema": {
+    "enum": [
+     "ä"
+    ]
+   },
+   "tests": [
+    {
+     "description": "character uses the same codepoint",
+     "data": "ä",
+     "comment": "U+00E4",
+     "valid": true
+    },
+    {
+     "description": "character looks the same but uses combining marks",
+     "data": "ä",
+     "comment": "a, U+0308",
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "enum alongside type",
+   "schema": {
+    "type": "integer",
+    "enum": [
+     1,
+     2
+    ]
+   },
+   "tests": [
+    {
+     "description": "a listed integer is valid",
+     "data": 1,
+     "valid": true
+    },
+    {
+     "description": "an unlisted integer is invalid",
+     "data": 3,
+     "valid": false
+    }
+   ],
+   "file": "enum.json"
+  },
+  {
+   "description": "a schema given for items",
+   "schema": {
+    "items": {
+     "type": "integer"
+    }
+   },
+   "tests": [
+    {
+     "description": "valid items",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "valid": true
+    },
+    {
+     "description": "wrong type of items",
+     "data": [
+      1,
+      "x"
+     ],
+     "valid": false
+    },
+    {
+     "description": "ignores non-arrays",
+     "data": {
+      "foo": "bar"
+     },
+     "valid": true
+    },
+    {
+     "description": "JavaScript pseudo-array is valid",
+     "data": {
+      "0": "invalid",
+      "length": 1
+     },
+     "valid": true
+    }
+   ],
+   "file": "items.json"
+  },
+  {
+   "description": "nested items",
+   "schema": {
+    "type": "array",
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      }
+     }
+    }
+   },
+   "tests": [
+    {
+     "description": "valid nested array",
+     "data": [
+      [
+       [
+        [
+         1
+        ]
+       ],
+       [
+        [
+         2
+        ],
+        [
+         3
+        ]
+       ]
+      ],
+      [
+       [
+        [
+         4
+        ],
+        [
+         5
+        ],
+        [
+         6
+        ]
+       ]
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "nested array with invalid type",
+     "data": [
+      [
+       [
+        [
+         "1"
+        ]
+       ],
+       [
+        [
+         2
+        ],
+        [
+         3
+        ]
+       ]
+      ],
+      [
+       [
+        [
+         4
+        ],
+        [
+         5
+        ],
+        [
+         6
+        ]
+       ]
+      ]
+     ],
+     "valid": false
+    },
+    {
+     "description": "not deep enough",
+     "data": [
+      [
+       [
+        1
+       ],
+       [
+        2
+       ],
+       [
+        3
+       ]
+      ],
+      [
+       [
+        4
+       ],
+       [
+        5
+       ],
+       [
+        6
+       ]
+      ]
+     ],
+     "valid": false
+    }
+   ],
+   "file": "items.json"
+  },
+  {
+   "description": "items with null instance elements",
+   "schema": {
+    "items": {
+     "type": "null"
+    }
+   },
+   "tests": [
+    {
+     "description": "allows null elements",
+     "data": [
+      null
+     ],
+     "valid": true
+    }
+   ],
+   "file": "items.json"
+  },
+  {
+   "description": "maxItems validation",
+   "schema": {
+    "maxItems": 2
+   },
+   "tests": [
+    {
+     "description": "shorter is valid",
+     "data": [
+      1
+     ],
+     "valid": true
+    },
+    {
+     "description": "exact length is valid",
+     "data": [
+      1,
+      2
+     ],
+     "valid": true
+    },
+    {
+     "description": "too long is invalid",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "valid": false
+    },
+    {
+     "description": "ignores non-arrays",
+     "data": "foobar",
+     "valid": true
+    }
+   ],
+   "file": "maxItems.json"
+  },
+  {
+   "description": "maxItems validation with a decimal",
+   "compatibility": "6",
+   "schema": {
+    "maxItems": 2.0
+   },
+   "tests": [
+    {
+     "description": "shorter is valid",
+     "data": [
+      1
+     ],
+     "valid": true
+    },
+    {
+     "description": "too long is invalid",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "valid": false
+    }
+   ],
+   "file": "maxItems.json"
+  },
+  {
+   "description": "maxLength validation",
+   "schema": {
+    "maxLength": 2
+   },
+   "tests": [
+    {
+     "description": "shorter is valid",
+     "data": "f",
+     "valid": true
+    },
+    {
+     "description": "exact length is valid",
+     "data": "fo",
+     "valid": true
+    },
+    {
+     "description": "too long is invalid",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "ignores non-strings",
+     "data": 100,
+     "valid": true
+    },
+    {
+     "description": "two graphemes is long enough",
+     "data": "💩💩",
+     "valid": true
+    }
+   ],
+   "file": "maxLength.json"
+  },
+  {
+   "description": "maxLength validation with a decimal",
+   "compatibility": "6",
+   "schema": {
+    "maxLength": 2.0
+   },
+   "tests": [
+    {
+     "description": "shorter is valid",
+     "data": "f",
+     "valid": true
+    },
+    {
+     "description": "too long is invalid",
+     "data": "foo",
+     "valid": false
+    }
+   ],
+   "file": "maxLength.json"
+  },
+  {
+   "description": "maxProperties validation",
+   "compatibility": "4",
+   "schema": {
+    "maxProperties": 2
+   },
+   "tests": [
+    {
+     "description": "shorter is valid",
+     "data": {
+      "foo": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "exact length is valid",
+     "data": {
+      "foo": 1,
+      "bar": 2
+     },
+     "valid": true
+    },
+    {
+     "description": "too long is invalid",
+     "data": {
+      "foo": 1,
+      "bar": 2,
+      "baz": 3
+     },
+     "valid": false
+    },
+    {
+     "description": "ignores arrays",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "valid": true
+    },
+    {
+     "description": "ignores strings",
+     "data": "foobar",
+     "valid": true
+    },
+    {
+     "description": "ignores other non-objects",
+     "data": 12,
+     "valid": true
+    }
+   ],
+   "file": "maxProperties.json"
+  },
+  {
+   "description": "maxProperties validation with a decimal",
+   "compatibility": "6",
+   "schema": {
+    "maxProperties": 2.0
+   },
+   "tests": [
+    {
+     "description": "shorter is valid",
+     "data": {
+      "foo": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "too long is invalid",
+     "data": {
+      "foo": 1,
+      "bar": 2,
+      "baz": 3
+     },
+     "valid": false
+    }
+   ],
+   "file": "maxProperties.json"
+  },
+  {
+   "description": "maxProperties = 0 means the object is empty",
+   "compatibility": "4",
+   "schema": {
+    "maxProperties": 0
+   },
+   "tests": [
+    {
+     "description": "no properties is valid",
+     "data": {},
+     "valid": true
+    },
+    {
+     "description": "one property is invalid",
+     "data": {
+      "foo": 1
+     },
+     "valid": false
+    }
+   ],
+   "file": "maxProperties.json"
+  },
+  {
+   "description": "maximum validation",
+   "schema": {
+    "maximum": 3.0
+   },
+   "tests": [
+    {
+     "description": "below the maximum is valid",
+     "data": 2.6,
+     "valid": true
+    },
+    {
+     "description": "boundary point is valid",
+     "data": 3.0,
+     "valid": true
+    },
+    {
+     "description": "above the maximum is invalid",
+     "data": 3.5,
+     "valid": false
+    },
+    {
+     "description": "ignores non-numbers",
+     "data": "x",
+     "valid": true
+    }
+   ],
+   "file": "maximum.json"
+  },
+  {
+   "description": "maximum validation with unsigned integer",
+   "schema": {
+    "maximum": 300
+   },
+   "tests": [
+    {
+     "description": "below the maximum is valid",
+     "data": 299.97,
+     "valid": true
+    },
+    {
+     "description": "boundary point integer is valid",
+     "data": 300,
+     "valid": true
+    },
+    {
+     "description": "boundary point float is valid",
+     "data": 300.0,
+     "valid": true
+    },
+    {
+     "description": "above the maximum is invalid",
+     "data": 300.5,
+     "valid": false
+    }
+   ],
+   "file": "maximum.json"
+  },
+  {
+   "description": "minItems validation",
+   "schema": {
+    "minItems": 1
+   },
+   "tests": [
+    {
+     "description": "longer is valid",
+     "data": [
+      1,
+      2
+     ],
+     "valid": true
+    },
+    {
+     "description": "exact length is valid",
+     "data": [
+      1
+     ],
+     "valid": true
+    },
+    {
+     "description": "too short is invalid",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "ignores non-arrays",
+     "data": "",
+     "valid": true
+    }
+   ],
+   "file": "minItems.json"
+  },
+  {
+   "description": "minItems validation with a decimal",
+   "compatibility": "6",
+   "schema": {
+    "minItems": 1.0
+   },
+   "tests": [
+    {
+     "description": "longer is valid",
+     "data": [
+      1,
+      2
+     ],
+     "valid": true
+    },
+    {
+     "description": "too short is invalid",
+     "data": [],
+     "valid": false
+    }
+   ],
+   "file": "minItems.json"
+  },
+  {
+   "description": "minLength validation",
+   "schema": {
+    "minLength": 2
+   },
+   "tests": [
+    {
+     "description": "longer is valid",
+     "data": "foo",
+     "valid": true
+    },
+    {
+     "description": "exact length is valid",
+     "data": "fo",
+     "valid": true
+    },
+    {
+     "description": "too short is invalid",
+     "data": "f",
+     "valid": false
+    },
+    {
+     "description": "ignores non-strings",
+     "data": 1,
+     "valid": true
+    },
+    {
+     "description": "one grapheme is not long enough",
+     "data": "💩",
+     "valid": false
+    }
+   ],
+   "file": "minLength.json"
+  },
+  {
+   "description": "minLength validation with a decimal",
+   "compatibility": "6",
+   "schema": {
+    "minLength": 2.0
+   },
+   "tests": [
+    {
+     "description": "longer is valid",
+     "data": "foo",
+     "valid": true
+    },
+    {
+     "description": "too short is invalid",
+     "data": "f",
+     "valid": false
+    }
+   ],
+   "file": "minLength.json"
+  },
+  {
+   "description": "minProperties validation",
+   "compatibility": "4",
+   "schema": {
+    "minProperties": 1
+   },
+   "tests": [
+    {
+     "description": "longer is valid",
+     "data": {
+      "foo": 1,
+      "bar": 2
+     },
+     "valid": true
+    },
+    {
+     "description": "exact length is valid",
+     "data": {
+      "foo": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "too short is invalid",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "ignores arrays",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "ignores strings",
+     "data": "",
+     "valid": true
+    },
+    {
+     "description": "ignores other non-objects",
+     "data": 12,
+     "valid": true
+    },
+    {
+     "description": "ignores null",
+     "data": null,
+     "valid": true
+    },
+    {
+     "description": "ignores booleans",
+     "data": true,
+     "valid": true
+    }
+   ],
+   "file": "minProperties.json"
+  },
+  {
+   "description": "minProperties validation with a decimal",
+   "compatibility": "6",
+   "schema": {
+    "minProperties": 1.0
+   },
+   "tests": [
+    {
+     "description": "longer is valid",
+     "data": {
+      "foo": 1,
+      "bar": 2
+     },
+     "valid": true
+    },
+    {
+     "description": "too short is invalid",
+     "data": {},
+     "valid": false
+    }
+   ],
+   "file": "minProperties.json"
+  },
+  {
+   "description": "minimum validation",
+   "schema": {
+    "minimum": 1.1
+   },
+   "tests": [
+    {
+     "description": "above the minimum is valid",
+     "data": 2.6,
+     "valid": true
+    },
+    {
+     "description": "boundary point is valid",
+     "data": 1.1,
+     "valid": true
+    },
+    {
+     "description": "below the minimum is invalid",
+     "data": 0.6,
+     "valid": false
+    },
+    {
+     "description": "ignores non-numbers",
+     "data": "x",
+     "valid": true
+    }
+   ],
+   "file": "minimum.json"
+  },
+  {
+   "description": "minimum validation with signed integer",
+   "schema": {
+    "minimum": -2
+   },
+   "tests": [
+    {
+     "description": "negative above the minimum is valid",
+     "data": -1,
+     "valid": true
+    },
+    {
+     "description": "positive above the minimum is valid",
+     "data": 0,
+     "valid": true
+    },
+    {
+     "description": "boundary point is valid",
+     "data": -2,
+     "valid": true
+    },
+    {
+     "description": "boundary point with float is valid",
+     "data": -2.0,
+     "valid": true
+    },
+    {
+     "description": "float below the minimum is invalid",
+     "data": -2.0001,
+     "valid": false
+    },
+    {
+     "description": "int below the minimum is invalid",
+     "data": -3,
+     "valid": false
+    },
+    {
+     "description": "ignores non-numbers",
+     "data": "x",
+     "valid": true
+    }
+   ],
+   "file": "minimum.json"
+  },
+  {
+   "description": "exclusiveMinimum validation",
+   "compatibility": "6",
+   "schema": {
+    "exclusiveMinimum": 1.1
+   },
+   "tests": [
+    {
+     "description": "above the exclusiveMinimum is valid",
+     "data": 1.2,
+     "valid": true
+    },
+    {
+     "description": "boundary point is invalid",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "below the exclusiveMinimum is invalid",
+     "data": 0.6,
+     "valid": false
+    },
+    {
+     "description": "ignores non-numbers",
+     "data": "x",
+     "valid": true
+    }
+   ],
+   "file": "minimum.json"
+  },
+  {
+   "description": "pattern validation",
+   "schema": {
+    "pattern": "^a*$"
+   },
+   "tests": [
+    {
+     "description": "a matching pattern is valid",
+     "data": "aaa",
+     "valid": true
+    },
+    {
+     "description": "a non-matching pattern is invalid",
+     "data": "abc",
+     "valid": false
+    },
+    {
+     "description": "ignores booleans",
+     "data": true,
+     "valid": true
+    },
+    {
+     "description": "ignores integers",
+     "data": 123,
+     "valid": true
+    },
+    {
+     "description": "ignores floats",
+     "data": 1.0,
+     "valid": true
+    },
+    {
+     "description": "ignores objects",
+     "data": {},
+     "valid": true
+    },
+    {
+     "description": "ignores arrays",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "ignores null",
+     "data": null,
+     "valid": true
+    }
+   ],
+   "file": "pattern.json"
+  },
+  {
+   "description": "pattern is not anchored",
+   "schema": {
+    "pattern": "a+"
+   },
+   "tests": [
+    {
+     "description": "matches a substring",
+     "data": "xxaayy",
+     "valid": true
+    }
+   ],
+   "file": "pattern.json"
+  },
+  {
+   "description": "object properties validation",
+   "schema": {
+    "properties": {
+     "foo": {
+      "type": "integer"
+     },
+     "bar": {
+      "type": "string"
+     }
+    }
+   },
+   "tests": [
+    {
+     "description": "both properties present and valid is valid",
+     "data": {
+      "foo": 1,
+      "bar": "baz"
+     },
+     "valid": true
+    },
+    {
+     "description": "one property invalid is invalid",
+     "data": {
+      "foo": 1,
+      "bar": {}
+     },
+     "valid": false
+    },
+    {
+     "description": "both properties invalid is invalid",
+     "data": {
+      "foo": [],
+      "bar": {}
+     },
+     "valid": false
+    },
+    {
+     "description": "doesn't invalidate other properties",
+     "data": {
+      "quux": []
+     },
+     "valid": true
+    },
+    {
+     "description": "ignores arrays",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "ignores other non-objects",
+     "data": 12,
+     "valid": true
+    }
+   ],
+   "file": "properties.json"
+  },
+  {
+   "description": "properties with escaped characters",
+   "schema": {
+    "properties": {
+     "foo\nbar": {
+      "type": "number"
+     },
+     "foo\"bar": {
+      "type": "number"
+     },
+     "foo\\bar": {
+      "type": "number"
+     },
+     "foo\rbar": {
+      "type": "number"
+     },
+     "foo\tbar": {
+      "type": "number"
+     },
+     "foo\fbar": {
+      "type": "number"
+     }
+    }
+   },
+   "tests": [
+    {
+     "description": "object with all numbers is valid",
+     "data": {
+      "foo\nbar": 1,
+      "foo\"bar": 1,
+      "foo\\bar": 1,
+      "foo\rbar": 1,
+      "foo\tbar": 1,
+      "foo\fbar": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "object with strings is invalid",
+     "data": {
+      "foo\nbar": "1",
+      "foo\"bar": "1",
+      "foo\\bar": "1",
+      "foo\rbar": "1",
+      "foo\tbar": "1",
+      "foo\fbar": "1"
+     },
+     "valid": false
+    }
+   ],
+   "file": "properties.json"
+  },
+  {
+   "description": "properties with null valued instance properties",
+   "schema": {
+    "properties": {
+     "foo": {
+      "type": "null"
+     }
+    }
+   },
+   "tests": [
+    {
+     "description": "allows null values",
+     "data": {
+      "foo": null
+     },
+     "valid": true
+    }
+   ],
+   "file": "properties.json"
+  },
+  {
+   "description": "properties whose names are Javascript object property names",
+   "comment": "Ensure JS implementations don't universally consider e.g. __proto__ to always be present in an object.",
+   "schema": {
+    "properties": {
+     "__proto__": {
+      "type": "number"
+     },
+     "toString": {
+      "properties": {
+       "length": {
+        "type": "string"
+       }
+      }
+     },
+     "constructor": {
+      "type": "number"
+     }
+    }
+   },
+   "tests": [
+    {
+     "description": "ignores arrays",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "ignores other non-objects",
+     "data": 12,
+     "valid": true
+    },
+    {
+     "description": "none of the properties mentioned",
+     "data": {},
+     "valid": true
+    },
+    {
+     "description": "__proto__ not valid",
+     "data": {
+      "__proto__": "foo"
+     },
+     "valid": false
+    },
+    {
+     "description": "toString not valid",
+     "data": {
+      "toString": {
+       "length": 37
+      }
+     },
+     "valid": false
+    },
+    {
+     "description": "constructor not valid",
+     "data": {
+      "constructor": {
+       "length": 37
+      }
+     },
+     "valid": false
+    },
+    {
+     "description": "all present and valid",
+     "data": {
+      "__proto__": 12,
+      "toString": {
+       "length": "foo"
+      },
+      "constructor": 37
+     },
+     "valid": true
+    }
+   ],
+   "file": "properties.json"
+  },
+  {
+   "description": "properties with an empty string property name",
+   "schema": {
+    "properties": {
+     "": {
+      "type": "integer"
+     }
+    }
+   },
+   "tests": [
+    {
+     "description": "empty name with a valid value",
+     "data": {
+      "": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "empty name with an invalid value",
+     "data": {
+      "": "foo"
+     },
+     "valid": false
+    }
+   ],
+   "file": "properties.json"
+  },
+  {
+   "description": "required validation",
+   "compatibility": "4",
+   "schema": {
+    "properties": {
+     "foo": {},
+     "bar": {}
+    },
+    "required": [
+     "foo"
+    ]
+   },
+   "tests": [
+    {
+     "description": "present required property is valid",
+     "data": {
+      "foo": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "non-present required property is invalid",
+     "data": {
+      "bar": 1
+     },
+     "valid": false
+    },
+    {
+     "description": "ignores arrays",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "ignores strings",
+     "data": "",
+     "valid": true
+    },
+    {
+     "description": "ignores other non-objects",
+     "data": 12,
+     "valid": true
+    },
+    {
+     "description": "ignores null",
+     "data": null,
+     "valid": true
+    },
+    {
+     "description": "ignores boolean",
+     "data": true,
+     "valid": true
+    }
+   ],
+   "file": "required.json"
+  },
+  {
+   "description": "required default validation",
+   "compatibility": "3",
+   "schema": {
+    "properties": {
+     "foo": {}
+    }
+   },
+   "tests": [
+    {
+     "description": "not required by default",
+     "data": {},
+     "valid": true
+    }
+   ],
+   "file": "required.json"
+  },
+  {
+   "description": "required with empty array",
+   "compatibility": "6",
+   "schema": {
+    "properties": {
+     "foo": {}
+    },
+    "required": []
+   },
+   "tests": [
+    {
+     "description": "property not required",
+     "data": {},
+     "valid": true
+    }
+   ],
+   "file": "required.json"
+  },
+  {
+   "description": "required with escaped characters",
+   "compatibility": "4",
+   "schema": {
+    "required": [
+     "foo\nbar",
+     "foo\"bar",
+     "foo\\bar",
+     "foo\rbar",
+     "foo\tbar",
+     "foo\fbar"
+    ]
+   },
+   "tests": [
+    {
+     "description": "object with all properties present is valid",
+     "data": {
+      "foo\nbar": 1,
+      "foo\"bar": 1,
+      "foo\\bar": 1,
+      "foo\rbar": 1,
+      "foo\tbar": 1,
+      "foo\fbar": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "object with some properties missing is invalid",
+     "data": {
+      "foo\nbar": "1",
+      "foo\"bar": "1"
+     },
+     "valid": false
+    }
+   ],
+   "file": "required.json"
+  },
+  {
+   "description": "required properties whose names are Javascript object property names",
+   "compatibility": "4",
+   "comment": "Ensure JS implementations don't universally consider e.g. __proto__ to always be present in an object.",
+   "schema": {
+    "required": [
+     "__proto__",
+     "toString",
+     "constructor"
+    ]
+   },
+   "tests": [
+    {
+     "description": "ignores arrays",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "ignores other non-objects",
+     "data": 12,
+     "valid": true
+    },
+    {
+     "description": "none of the properties mentioned",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "__proto__ present",
+     "data": {
+      "__proto__": "foo"
+     },
+     "valid": false
+    },
+    {
+     "description": "toString present",
+     "data": {
+      "toString": {
+       "length": 37
+      }
+     },
+     "valid": false
+    },
+    {
+     "description": "constructor present",
+     "data": {
+      "constructor": {
+       "length": 37
+      }
+     },
+     "valid": false
+    },
+    {
+     "description": "all present",
+     "data": {
+      "__proto__": 12,
+      "toString": {
+       "length": "foo"
+      },
+      "constructor": 37
+     },
+     "valid": true
+    }
+   ],
+   "file": "required.json"
+  },
+  {
+   "description": "required with an empty string property name",
+   "compatibility": "4",
+   "schema": {
+    "required": [
+     ""
+    ]
+   },
+   "tests": [
+    {
+     "description": "property present",
+     "data": {
+      "": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "property absent",
+     "data": {
+      "foo": 1
+     },
+     "valid": false
+    }
+   ],
+   "file": "required.json"
+  },
+  {
+   "description": "integer type matches integers",
+   "schema": {
+    "type": "integer"
+   },
+   "tests": [
+    {
+     "description": "an integer is an integer",
+     "data": 1,
+     "valid": true
+    },
+    {
+     "description": "a float is not an integer",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "a string is not an integer",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "a string is still not an integer, even if it looks like one",
+     "data": "1",
+     "valid": false
+    },
+    {
+     "description": "an object is not an integer",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "an array is not an integer",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "a boolean is not an integer",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "null is not an integer",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "integer type matches integers (6)",
+   "compatibility": "6",
+   "schema": {
+    "type": "integer"
+   },
+   "tests": [
+    {
+     "description": "a float with zero fractional part is an integer",
+     "data": 1.0,
+     "valid": true
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "number type matches numbers",
+   "schema": {
+    "type": "number"
+   },
+   "tests": [
+    {
+     "description": "an integer is a number",
+     "data": 1,
+     "valid": true
+    },
+    {
+     "description": "a float with zero fractional part is a number",
+     "data": 1.0,
+     "valid": true
+    },
+    {
+     "description": "a float is a number",
+     "data": 1.1,
+     "valid": true
+    },
+    {
+     "description": "a string is not a number",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "a string is still not a number, even if it looks like one",
+     "data": "1",
+     "valid": false
+    },
+    {
+     "description": "an object is not a number",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "an array is not a number",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "a boolean is not a number",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "null is not a number",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "string type matches strings",
+   "schema": {
+    "type": "string"
+   },
+   "tests": [
+    {
+     "description": "1 is not a string",
+     "data": 1,
+     "valid": false
+    },
+    {
+     "description": "a float is not a string",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "a string is a string",
+     "data": "foo",
+     "valid": true
+    },
+    {
+     "description": "a string is still a string, even if it looks like a number",
+     "data": "1",
+     "valid": true
+    },
+    {
+     "description": "an empty string is still a string",
+     "data": "",
+     "valid": true
+    },
+    {
+     "description": "an object is not a string",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "an array is not a string",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "a boolean is not a string",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "null is not a string",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "object type matches objects",
+   "schema": {
+    "type": "object"
+   },
+   "tests": [
+    {
+     "description": "an integer is not an object",
+     "data": 1,
+     "valid": false
+    },
+    {
+     "description": "a float is not an object",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "a string is not an object",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "an object is an object",
+     "data": {},
+     "valid": true
+    },
+    {
+     "description": "an array is not an object",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "a boolean is not an object",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "null is not an object",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "array type matches arrays",
+   "schema": {
+    "type": "array"
+   },
+   "tests": [
+    {
+     "description": "an integer is not an array",
+     "data": 1,
+     "valid": false
+    },
+    {
+     "description": "a float is not an array",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "a string is not an array",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "an object is not an array",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "an array is an array",
+     "data": [],
+     "valid": true
+    },
+    {
+     "description": "a boolean is not an array",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "null is not an array",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "boolean type matches booleans",
+   "schema": {
+    "type": "boolean"
+   },
+   "tests": [
+    {
+     "description": "an integer is not a boolean",
+     "data": 1,
+     "valid": false
+    },
+    {
+     "description": "zero is not a boolean",
+     "data": 0,
+     "valid": false
+    },
+    {
+     "description": "a float is not a boolean",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "a string is not a boolean",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "an empty string is not a boolean",
+     "data": "",
+     "valid": false
+    },
+    {
+     "description": "an object is not a boolean",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "an array is not a boolean",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "true is a boolean",
+     "data": true,
+     "valid": true
+    },
+    {
+     "description": "false is a boolean",
+     "data": false,
+     "valid": true
+    },
+    {
+     "description": "null is not a boolean",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "null type matches only the null object",
+   "schema": {
+    "type": "null"
+   },
+   "tests": [
+    {
+     "description": "an integer is not null",
+     "data": 1,
+     "valid": false
+    },
+    {
+     "description": "a float is not null",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "zero is not null",
+     "data": 0,
+     "valid": false
+    },
+    {
+     "description": "a string is not null",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "an empty string is not null",
+     "data": "",
+     "valid": false
+    },
+    {
+     "description": "an object is not null",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "an array is not null",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "true is not null",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "false is not null",
+     "data": false,
+     "valid": false
+    },
+    {
+     "description": "null is null",
+     "data": null,
+     "valid": true
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "type as array with one item",
+   "schema": {
+    "type": [
+     "string"
+    ]
+   },
+   "tests": [
+    {
+     "description": "string is valid",
+     "data": "foo",
+     "valid": true
+    },
+    {
+     "description": "number is invalid",
+     "data": 123,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "multiple types can be specified in an array",
+   "schema": {
+    "type": [
+     "integer",
+     "string"
+    ]
+   },
+   "tests": [
+    {
+     "description": "an integer is valid",
+     "data": 1,
+     "valid": true
+    },
+    {
+     "description": "a string is valid",
+     "data": "foo",
+     "valid": true
+    },
+    {
+     "description": "a float is invalid",
+     "data": 1.1,
+     "valid": false
+    },
+    {
+     "description": "an object is invalid",
+     "data": {},
+     "valid": false
+    },
+    {
+     "description": "an array is invalid",
+     "data": [],
+     "valid": false
+    },
+    {
+     "description": "a boolean is invalid",
+     "data": true,
+     "valid": false
+    },
+    {
+     "description": "null is invalid",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "type: array or object",
+   "schema": {
+    "type": [
+     "array",
+     "object"
+    ]
+   },
+   "tests": [
+    {
+     "description": "array is valid",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "valid": true
+    },
+    {
+     "description": "object is valid",
+     "data": {
+      "foo": 123
+     },
+     "valid": true
+    },
+    {
+     "description": "number is invalid",
+     "data": 123,
+     "valid": false
+    },
+    {
+     "description": "string is invalid",
+     "data": "foo",
+     "valid": false
+    },
+    {
+     "description": "null is invalid",
+     "data": null,
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "type: array, object or null",
+   "schema": {
+    "type": [
+     "array",
+     "object",
+     "null"
+    ]
+   },
+   "tests": [
+    {
+     "description": "array is valid",
+     "data": [
+      1,
+      2,
+      3
+     ],
+     "valid": true
+    },
+    {
+     "description": "object is valid",
+     "data": {
+      "foo": 123
+     },
+     "valid": true
+    },
+    {
+     "description": "null is valid",
+     "data": null,
+     "valid": true
+    },
+    {
+     "description": "number is invalid",
+     "data": 123,
+     "valid": false
+    },
+    {
+     "description": "string is invalid",
+     "data": "foo",
+     "valid": false
+    }
+   ],
+   "file": "type.json"
+  },
+  {
+   "description": "uniqueItems validation",
+   "schema": {
+    "uniqueItems": true
+   },
+   "tests": [
+    {
+     "description": "unique array of integers is valid",
+     "data": [
+      1,
+      2
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of integers is invalid",
+     "data": [
+      1,
+      1
+     ],
+     "valid": false
+    },
+    {
+     "description": "non-unique array of more than two integers is invalid",
+     "data": [
+      1,
+      2,
+      1
+     ],
+     "valid": false
+    },
+    {
+     "description": "numbers are unique if mathematically unequal",
+     "data": [
+      1.0,
+      1.0,
+      1
+     ],
+     "valid": false
+    },
+    {
+     "description": "false is not equal to zero",
+     "data": [
+      0,
+      false
+     ],
+     "valid": true
+    },
+    {
+     "description": "true is not equal to one",
+     "data": [
+      1,
+      true
+     ],
+     "valid": true
+    },
+    {
+     "description": "unique array of strings is valid",
+     "data": [
+      "foo",
+      "bar",
+      "baz"
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of strings is invalid",
+     "data": [
+      "foo",
+      "bar",
+      "foo"
+     ],
+     "valid": false
+    },
+    {
+     "description": "unique array of objects is valid",
+     "data": [
+      {
+       "foo": "bar"
+      },
+      {
+       "foo": "baz"
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of objects is invalid",
+     "data": [
+      {
+       "foo": "bar"
+      },
+      {
+       "foo": "bar"
+      }
+     ],
+     "valid": false
+    },
+    {
+     "description": "property order of array of objects is ignored",
+     "data": [
+      {
+       "foo": "bar",
+       "bar": "foo"
+      },
+      {
+       "bar": "foo",
+       "foo": "bar"
+      }
+     ],
+     "valid": false
+    },
+    {
+     "description": "unique array of nested objects is valid",
+     "data": [
+      {
+       "foo": {
+        "bar": {
+         "baz": true
+        }
+       }
+      },
+      {
+       "foo": {
+        "bar": {
+         "baz": false
+        }
+       }
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of nested objects is invalid",
+     "data": [
+      {
+       "foo": {
+        "bar": {
+         "baz": true
+        }
+       }
+      },
+      {
+       "foo": {
+        "bar": {
+         "baz": true
+        }
+       }
+      }
+     ],
+     "valid": false
+    },
+    {
+     "description": "unique array of arrays is valid",
+     "data": [
+      [
+       "foo"
+      ],
+      [
+       "bar"
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of arrays is invalid",
+     "data": [
+      [
+       "foo"
+      ],
+      [
+       "foo"
+      ]
+     ],
+     "valid": false
+    },
+    {
+     "description": "non-unique array of more than two arrays is invalid",
+     "data": [
+      [
+       "foo"
+      ],
+      [
+       "bar"
+      ],
+      [
+       "foo"
+      ]
+     ],
+     "valid": false
+    },
+    {
+     "description": "[1] and [true] are unique",
+     "data": [
+      [
+       1
+      ],
+      [
+       true
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "[0] and [false] are unique",
+     "data": [
+      [
+       0
+      ],
+      [
+       false
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "nested [1] and [true] are unique",
+     "data": [
+      [
+       [
+        1
+       ],
+       "foo"
+      ],
+      [
+       [
+        true
+       ],
+       "foo"
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "nested [0] and [false] are unique",
+     "data": [
+      [
+       [
+        0
+       ],
+       "foo"
+      ],
+      [
+       [
+        false
+       ],
+       "foo"
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "unique heterogeneous types are valid",
+     "data": [
+      {},
+      [
+       1
+      ],
+      true,
+      null,
+      1,
+      "{}"
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique heterogeneous types are invalid",
+     "data": [
+      {},
+      [
+       1
+      ],
+      true,
+      null,
+      {},
+      1
+     ],
+     "valid": false
+    },
+    {
+     "description": "different objects are unique",
+     "data": [
+      {
+       "a": 1,
+       "b": 2
+      },
+      {
+       "a": 2,
+       "b": 1
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "objects are non-unique despite key order",
+     "data": [
+      {
+       "a": 1,
+       "b": 2
+      },
+      {
+       "b": 2,
+       "a": 1
+      }
+     ],
+     "valid": false
+    },
+    {
+     "description": "{\"a\": false} and {\"a\": 0} are unique",
+     "data": [
+      {
+       "a": false
+      },
+      {
+       "a": 0
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "{\"a\": true} and {\"a\": 1} are unique",
+     "data": [
+      {
+       "a": true
+      },
+      {
+       "a": 1
+      }
+     ],
+     "valid": true
+    }
+   ],
+   "file": "uniqueItems.json"
+  },
+  {
+   "description": "uniqueItems=false validation",
+   "schema": {
+    "uniqueItems": false
+   },
+   "tests": [
+    {
+     "description": "unique array of integers is valid",
+     "data": [
+      1,
+      2
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of integers is valid",
+     "data": [
+      1,
+      1
+     ],
+     "valid": true
+    },
+    {
+     "description": "numbers are unique if mathematically unequal",
+     "data": [
+      1.0,
+      1.0,
+      1
+     ],
+     "valid": true
+    },
+    {
+     "description": "false is not equal to zero",
+     "data": [
+      0,
+      false
+     ],
+     "valid": true
+    },
+    {
+     "description": "true is not equal to one",
+     "data": [
+      1,
+      true
+     ],
+     "valid": true
+    },
+    {
+     "description": "unique array of objects is valid",
+     "data": [
+      {
+       "foo": "bar"
+      },
+      {
+       "foo": "baz"
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of objects is valid",
+     "data": [
+      {
+       "foo": "bar"
+      },
+      {
+       "foo": "bar"
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "unique array of nested objects is valid",
+     "data": [
+      {
+       "foo": {
+        "bar": {
+         "baz": true
+        }
+       }
+      },
+      {
+       "foo": {
+        "bar": {
+         "baz": false
+        }
+       }
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of nested objects is valid",
+     "data": [
+      {
+       "foo": {
+        "bar": {
+         "baz": true
+        }
+       }
+      },
+      {
+       "foo": {
+        "bar": {
+         "baz": true
+        }
+       }
+      }
+     ],
+     "valid": true
+    },
+    {
+     "description": "unique array of arrays is valid",
+     "data": [
+      [
+       "foo"
+      ],
+      [
+       "bar"
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique array of arrays is valid",
+     "data": [
+      [
+       "foo"
+      ],
+      [
+       "foo"
+      ]
+     ],
+     "valid": true
+    },
+    {
+     "description": "unique heterogeneous types are valid",
+     "data": [
+      {},
+      [
+       1
+      ],
+      true,
+      null,
+      1
+     ],
+     "valid": true
+    },
+    {
+     "description": "non-unique heterogeneous types are valid",
+     "data": [
+      {},
+      [
+       1
+      ],
+      true,
+      null,
+      {},
+      1
+     ],
+     "valid": true
+    }
+   ],
+   "file": "uniqueItems.json"
+  },
+  {
+   "description": "uniqueItems with strings that are JavaScript object property names",
+   "comment": "Ensure JS implementations don't track the items they've seen in a plain object, where __proto__ can't be stored as a key.",
+   "schema": {
+    "items": {
+     "type": "string"
+    },
+    "uniqueItems": true
+   },
+   "tests": [
+    {
+     "description": "repeated __proto__ is invalid",
+     "data": [
+      "__proto__",
+      "__proto__"
+     ],
+     "valid": false
+    },
+    {
+     "description": "repeated toString is invalid",
+     "data": [
+      "toString",
+      "toString"
+     ],
+     "valid": false
+    },
+    {
+     "description": "distinct property names are valid",
+     "data": [
+      "__proto__",
+      "toString",
+      "constructor"
+     ],
+     "valid": true
+    }
+   ],
+   "file": "uniqueItems.json"
+  }
+ ]
+}

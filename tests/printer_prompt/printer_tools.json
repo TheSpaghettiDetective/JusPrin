@@ -8,11 +8,13 @@
         "body": {
           "description": "Plain text or Markdown, a few short paragraphs.",
           "maxLength": 8192,
+          "minLength": 1,
           "type": "string"
         },
         "title": {
           "description": "One line naming the problem, such as the printer and what failed.",
           "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -33,11 +35,17 @@
       "properties": {
         "catalogId": {
           "description": "Copied exactly from the printer list.",
+          "maxLength": 2048,
           "type": "string"
         },
         "nozzle": {
           "description": "Nozzle size in mm, only when the person or a photo said it.",
-          "type": "number"
+          "maximum": 5,
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [
@@ -56,6 +64,8 @@
       "properties": {
         "deviceId": {
           "description": "From printer_connection_status's candidates.",
+          "maxLength": 2048,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -75,9 +85,16 @@
       "properties": {
         "nozzle": {
           "description": "The nozzle size now on it, in mm.",
-          "type": "number"
+          "maximum": 5,
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "printerName": {
+          "maxLength": 2048,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -109,8 +126,9 @@
       "additionalProperties": false,
       "properties": {
         "address": {
-          "description": "The print host's address, an IP address or a name, with its port when it has one.",
+          "description": "The print host's address, an IP address or a name, with its port when it has one. Without an address, ask the person for it, and call this once there is one.",
           "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         },
         "ask": {
@@ -168,13 +186,21 @@
         "catalogIds": {
           "description": "1 to 3 ids, copied exactly from the printer list.",
           "items": {
+            "maxLength": 256,
+            "minLength": 1,
             "type": "string"
           },
+          "minItems": 1,
           "type": "array"
         },
         "nozzle": {
           "description": "Nozzle size in mm, only when the person or a photo said it.",
-          "type": "number"
+          "maximum": 5,
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [
@@ -208,11 +234,13 @@
           "type": "integer"
         },
         "expectedSessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "persistAs": {
           "description": "Not for object. Save the changed preset under this name, as the app's Save does: its own name overwrites it; another name saves a copy, which is used in its place from then on. A preset that comes with the app cannot be overwritten (read_only_preset): save a copy, under the name the issue suggests unless the user gave one. Without persistAs the change is part of this project: it is kept with the project and used when it slices, and the person has nothing to save. Save a preset only when the person wants these settings for other projects, or your instructions say to. A preset other than the one being edited changes only by being saved.",
           "maxLength": 2048,
+          "minLength": 1,
           "type": "string"
         },
         "scope": {
@@ -230,9 +258,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -283,9 +314,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -323,6 +357,7 @@
         "persistAs": {
           "description": "Not for object. Save the changed preset under this name, as the app's Save does: its own name overwrites it; another name saves a copy, which is used in its place from then on. A preset that comes with the app cannot be overwritten (read_only_preset): save a copy, under the name the issue suggests unless the user gave one. Without persistAs the change is part of this project: it is kept with the project and used when it slices, and the person has nothing to save. Save a preset only when the person wants these settings for other projects, or your instructions say to. A preset other than the one being edited changes only by being saved.",
           "maxLength": 2048,
+          "minLength": 1,
           "type": "string"
         },
         "scope": {
@@ -340,9 +375,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -394,9 +432,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -423,6 +464,8 @@
       "additionalProperties": false,
       "properties": {
         "attachmentId": {
+          "maxLength": 512,
+          "minLength": 1,
           "type": "string"
         },
         "count": {
@@ -439,6 +482,7 @@
           "type": "string"
         },
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "view": {

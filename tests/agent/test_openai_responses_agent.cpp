@@ -1054,7 +1054,9 @@ TEST_CASE("the in-app catalog's per-turn size is recorded", "[agent][openai][bud
     const auto  bytes = body["tools"].dump().size();
     WARN("in-app tool definitions: " << body["tools"].size() << ", " << bytes << " bytes");
     CHECK(body["tools"].size() <= 40);
-    CHECK(bytes <= 48 * 1024); // a tripwire, as the MCP catalog's
+    // 52 KiB since every tool's schema states its limits (about 3 KB),
+    // which is how a refused call learns the rule it broke.
+    CHECK(bytes <= 52 * 1024); // a tripwire, as the MCP catalog's
 }
 
 TEST_CASE("an image result follows its function output as an image input", "[agent][openai][image]")

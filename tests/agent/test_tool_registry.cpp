@@ -5,6 +5,8 @@
 #include "../jusprin_support/FakeWorkspace.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <fstream>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -26,7 +28,7 @@ bool structurally_valid_schema(const json& schema)
             return false;
     for (const auto& property : schema["properties"].items())
         if (!property.value().is_object() || !property.value().contains("type") ||
-            !property.value()["type"].is_string())
+            !(property.value()["type"].is_string() || property.value()["type"].is_array()))
             return false;
     return true;
 }
@@ -132,7 +134,7 @@ TEST_CASE("Settings schemas validate canonical results and argument decoding is 
     CHECK_FALSE(registry.validate_call(preview_tool, R"({"scope":"process","changes":{"wall_loops":null}})").valid());
     CHECK_FALSE(registry.validate_call(*registry.find("settings_apply_patch"), R"({"scope":"process","changes":{"wall_loops":4}})").valid());
     auto unsupported = preview_tool;
-    unsupported.output_schema["maximum"] = 1;
+    unsupported.output_schema["format"] = "uri";
     CHECK_THROWS_AS(registry.validate_output(unsupported, settings_preview_result({}, SettingsScope::Process, snapshot)), std::logic_error);
     CHECK(registry.activity_title(*registry.find("settings_apply_patch"), decoded.arguments_json).english.find("wall_loops") != std::string::npos);
 }
@@ -173,7 +175,7 @@ TEST_CASE("every settings call names its scope, and each scope takes exactly its
 
     const auto refused = registry.validate_call(*registry.find("settings_get"), json{{"scope", "printer"}, {"keys", {"x"}}}.dump());
     REQUIRE(refused.error);
-    CHECK(refused.error->message.find("target.preset") != std::string::npos);
+    CHECK(refused.error->message == R"(scope printer takes target {"preset": "<name>"}, the preset's exact name.)");
     CHECK(refused.error->message.find("not a string") == std::string::npos);
     // DeepSeek V4 Flash sends the object as JSON text, and sent it again after
     // the message only named its fields.
@@ -195,7 +197,7 @@ TEST_CASE("a settings call over its count is refused with the count, not with sc
     const auto patch = registry.validate_call(*registry.find("settings_preview_patch"),
                                               json{{"scope", "process"}, {"changes", changes}}.dump());
     REQUIRE(patch.error);
-    CHECK(patch.error->message.find("changes has 34 entries, and it takes at most 32.") != std::string::npos);
+    CHECK(patch.error->message.find("changes has 34 entries; it takes at most 32.") != std::string::npos);
     CHECK(patch.error->message.find("scope process takes no target") == std::string::npos);
 
     json keys = json::array();
@@ -203,13 +205,13 @@ TEST_CASE("a settings call over its count is refused with the count, not with sc
         keys.push_back("key_" + std::to_string(i));
     const auto read = registry.validate_call(*registry.find("settings_get"), json{{"scope", "process"}, {"keys", keys}}.dump());
     REQUIRE(read.error);
-    CHECK(read.error->message.find("keys has 33 entries, and it takes at most 32.") != std::string::npos);
+    CHECK(read.error->message.find("keys has 33 entries; it takes at most 32.") != std::string::npos);
 
     const auto empty = registry.validate_call(*registry.find("settings_apply_patch"),
                                               json{{"scope", "process"}, {"changes", json::object()}, {"expectedSessionId", "1"},
                                                    {"expectedRevision", 1}}.dump());
     REQUIRE(empty.error);
-    CHECK(empty.error->message.find("changes has 0 entries, and it takes at least 1.") != std::string::npos);
+    CHECK(empty.error->message.find("changes has 0 entries; it takes at least 1.") != std::string::npos);
 
     // A wrong target still gets the advice, and no count.
     const auto target = registry.validate_call(*registry.find("settings_preview_patch"),
@@ -219,26 +221,17 @@ TEST_CASE("a settings call over its count is refused with the count, not with sc
     CHECK(target.error->message.find("entries") == std::string::npos);
 }
 
-TEST_CASE("a count over its limit that a refusal does not name is told apart for a report", "[tools][registry][validation]")
+TEST_CASE("a list over its count is refused with the count, naming the list", "[tools][registry][validation]")
 {
+    // A count the refusal did not name used to be reported to us instead; the
+    // model now reads it, so nothing is left to report.
     const auto& registry = ToolRegistry::instance();
     json objects = json::array();
     for (int i = 1; i <= 70; ++i)
         objects.push_back(json{{"objectId", std::to_string(i)}, {"quantity", 2}});
-    const ToolDefinition& layout = *registry.find("plate_layout");
-    const std::string     over   = json{{"sessionId", "1"}, {"objects", objects}}.dump();
-    REQUIRE_FALSE(registry.validate_call(layout, over).valid());
-    CHECK(registry.count_not_named(layout, over) == "objects has 70 entries, and it takes at most 64.");
-    CHECK(registry.count_not_named(layout, json{{"sessionId", "1"}, {"objects", json::array({objects[0]})}}.dump()).empty());
-    CHECK(registry.count_not_named(layout, "not json").empty());
-
-    // The settings tools name their counts to the model; nothing is left over.
-    json changes = json::object();
-    for (int i = 0; i < 34; ++i)
-        changes["key_" + std::to_string(i)] = "1";
-    CHECK(registry.count_not_named(*registry.find("settings_preview_patch"),
-                                   json{{"scope", "process"}, {"changes", changes}}.dump())
-              .empty());
+    const auto refused = registry.validate_call(*registry.find("plate_layout"), json{{"sessionId", "1"}, {"objects", objects}}.dump());
+    REQUIRE_FALSE(refused.valid());
+    CHECK(refused.error->message == "objects has 70 entries; it takes at most 64.");
 }
 
 TEST_CASE("output validation understands closed vocabularies and string bounds", "[tools][registry][validation]")
@@ -266,7 +259,7 @@ TEST_CASE("output validation understands closed vocabularies and string bounds",
     definition.output_schema["properties"]["provenance"] = json{{"type", "integer"}, {"enum", json::array({1, 2})}};
     CHECK(registry.validate_output(definition, json{{"provenance", 2}, {"label", "front"}}));
     CHECK_FALSE(registry.validate_output(definition, json{{"provenance", 3}, {"label", "front"}}));
-    definition.output_schema["properties"]["label"]["pattern"] = "^f";
+    definition.output_schema["properties"]["label"]["format"] = "uri";
     CHECK_THROWS_AS(registry.validate_output(definition, json{{"provenance", 1}, {"label", "front"}}), std::logic_error);
 }
 
@@ -302,7 +295,7 @@ TEST_CASE("a setup_record purpose a little over the 60 characters asked for is t
     CHECK(definition.input_schema["properties"]["purpose"]["maxLength"] == 60);
     const auto refused = registry.validate_call(definition, nlohmann::json{{"purpose", accented + "é"}}.dump());
     REQUIRE_FALSE(refused.valid());
-    CHECK(refused.error->message.find("purpose is 121 characters, and it takes at most 60.") != std::string::npos);
+    CHECK(refused.error->message.find("purpose is 121 characters; it takes at most 60.") != std::string::npos);
 }
 
 TEST_CASE("an empty printer setup call is refused with the inputs it can take", "[tools][registry][validation]")
@@ -316,8 +309,92 @@ TEST_CASE("an empty printer setup call is refused with the inputs it can take", 
         CHECK(definition.input_schema.value("minProperties", 0) == 1);
         const auto refused = ToolRegistry::instance().validate_call(definition, "{}");
         REQUIRE_FALSE(refused.valid());
-        CHECK(refused.error->message.find("Give at least one of ") != std::string::npos);
+        CHECK(refused.error->message.find("The call needs at least 1 of ") != std::string::npos);
         CHECK(refused.error->message.find("printerPreset") != std::string::npos);
         CHECK(ToolRegistry::instance().validate_call(definition, R"({"plateType":"Textured PEI Plate"})").valid());
     }
+}
+
+TEST_CASE("a refused call is told which rule it broke", "[tools][registry][validation]")
+{
+    // A refusal that names nothing leaves the model repeating the same call
+    // until the reply ends. Each row is a call whose rule lives only in the
+    // check, and a word the refusal must name.
+    struct Case {
+        const char* tool;
+        const char* arguments;
+        const char* named;
+    };
+    const Case cases[] = {
+        // The real call, three times in one reply, on JusPrin 2.0.1.
+        {"plate_layout", R"({"sessionId":"5"})", "arrange"},
+        {"plate_layout", R"({"sessionId":"5","objects":[{"objectId":"1","quantity":70}]})", "quantity"},
+        {"plate_layout", R"({"sessionId":"5","arrange":{"spacing":5}})", "spacing"},
+        {"object_repair", R"({"sessionId":"5","objectId":"abc"})", "objectId"},
+        {"view_render", R"({"widthPx":"800"})", "widthPx"},
+        {"object_place", R"({"sessionId":"5","objectId":"1","faceDown":"f1","autoOrient":true})", "autoOrient"},
+        {"object_merge", R"({"sessionId":"5","objectIds":["1","1"]})", "objectIds"},
+        {"export_file", R"({"sessionId":"5","kind":"project_3mf","plateId":"1"})", "plateId"},
+        {"calibration_generate", R"({"test":"temperature","start":230})", "end"},
+        {"settings_get", R"({"scope":"process","keys":[]})", "keys"},
+    };
+    const ToolRegistry& registry = ToolRegistry::instance();
+    for (const Case& c : cases) {
+        const auto refused = registry.validate_call(*registry.find(c.tool), c.arguments);
+        REQUIRE_FALSE(refused.valid());
+        const std::string& message = refused.error->message;
+        CAPTURE(c.tool, c.arguments, message);
+        CHECK(message.find("registered contract") == std::string::npos);
+        CHECK(message.find(c.named) != std::string::npos);
+    }
+}
+
+namespace {
+// The suite's schemas may leave out type and items, meaning any; the
+// registry's always state them. Any is every type, written out, to a depth
+// past the suite's deepest value.
+nlohmann::json any_value(int depth)
+{
+    nlohmann::json schema{{"type", nlohmann::json::array({"object", "array", "string", "number", "boolean", "null"})}};
+    if (depth > 0)
+        schema["items"] = any_value(depth - 1);
+    return schema;
+}
+
+nlohmann::json with_types(nlohmann::json schema)
+{
+    if (!schema.contains("type"))
+        schema["type"] = any_value(0)["type"];
+    if (schema.contains("properties"))
+        for (auto& item : schema["properties"].items())
+            item.value() = with_types(item.value());
+    schema["items"] = schema.contains("items") ? with_types(schema["items"]) : any_value(4);
+    if (schema.contains("additionalProperties") && schema["additionalProperties"].is_object())
+        schema["additionalProperties"] = with_types(schema["additionalProperties"]);
+    return schema;
+}
+} // namespace
+
+TEST_CASE("the argument check agrees with the official JSON Schema test suite", "[tools][registry][validation]")
+{
+    // The draft-07 cases for every keyword the registry's schemas use, from
+    // tests/data/json_schema_test_suite_draft7.json. A call's verdict comes
+    // from this walk, so it is held to the suite a library would be.
+    std::ifstream       file(std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/json_schema_test_suite_draft7.json");
+    const nlohmann::json suite = nlohmann::json::parse(file);
+    ToolDefinition       definition = *ToolRegistry::instance().find("workspace_inspect");
+    std::size_t          checked    = 0;
+    for (const nlohmann::json& group : suite["groups"]) {
+        definition.input_schema = with_types(group["schema"]);
+        for (const nlohmann::json& test : group["tests"]) {
+            // A whole number written as 1.0 is refused as an integer, as the
+            // app always has: the model's numbers are taken as they are written.
+            if (test["description"] == "a float with zero fractional part is an integer")
+                continue;
+            CAPTURE(group["file"], group["description"], test["description"], test["data"]);
+            CHECK(ToolRegistry::instance().validate_call(definition, test["data"].dump()).valid() == test["valid"].get<bool>());
+            ++checked;
+        }
+    }
+    CHECK(checked > 300);
 }

@@ -6,6 +6,8 @@
       "additionalProperties": false,
       "properties": {
         "handle": {
+          "maxLength": 64,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -96,6 +98,7 @@
         },
         "objectIds": {
           "items": {
+            "pattern": "^0*[1-9][0-9]*$",
             "type": "string"
           },
           "maxItems": 64,
@@ -106,12 +109,16 @@
           "type": "boolean"
         },
         "path": {
+          "maxLength": 1024,
+          "minLength": 1,
           "type": "string"
         },
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         }
       },
@@ -133,11 +140,13 @@
         "body": {
           "description": "Plain text or Markdown, a few short paragraphs.",
           "maxLength": 8192,
+          "minLength": 1,
           "type": "string"
         },
         "title": {
           "description": "One line naming the problem, such as the printer and what failed.",
           "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -157,9 +166,11 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "shapes": {
@@ -171,6 +182,7 @@
                   "type": "number"
                 },
                 "maxItems": 3,
+                "minItems": 3,
                 "type": "array"
               },
               "center": {
@@ -178,12 +190,15 @@
                   "type": "number"
                 },
                 "maxItems": 3,
+                "minItems": 3,
                 "type": "array"
               },
               "diameterMm": {
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               "lengthMm": {
+                "exclusiveMinimum": 0,
                 "type": "number"
               },
               "shape": {
@@ -198,6 +213,7 @@
                   "type": "number"
                 },
                 "maxItems": 3,
+                "minItems": 3,
                 "type": "array"
               },
               "type": {
@@ -239,8 +255,12 @@
         "candidates": {
           "items": {
             "additionalProperties": false,
+            "maxProperties": 1,
+            "minProperties": 1,
             "properties": {
               "faceDown": {
+                "maxLength": 64,
+                "minLength": 1,
                 "type": "string"
               },
               "up": {
@@ -248,6 +268,7 @@
                   "type": "number"
                 },
                 "maxItems": 3,
+                "minItems": 3,
                 "type": "array"
               }
             },
@@ -272,15 +293,20 @@
           },
           "maxItems": 6,
           "minItems": 1,
-          "type": "array"
+          "type": "array",
+          "uniqueItems": true
         },
         "measure": {
           "additionalProperties": false,
           "properties": {
             "from": {
+              "maxLength": 64,
+              "minLength": 1,
               "type": "string"
             },
             "to": {
+              "maxLength": 64,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -291,9 +317,11 @@
           "type": "object"
         },
         "objectId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         }
       },
@@ -314,6 +342,7 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "plane": {
@@ -335,6 +364,7 @@
                 "type": "number"
               },
               "maxItems": 3,
+              "minItems": 3,
               "type": "array"
             },
             "point": {
@@ -342,6 +372,7 @@
                 "type": "number"
               },
               "maxItems": 3,
+              "minItems": 3,
               "type": "array"
             }
           },
@@ -352,6 +383,7 @@
           "type": "object"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "shells": {
@@ -378,6 +410,7 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "plane": {
@@ -399,6 +432,7 @@
                 "type": "number"
               },
               "maxItems": 3,
+              "minItems": 3,
               "type": "array"
             },
             "point": {
@@ -406,6 +440,7 @@
                 "type": "number"
               },
               "maxItems": 3,
+              "minItems": 3,
               "type": "array"
             }
           },
@@ -416,6 +451,7 @@
           "type": "object"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "shells": {
@@ -442,12 +478,16 @@
       "additionalProperties": false,
       "properties": {
         "attachmentId": {
+          "maxLength": 1024,
+          "minLength": 1,
           "type": "string"
         },
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "unitConversion": {
@@ -478,6 +518,7 @@
             "additionalProperties": false,
             "properties": {
               "extruder": {
+                "maximum": 16,
                 "minimum": 1,
                 "type": "integer"
               },
@@ -489,6 +530,7 @@
                       "type": "number"
                     },
                     "maxItems": 3,
+                    "minItems": 3,
                     "type": "array"
                   },
                   "center": {
@@ -496,15 +538,20 @@
                       "type": "number"
                     },
                     "maxItems": 3,
+                    "minItems": 3,
                     "type": "array"
                   },
                   "diameterMm": {
+                    "exclusiveMinimum": 0,
                     "type": "number"
                   },
                   "handle": {
+                    "maxLength": 64,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "lengthMm": {
+                    "exclusiveMinimum": 0,
                     "type": "number"
                   },
                   "sizeMm": {
@@ -512,9 +559,12 @@
                       "type": "number"
                     },
                     "maxItems": 3,
+                    "minItems": 3,
                     "type": "array"
                   },
                   "toleranceDegrees": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 90,
                     "type": "number"
                   },
                   "type": {
@@ -533,6 +583,7 @@
                       "type": "number"
                     },
                     "maxItems": 3,
+                    "minItems": 3,
                     "type": "array"
                   }
                 },
@@ -558,9 +609,12 @@
                 "type": "string"
               },
               "objectId": {
+                "pattern": "^0*[1-9][0-9]*$",
                 "type": "string"
               },
               "regionId": {
+                "maxLength": 16,
+                "minLength": 1,
                 "type": "string"
               },
               "settings": {
@@ -572,6 +626,7 @@
                   ]
                 },
                 "maxProperties": 8,
+                "minProperties": 1,
                 "type": "object"
               }
             },
@@ -583,6 +638,7 @@
           "type": "array"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         }
       },
@@ -603,13 +659,16 @@
       "properties": {
         "objectIds": {
           "items": {
+            "pattern": "^0*[1-9][0-9]*$",
             "type": "string"
           },
           "maxItems": 16,
           "minItems": 2,
-          "type": "array"
+          "type": "array",
+          "uniqueItems": true
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         }
       },
@@ -641,6 +700,8 @@
           "type": "boolean"
         },
         "faceDown": {
+          "maxLength": 64,
+          "minLength": 1,
           "type": "string"
         },
         "instance": {
@@ -656,6 +717,7 @@
           "type": "string"
         },
         "objectId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "position": {
@@ -663,6 +725,7 @@
             "type": "number"
           },
           "maxItems": 2,
+          "minItems": 2,
           "type": "array"
         },
         "rotateDegrees": {
@@ -670,13 +733,16 @@
             "type": "number"
           },
           "maxItems": 3,
+          "minItems": 3,
           "type": "array"
         },
         "scale": {
           "items": {
+            "exclusiveMinimum": 0,
             "type": "number"
           },
           "maxItems": 3,
+          "minItems": 3,
           "type": "array"
         },
         "scaleTo": {
@@ -691,6 +757,7 @@
               "type": "string"
             },
             "sizeMm": {
+              "exclusiveMinimum": 0,
               "type": "number"
             }
           },
@@ -701,6 +768,7 @@
           "type": "object"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "unitsFix": {
@@ -727,9 +795,11 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         }
       },
@@ -755,9 +825,12 @@
               "type": "boolean"
             },
             "plateId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "spacingMm": {
+              "maximum": 100,
+              "minimum": 0,
               "type": "number"
             }
           },
@@ -767,24 +840,31 @@
         "objects": {
           "items": {
             "additionalProperties": false,
+            "minProperties": 2,
             "properties": {
               "enabled": {
                 "type": "boolean"
               },
               "extruder": {
+                "maximum": 16,
                 "minimum": 1,
                 "type": "integer"
               },
               "name": {
+                "maxLength": 256,
+                "minLength": 1,
                 "type": "string"
               },
               "objectId": {
+                "pattern": "^0*[1-9][0-9]*$",
                 "type": "string"
               },
               "plateId": {
+                "pattern": "^0*[1-9][0-9]*$",
                 "type": "string"
               },
               "quantity": {
+                "maximum": 64,
                 "minimum": 1,
                 "type": "integer"
               }
@@ -803,12 +883,17 @@
             "additionalProperties": false,
             "properties": {
               "bedType": {
+                "maxLength": 256,
+                "minLength": 1,
                 "type": "string"
               },
               "name": {
+                "maxLength": 256,
+                "minLength": 1,
                 "type": "string"
               },
               "plateId": {
+                "pattern": "^0*[1-9][0-9]*$",
                 "type": "string"
               }
             },
@@ -820,6 +905,7 @@
           "type": "array"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "userConfirmed": {
@@ -882,6 +968,7 @@
           "type": "string"
         },
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         }
       },
@@ -915,13 +1002,18 @@
             "additionalProperties": false,
             "properties": {
               "fact": {
+                "maxLength": 64,
+                "minLength": 1,
                 "type": "string"
               },
               "hours": {
+                "maximum": 720,
                 "minimum": 1,
                 "type": "integer"
               },
               "value": {
+                "maxLength": 256,
+                "minLength": 1,
                 "type": "string"
               }
             },
@@ -946,6 +1038,8 @@
         },
         "filamentPresets": {
           "items": {
+            "maxLength": 256,
+            "minLength": 1,
             "type": "string"
           },
           "maxItems": 16,
@@ -953,12 +1047,18 @@
           "type": "array"
         },
         "plateType": {
+          "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         },
         "printerPreset": {
+          "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         },
         "processPreset": {
+          "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         },
         "userConfirmed": {
@@ -989,6 +1089,8 @@
         },
         "filamentPresets": {
           "items": {
+            "maxLength": 256,
+            "minLength": 1,
             "type": "string"
           },
           "maxItems": 16,
@@ -996,12 +1098,18 @@
           "type": "array"
         },
         "plateType": {
+          "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         },
         "printerPreset": {
+          "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         },
         "processPreset": {
+          "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -1018,6 +1126,8 @@
       "additionalProperties": false,
       "properties": {
         "id": {
+          "maxLength": 512,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -1038,21 +1148,27 @@
         "items": {
           "items": {
             "additionalProperties": false,
+            "minProperties": 1,
             "properties": {
               "instance": {
                 "minimum": 0,
                 "type": "integer"
               },
               "objectId": {
+                "pattern": "^0*[1-9][0-9]*$",
                 "type": "string"
               },
               "partId": {
+                "pattern": "^0*[1-9][0-9]*$",
                 "type": "string"
               },
               "plateId": {
+                "pattern": "^0*[1-9][0-9]*$",
                 "type": "string"
               },
               "regionId": {
+                "maxLength": 16,
+                "minLength": 1,
                 "type": "string"
               }
             },
@@ -1064,6 +1180,7 @@
           "type": "array"
         },
         "sessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         }
       },
@@ -1104,6 +1221,7 @@
         },
         "path": {
           "maxLength": 1024,
+          "minLength": 1,
           "type": "string"
         },
         "unitConversion": {
@@ -1143,11 +1261,13 @@
           "type": "integer"
         },
         "expectedSessionId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "persistAs": {
           "description": "Not for object. Save the changed preset under this name, as the app's Save does: its own name overwrites it; another name saves a copy, which is used in its place from then on. A preset that comes with the app cannot be overwritten (read_only_preset): save a copy, under the name the issue suggests unless the user gave one. Without persistAs the change is part of this project: it is kept with the project and used when it slices, and the person has nothing to save. Save a preset only when the person wants these settings for other projects, or your instructions say to. A preset other than the one being edited changes only by being saved.",
           "maxLength": 2048,
+          "minLength": 1,
           "type": "string"
         },
         "scope": {
@@ -1165,9 +1285,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1218,9 +1341,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1258,6 +1384,7 @@
         "persistAs": {
           "description": "Not for object. Save the changed preset under this name, as the app's Save does: its own name overwrites it; another name saves a copy, which is used in its place from then on. A preset that comes with the app cannot be overwritten (read_only_preset): save a copy, under the name the issue suggests unless the user gave one. Without persistAs the change is part of this project: it is kept with the project and used when it slices, and the person has nothing to save. Save a preset only when the person wants these settings for other projects, or your instructions say to. A preset other than the one being edited changes only by being saved.",
           "maxLength": 2048,
+          "minLength": 1,
           "type": "string"
         },
         "scope": {
@@ -1275,9 +1402,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1329,9 +1459,12 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
+              "pattern": "^0*[1-9][0-9]*$",
               "type": "string"
             },
             "preset": {
+              "maxLength": 2048,
+              "minLength": 1,
               "type": "string"
             }
           },
@@ -1366,13 +1499,17 @@
                 "type": "string"
               },
               "confidence": {
+                "maxLength": 2048,
                 "type": "string"
               },
               "statement": {
                 "maxLength": 2048,
+                "minLength": 1,
                 "type": "string"
               },
               "topic": {
+                "maxLength": 2048,
+                "minLength": 1,
                 "type": "string"
               }
             },
@@ -1387,10 +1524,12 @@
         },
         "headline": {
           "maxLength": 2048,
+          "minLength": 1,
           "type": "string"
         },
         "purpose": {
           "maxLength": 60,
+          "minLength": 1,
           "type": "string"
         },
         "risks": {
@@ -1423,6 +1562,8 @@
       "additionalProperties": false,
       "properties": {
         "name": {
+          "maxLength": 256,
+          "minLength": 1,
           "type": "string"
         }
       },
@@ -1441,6 +1582,8 @@
       "additionalProperties": false,
       "properties": {
         "attachmentId": {
+          "maxLength": 512,
+          "minLength": 1,
           "type": "string"
         },
         "count": {
@@ -1457,6 +1600,7 @@
           "type": "string"
         },
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "view": {
@@ -1483,6 +1627,7 @@
       "additionalProperties": false,
       "properties": {
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "sections": {
@@ -1499,7 +1644,9 @@
             "type": "string"
           },
           "maxItems": 7,
-          "type": "array"
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
         }
       },
       "required": [],
@@ -1515,6 +1662,7 @@
       "additionalProperties": false,
       "properties": {
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "preempt": {
@@ -1539,6 +1687,7 @@
           "type": "integer"
         },
         "plateId": {
+          "pattern": "^0*[1-9][0-9]*$",
           "type": "string"
         },
         "view": {
@@ -1587,7 +1736,9 @@
             "type": "string"
           },
           "maxItems": 7,
-          "type": "array"
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
         }
       },
       "required": [],

@@ -2588,11 +2588,12 @@ TEST_CASE("a settings patch survives model edits after its preview, but not a se
     // A refused call says what is wrong with it.
     const auto refused = registry.validate_call(*registry.find("settings_preview_patch"), json{{"scope", "process"}, {"changes", {{"wall_loops", 3}}}, {"intent", "x"}}.dump());
     REQUIRE_FALSE(refused.valid());
-    CHECK(refused.error->message.find("Not a parameter of this tool: intent.") != std::string::npos);
-    CHECK(registry.validate_call(*registry.find("settings_preview_patch"), "{}").error->message.find("Missing: scope, changes.") != std::string::npos);
-    const auto opening = registry.validate_call(*registry.find("project_open"), R"({"path":"C:/a.stl","new":true,"unitConversion":"feet"})");
-    CHECK(opening.error->message.find(R"(unitConversion must be one of ["keep","inches"].)") != std::string::npos);
-    CHECK(opening.error->message.find("Give exactly one of path and new.") != std::string::npos);
+    CHECK(refused.error->message.find("intent is not a parameter of this tool") != std::string::npos);
+    CHECK(registry.validate_call(*registry.find("settings_preview_patch"), "{}").error->message == "The call needs scope, changes.");
+    const auto opening = registry.validate_call(*registry.find("project_open"), R"({"path":"C:/a.stl","unitConversion":"feet"})");
+    CHECK(opening.error->message == R"(unitConversion is "feet"; it takes one of keep, inches.)");
+    const auto both = registry.validate_call(*registry.find("project_open"), R"({"path":"C:/a.stl","new":true})");
+    CHECK(both.error->message == "project_open takes exactly one of path and new.");
 }
 
 namespace {

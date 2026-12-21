@@ -247,7 +247,7 @@ class ThroughTheCli(unittest.TestCase):
         self.assertEqual(verdict, runner.PASS, detail)
         refused = json.loads(conversation(bodies[1])[-1]["content"][-1]["content"][0]["text"])
         self.assertEqual(refused["error"]["code"], "invalid_arguments")
-        self.assertIn("Not a parameter of this tool: sessionId.", refused["error"]["message"])
+        self.assertIn("sessionId is not a parameter of this tool", refused["error"]["message"])
 
     def test_a_point_on_a_new_message(self):
         """model-opened-unnamed: the person's message goes in whole, the
