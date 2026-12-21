@@ -476,6 +476,7 @@ void ProviderAgent::post()
 {
     m_sse_buffer.clear();
     m_service_request_id.clear();
+    m_reply_started = false;
     m_terminal_seen = false;
     m_busy = true;
     ++m_transcript.request_sequence;
@@ -710,6 +711,7 @@ void ProviderAgent::parse_available()
         if (!event.request_id.empty())
             m_service_request_id = event.request_id;
         if (event.kind == AgentHttpEvent::Kind::Data) {
+            m_reply_started = m_reply_started || !event.data.empty();
             m_sse_buffer += event.data;
             for (;;) {
                 const std::size_t lf_pos = m_sse_buffer.find("\n\n");
@@ -905,6 +907,12 @@ AgentError ProviderAgent::http_error(const AgentHttpEvent& event)
     // start.
     if (event.status < 400 && m_config.profile.on_this_computer)
         return expected(local_unreachable(m_config.profile.endpoint), "could not be reached", event.error);
+    // A JusPrin account's reply that had started and then broke off: the app
+    // reached JusPrin, so the break is in our server, the load balancer in
+    // front of it, or the person's network, and the app cannot tell which.
+    // Kenneth, 2026-12-21: "Treat it as ours".
+    if (event.status < 400 && m_config.profile.account_sign_in && m_reply_started)
+        unexpected("broke off its reply after it had started", event.error);
     if (event.status < 400)
         // TRN %1% is an AI provider, such as OpenAI.
         return expected({"network_error", Slic3r::format(translated(L("The AI request could not reach the %1% service.")), m_config.profile.display_name), true},

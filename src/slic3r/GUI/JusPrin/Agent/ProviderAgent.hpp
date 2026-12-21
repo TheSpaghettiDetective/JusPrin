@@ -187,6 +187,8 @@ private:
     std::uint64_t                         m_http_generation{0};
     // The service's id for the request in flight, once its headers came.
     std::string                           m_service_request_id;
+    // Part of the reply to the request in flight came in.
+    bool                                  m_reply_started{false};
     bool                                  m_busy{false};
     bool                                  m_waiting_for_tool{false};
     bool                                  m_terminal_seen{false};

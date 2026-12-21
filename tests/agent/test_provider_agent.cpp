@@ -473,6 +473,18 @@ TEST_CASE("a final SSE frame without a trailing delimiter is consumed", "[agent]
     CHECK_FALSE(h.agent->busy());
 }
 
+TEST_CASE("an own key's reply whose connection breaks partway is still the network's", "[agent][loop][errors]")
+{
+    Harness h;
+    REQUIRE(h.agent->start(request_fixture()));
+    h.fake->data(frame(json{{"text", "half"}}));
+    h.fake->error(0, "Failure when receiving data from the peer");
+    const auto event = h.poll_until(AgentEventKind::Failed);
+    REQUIRE(event);
+    REQUIRE(event->error);
+    CHECK(event->error->code == "network_error");
+}
+
 TEST_CASE("every call of a response runs in order and their results go back together, after the opaque turn",
           "[agent][loop][tools]")
 {

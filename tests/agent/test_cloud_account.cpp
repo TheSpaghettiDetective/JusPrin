@@ -1020,6 +1020,38 @@ TEST_CASE("the gateway's answers a person can act on are read by their code, and
     }
 }
 
+TEST_CASE("a JusPrin reply whose connection breaks after it started is ours; one that never started is the person's",
+          "[agent][account][errors]")
+{
+    for (const char* format : {kFormatAnthropic, kFormatResponses}) {
+        DYNAMIC_SECTION("format " << format)
+        {
+            const auto broken = [format](bool started) {
+                std::vector<AgentHttpRequest>             requests;
+                std::vector<IAgentHttpTransport::EventFn> callbacks;
+                AgentServicePtr                           agent = account_agent(format, requests, callbacks);
+                AgentRequest                              request;
+                JusPrinTest::kept_nowhere(request);
+                request.request_id = "turn-9";
+                request.user_text  = "hello";
+                REQUIRE(agent->start(request));
+                if (started)
+                    callbacks.back()(AgentHttpEvent{AgentHttpEvent::Kind::Data, ": the reply's first bytes\n\n", {}, 0});
+                // curl's words for a connection reset partway, with no HTTP status.
+                callbacks.back()(AgentHttpEvent{AgentHttpEvent::Kind::Error, {}, "Failure when receiving data from the peer", 0});
+                std::optional<AgentEvent> last = drain(*agent);
+                REQUIRE(last.has_value());
+                REQUIRE(last->error.has_value());
+                return *last->error;
+            };
+            CHECK_THROWS_WITH(broken(true), ContainsSubstring("broke off its reply after it had started") &&
+                                                ContainsSubstring("turn-9") &&
+                                                ContainsSubstring("Failure when receiving data from the peer"));
+            CHECK(broken(false).code == "network_error");
+        }
+    }
+}
+
 TEST_CASE("the gateway's refusals read as the account's, not a key's", "[agent][account]")
 {
     std::vector<AgentHttpRequest>             requests;
