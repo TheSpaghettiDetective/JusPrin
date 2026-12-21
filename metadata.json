@@ -1,0 +1,29 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MAC7PDZWF9NZW5S280AM59WM",
+  "strategy": "manual-commit",
+  "branch": "mid-reply-break-is-ours",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "src/slic3r/GUI/JusPrin/Agent/ProviderAgent.cpp",
+    "src/slic3r/GUI/JusPrin/Agent/ProviderAgent.hpp",
+    "tests/agent/test_cloud_account.cpp",
+    "tests/agent/test_provider_agent.cpp"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 2372,
+    "cache_creation_tokens": 1085949,
+    "cache_read_tokens": 31084162,
+    "output_tokens": 72773,
+    "api_call_count": 117
+  }
+}
