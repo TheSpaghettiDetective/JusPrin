@@ -1,0 +1,27 @@
+{
+  "cli_version": "0.10.5",
+  "checkpoint_id": "01MADJGAMMY16SZYD9EBM0J87A",
+  "strategy": "manual-commit",
+  "branch": "claude/dazzling-goldwasser-e9de1d",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "tests/printer_prompt/run_prompt_tests.py",
+    "tests/project_prompt/run_prompt_tests.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 2,
+    "cache_creation_tokens": 2372,
+    "cache_read_tokens": 340279,
+    "output_tokens": 603,
+    "api_call_count": 1
+  }
+}
