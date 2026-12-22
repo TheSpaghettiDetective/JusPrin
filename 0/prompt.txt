@@ -1,0 +1,550 @@
+You are working in the JusPrin desktop app repository at /Users/kenneth/Projects/JusPrin (base branch `jusprin-dev`). Read `AGENTS.md` in full first, especially its "Error handling" section, and follow it. Work in a git worktree under `/Users/kenneth/Projects/JusPrin/.claude/worktrees/` cut from `origin/jusprin-dev`. Do not push or merge without Kenneth's explicit yes.
+
+## The problem
+When the AI calls a tool with arguments the app will not accept, the app refuses the call and the message it sends back to the AI often does not say what is wrong. The AI then repeats the same call; after the third refusal in a reply, the reply ends with "Something went wrong on our side".
+
+Real case, Sentry JUSPRIN-APP-37 (issue id 2407, sentry.obico.io), JusPrin 2.0.1 on Windows, a real user, 2026-12-20: the AI called `plate_layout` with only `{"sessionId": "5"}` three times. The app requires at least one of `objects`, `plates` or `arrange`, but the tool's published schema marks only `sessionId` as required, and the refusal said only "The tool arguments do not match the registered contract." The AI had no way to learn what was missing.
+
+The cause is structural, in `src/slic3r/GUI/JusPrin/Agent/ToolRegistry.cpp`:
+- `valid_arguments` (about lines 240-923) is a hand-written check with about 106 `return false` points. It throws away the reason for every rejection.
+- `ToolRegistry::validate_call` (about line 2006) then guesses a message afterwards from the input schema: unknown keys, schema-`required` keys, enum, maxLength. Any rule that lives only in the hand-written check gets the bare sentence. Its comment says "the rest is in the schema the caller already has", which has never been true.
+- Five patches were added one Sentry issue at a time instead of fixing the cause: per-tool hint sentences for ProjectOpen and CalibrationGenerate, PrinterHostConnect, maxLength (JUSPRIN-APP-A, commit a142e0b4f3), settings counts and scope (JUSPRIN-APP-R, 2d57d9551f), and an empty call with minProperties (JUSPRIN-APP-2D, a3e2bf28a2). The original message design is commit e3300035487.
+- An audit on 2026-11-28 (session "Fix tool-call error handling in JusPrin") found this exact plate_layout case and wrote "the extra limits live in valid_arguments but not in the schema". When it was shown to Kenneth, it was shrunk into "limits the tool descriptions already state", so it was never fixed. Do not repeat that: when you find a structural cause, report it as structural, in full, and do not fold a counterexample into a case it does not fit.
+
+## What the rules already say (the code breaks them)
+- `agent-docs/jusprin/mcp-tool-extension-guide.md`, section "Errors should teach the next valid call": an error says what the problem is and includes the data the Agent needs to correct the call.
+- The same guide, "How to fix a result that hides the failure", rule 2: if the source gives nothing, say what the code tested or saw. Each rejection point in the check knows exactly what it tested.
+- Kenneth's ruling of 2026-10-17: a sentence belongs in the channel that fires when its situation arises. What is wrong with this call belongs in the refusal, not in the tool description or the prompt.
+- "Less is more" (Kenneth, 2026-11-16): the goal is less code and fewer special cases, not more wording tables. These messages are read by the model, not the person.
+- Text the model reads must never name Orca or OrcaSlicer (`AgentUI/src/wording.test.ts`; it does not see C++ strings, so check by hand).
+
+## The task
+1. **Sweep.** Find every place in JusPrin's own code (`src/slic3r/GUI/JusPrin/`, including Agent, Workspace, PrinterSetup, Shell, and the MCP bridge) where a tool call or tool argument is refused or fails and the reason the code knew is dropped or replaced by a guessed or generic sentence. Start with `valid_arguments`/`validate_call`, then look for the same pattern elsewhere: a check that returns only true/false or an empty optional, with a message built later or not at all. Leave files OrcaSlicer owns alone; list any case that needs one and Kenneth will decide.
+2. **One clean, consistent framework.** Kenneth's instruction: the existing patches are messy and inconsistent; replace them with a single mechanism rather than adding a sixth patch. The intent: each rule states its reason at the point where it rejects (for example the check returns the first failing rule's sentence, or a small result type), that sentence goes back to the AI unchanged, and the after-the-fact guessing in `validate_call` and every per-tool hint and Sentry-ID comment it carries are deleted. Where the published schema can express a rule (required, minItems/maxItems, minimum/maximum, enum, maxLength, minProperties), make the schema and the check agree, so the model is told the rule up front too; note that the guide says `valid_arguments` is what decides acceptance. Choose the design yourself, aim for less code than today, and keep it uniform across every tool. If you consider generating the check from the schema or the other way round, say what it would cost.
+3. **Wording.** One short sentence per rule, in the style of the existing good ones: what is wrong and what to send instead, e.g. "plate_layout needs at least one of objects, plates or arrange; arrange {} arranges every unlocked plate." Keep "Nothing was queued. Check the arguments against this tool's parameters and call it again." where it is appended today (ProviderAgent.cpp around line 662) unless your design makes it redundant.
+4. **Reproduce first, then fix.** Kenneth's rule: never apply a fix you have not reproduced. Add tests (in `tests/agent`) that call `validate_call` with the exact JUSPRIN-APP-37 arguments and with a representative call for each rule class, show the bare message before the change, and assert a message naming the rule after it. Existing tests that pin the old sentences must be updated to the new ones, not deleted.
+5. **Verify.** Build the Mac app, run the full agent test suite and the jusprin tests, run clang-tidy as AGENTS.md describes, and check the AgentUI wording test. Commit on your branch with a message a cold reader understands, quoting Kenneth's instruction.
+6. **Ask, don't assume.** Follow AGENTS.md "When it is not obvious, ask Kenneth one case at a time": start with "Decision needed:", one case at a time. Before writing much code, send Kenneth the framework design in a few sentences plus the sweep's list (grouped, with counts) and get a yes.
+7. **Sentry.** After the fix is committed, mark JUSPRIN-APP-37 (id 2407) "resolved in next release" via the API (`{"status":"resolved","statusDetails":{"inNextRelease":true}}`), confirm `statusDetails.inRelease` is the release currently live, and add a note starting with `**By Claude Code** — ` that names the commit, the cause and the fix. The Sentry API token is in `~/.claude/CLAUDE.md`. Then trash the issue's email in k@obico.io (use the obico-gmail skill; Gmail message id 1a29437d4766edac).
+
+Report back to Kenneth in plain sentences: what the problem was, the framework you built, how many rejection points and other paths changed, what you tested and the result, and what is left (including anything in OrcaSlicer-owned files).
+
+---
+
+<task-notification>
+<task-id>b92dsoawd</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/b92dsoawd.output</output-file>
+<status>completed</status>
+<summary>Background command "cat &gt;&gt; tests/agent/test_tool_registry.cpp &lt;&lt;'EOF'
+
+TEST_CASE("a refused call is told which rule it broke", "[tools][registry][validation]")
+{
+    // A refusal that names nothing leaves the model repeating the same call
+    // until the reply ends. Each row is a call whose rule lives only in the
+    // check, and a word the refusal must name.
+    struct Case {
+        const char* tool;
+        const char* arguments;
+        const char* named;
+    };
+    const Case cases[] = {
+
+
+... [1522 characters truncated] ...
+
+sPrin/.claude/worktrees/dazzling-goldwasser-e9de1d/build/arm64 --config Release --target agent_bridge_tests -- -j4 &gt; /private/tmp/claude/claude-502/s/296770218622/scratchpad/build1.log 2&gt;&amp;1; echo done $? &gt;&gt; /private/tmp/claude/claude-502/s/296770218622/scratchpad/build1.log)" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>af35a9e3727c75eb6</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/af35a9e3727c75eb6.output</output-file>
+<status>completed</status>
+<summary>Agent "Sweep tool refusal reason loss" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I found 22 places where the code knew a more specific reason than the model receives, plus 4 lesser ones. Quoted strings are exactly what the model gets. Line numbers are for the current worktree.
+
+## Agent/ToolExecutionCoordinator.cpp (6 dropped, about 50 fine)
+1. **:2635-2637 `print_dialog_open`**: `targets_sliced(before, plate, failure)` fills `failure`, which holds OrcaSlicer's own reason (message, setting, object). The model gets only "This plate has no valid slice. Slice it with slice_start first, then open the print dialog." By contrast, `slice_start` (:2697-2702) passes the same `failure` through.
+2. **:869-870 and :1211-1212 `object_import_file`, `project_open`**: three separate cases are tested here: path not absolute, no regular file at the path, and an `error_code` from `is_regular_file` (for example, permission denied). All three return "Give the absolute path of a file that exists."
+3. **:1940-1942 `project_delete_items`**: the code knows which region ids are missing (`removed` minus `regions`). The model gets "A named region is not in the project; read object_analyze's regions section."
+4. **:1668-1672 (every mutating tool)**: the code tested "session changed" separately from "revision moved". The model gets one sentence: "Nothing ran: the project changed after this call was made…"
+5. **:2503-2504 `printer_setup`**: the code has both the previewed and the current `setup_outcome` and could name what changed. The model gets "The presets changed since this setup was previewed. Preview it again."
+6. **:1274 and :2864 `settings_apply_patch`**: `settings_revision_holds` returns a bool covering three tests: session mismatch, revision newer than the workspace (the model made up a number), and revision older than the last settings change. All three get "The workspace changed. Read and preview again." The details do carry the four numbers, so this one is partial.
+
+Lesser: :1371 (`finish_pending`) and :2908 call `fail()` without `error-&gt;details_json`, so any details a surface tool sets are dropped. No surface sets details yet.
+
+## Agent/ProviderAgent.cpp (2 dropped, 1 fine)
+7. **:650-667**: `available` is false in three cases: no tool by that name exists, the tool exists but wasn't offered this turn, or the request is a title request (`m_kind != Reply`). All three get "There is no tool named \"X\" here. Nothing was queued…" Note the refusal listener at :658 is also given `"unknown_tool"`.
+8. **:672-675**: from the third bad call in a turn, `unexpected()` throws and ends the turn. The validation message for that call never reaches the model.
+
+## Agent/AgentHost.cpp (2 dropped, 3 fine)
+9. **:684-690 `object_import` (attachment resolver)**: three cases collapse to an empty string: no such record, wrong kind, and `stored_name` empty, which means the attachment failed and its `record.error` is known. The coordinator (:1886) then says "No model file attached in this chat has the id…"
+10. **:695-697 `slice_inspect`**: the same collapse for G-code attachments: "No G-code file attached in this chat has the id…"
+
+## Workspace/OrcaWorkspaceAdapter.cpp (7 dropped, about 80 fine)
+11. **:3833-3835 `settings_apply_patch`**: the code knows which key's `before` value differs. The model gets "A previewed setting changed. Read and preview again."
+12. **:3840-3842**: the code knows which change differs. The model gets "The patch no longer matches the preview."
+13. **:1608-1610 `printer_setup`**: only `issues.front().message` is kept. The issue's own code becomes `invalid_arguments` and the other issues are dropped.
+14. **:1659-1681 `printer_setup`**: these messages come from bool helpers in Shell/SetupCommands.cpp, so the reason is lost there:
+    - "The app did not select the plate."
+    - "The app did not add filament N."
+    - "The app did not select filament N."
+
+    `select_filament_preset` (SetupCommands.cpp:367-382) returns false for four different reasons: bad slot, preset missing, no tab, or the person declined to save unsaved filament edits.
+15. **:3792-3794 (filament preset removal)**: same cause: "The app did not switch the filament back to…"
+16. **:3007-3008 `object_import_file`**: four tests collapse: relative path, missing file, empty file, and `error`. The model gets "The model file must be an absolute path to a file with content."
+17. **:2820-2821 `project_open`**: the same collapse: "Open an absolute path to a file that exists."
+
+Lesser: :2968-2969 `calibration_generate` merges "no objects" with "mode mismatch" into "The app did not generate the test".
+
+## Workspace/OrcaOutputs.cpp (5 dropped, about 20 fine)
+18. **:206-207 `view_render`**: the code knows whether encoding failed or the picture was over the limit, and its size. The model gets "The rendered picture could not be encoded, or is over the size limit."
+19. **:252-253 `project_attachment_read`**: `bounded_image` returns a bool, so "could not decode" and "too large after re-encoding" both become "The app could not read that picture."
+20. **:228-230 `project_attachment_read`**: four cases become "The project has no attachment X…": id rejected (`..`, absolute path, JusPrin folder), not a regular file, `is_regular_file` error, outside the root.
+21. **:423-424 and :439-440 `export_file`**: the STL check merges "write_binary failed" with a size mismatch (likely a full disk) and drops `size_error`. The preset file check drops `error.message()`.
+
+## Workspace/OrcaRegions.cpp (2 dropped, about 18 fine)
+22. **:200-202 and :208-209 `region_annotate`**: several cases become "H is not a feature of OBJ": handle unparseable, handle belongs to a different object, bad volume, plane or feature out of range.
+23. **:297-298 `region_annotate`**: returns `key + ": " + refused` with no min, max or allowed list attached. The settings preview path attaches these at OrcaWorkspaceAdapter.cpp:3703-3704.
+
+## Workspace/OrcaSettings.hpp (cause of #23)
+- :87, :102, :106: "A value is outside the setting's bounds." (doesn't say which element), "Value is not in the allowed enum values." and "Value is outside the setting's bounds." name neither the value nor the limits. The preview path makes up for this; the region path doesn't.
+
+## PrinterSetup/OrcaPrinterBackend.cpp (2 dropped, about 20 fine)
+24. **:177-178 `printer_host_connect` (OctoPrint test)**: `catch (const std::exception&amp;)` drops `what()`; the model gets "Could not parse server response." The Moonraker version at :141-142 keeps it.
+25. **:425-426 `printer_add`, starting filament**: same `select_filament_preset` cause as #14: "The filament X could not be put in slot 1."
+
+Lesser: :904-907: if the host test throws or is cancelled, `tested()` is never called. The exception goes to the worker's report, and the pending tool call may never get any message.
+
+## Mcp/McpProtocol.cpp (refusals of a `tools/call` request; about 15 fine)
+26. **:143-145, :147-148, :151-152, :167-168**: each line folds several separate tests into one sentence:
+    - "Expected a JSON-RPC request with a string or integer ID." (five tests)
+    - "Missing or mismatched MCP headers…" (two tests)
+    - "Protocol version and client capabilities are required." (two tests)
+    - "Missing, malformed, or mismatched Mcp-Name header."
+
+Lesser, in Mcp/Bridge/Bridge.cpp: :169 drops the probe's failure reason ("JusPrin is open, but it did not answer…"). :156 plus McpDiscoveryFile.cpp:177-194 turn an unreadable or malformed discovery file into "Open JusPrin and a project…"
+
+## Looked at and fine (passes the specific reason through)
+- PrinterSetup/PrinterConversation.cpp: about 28 `refuse` and `ToolError` sites. Its `tool_output` at :659 drops `details_json`, but none of its tools set details.
+- Agent/ManufacturingHistory.cpp: 2.
+- Workspace/SettingsSupport.hpp: 3.
+- Workspace/OrcaReshape.cpp: about 13.
+- Agent/ToolResults.cpp: fine. `setting_issue_result` and `slice_failure_result` pass everything.
+- Agent/ToolErrors.hpp: a code list only.
+
+One mapping note: `workspace_error_code` (ToolExecutionCoordinator.cpp:84-86) reports `InvalidId` (id 0) as `not_found`, though the message is kept.
+
+## OrcaSlicer-owned code that returns no reason (listed only)
+- `Plater::select_object`: src/slic3r/GUI/Plater.hpp:424
+- `Plater::load_files` (an empty vector means failure): Plater.hpp:522
+- `Plater::export_3mf` (returns an int): Plater.hpp:662
+- `Plater::select_plate_by_hover_id`: Plater.hpp:936
+- `Tab::select_preset`: src/slic3r/GUI/Tab.hpp:369
+- `PresetBundle::apply_vendor_config`: src/libslic3r/PresetBundle.hpp:354. This is behind "The printer profile could not be installed" at Shell/SetupCommands.cpp:597-600.
+- `PresetCollection::clone_presets_for_filament`: src/libslic3r/Preset.hpp:657
+- `TriangleMesh::write_binary`: src/libslic3r/TriangleMesh.hpp:105
+- `ObjectList::can_merge_to_multipart_object`. This is behind "The app cannot merge these objects" at OrcaReshape.cpp:311.
+
+ToolErrors.hpp's own fix rule is "forward what the source gave, or say what the code tested". Everything I listed as dropped breaks that rule. The OrcaSlicer calls above are the cases where the code has nothing more to forward.</result>
+<usage><subagent_tokens>210459</subagent_tokens><tool_uses>73</tool_uses><duration_ms>296985</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b5nhx5ffv</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/b5nhx5ffv.output</output-file>
+<status>completed</status>
+<summary>Background command "sleep 240; tail -3 /private/tmp/claude/claude-502/s/296770218622/scratchpad/build1.log" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+What are some of the design options? What are the pros and cons? You can't just ask me a yes no for a randomly proposed solution, right?
+
+---
+
+<!-- reply 2 -->
+> hand-written check
+
+What do you mean by handwritten check?
+
+<!-- reply -->
+> Option 4: option 3 with a third-party validator. A new dependency, and the rules combining several fields still need our own code.
+
+Does it mean that there are already existing libraries that are created to address this very same issue? If so, how mature are they?
+
+---
+
+Do you think how likely it is for us to be the first one who has run into this very issue? If you don't think it's very likely, why don't we go out to search to see how other similar tools or other applications who have faced the similar issues solve this problem?
+
+---
+
+sunds like Pydantic is the best freamework available rn? if so, what's the arguments against using it?
+
+---
+
+so there is no mature c++ lib for this job?
+
+---
+
+built a POC for each of those three options, and afterwards do a report on which one works the best.
+
+---
+
+<task-notification>
+<task-id>a46d4c07980dc8a85</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/a46d4c07980dc8a85.output</output-file>
+<status>completed</status>
+<summary>Agent "Prototype: pboettch validator" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result># Prototype with pboettch/json-schema-validator 2.4.1
+
+The checker works with this library: same verdict as today on all 66 calls, and 42 of 43 refusals name what they should. It built against the app's own nlohmann (3.10.4) with no other copy, and the library gave no warnings. The weak spots are the order in which errors are found, the `not` rule, and messages the adapter has to parse as English text.
+
+Everything is in `/private/tmp/claude/claude-502/s/296770218622/scratchpad/poc/pboettch/`. The write-up is `/private/tmp/claude/claude-502/s/296770218622/scratchpad/poc/pboettch/findings.md`. Running `POC_RAW=1 ./poc ...` prints the library's raw first error instead of my sentence.
+
+## Measured
+
+**1. Per-field schemas (`completed.json`):** `Same verdict as today: 66/66; refusals naming what they should: 42/43`.
+- **Flagged row:** the "two problems" call (`sessionId: "x"` and quantity 99) says `objects[0].quantity is 99; it takes at most 64.` The library goes through an object's keys in the call's own order. nlohmann keeps object keys sorted, so `objects` is checked before `sessionId`. The first error is decided by alphabet, not by the schema.
+- **Weak but not flagged:** the call `objects: [{"quantity": 2}]` gets `objects[0] needs at least 2 of enabled, extruder, name, objectId, plateId, quantity.` The library checks minProperties before required, so the less useful error comes first. The row passes the scorer only because "objectId" is in the list.
+
+**2. With the conditional rules:** `66/66; 41/43`. It flags the same two-problems row, plus export_file.
+
+| Call | My sentence | Library's raw message |
+|---|---|---|
+| project_open with no arguments | `The call needs exactly one of path, new.` | `no subschema has succeeded, but one of them is required to validate. Type: oneOf, number of failed subschemas: 2` |
+| project_open with path and new | same sentence | `more than one subschema has succeeded, but exactly one of them is required to validate` |
+| calibration_generate temperature without end | `The call needs end.` | `at least one subschema has failed, but all of them are required to validate - required property 'end' not found in object` |
+| export_file project_3mf with plateId | `The call: the subschema has succeeded, but it is required to not validate.` | `at least one subschema has failed, but all of them are required to validate - the subschema has succeeded, but it is required to not validate` |
+
+The `not` error gives no key and no location below the top level, so nothing can name plateId.
+
+**3. Raw library output** (location | value sent | message):
+- quantity 70: `/objects/0/quantity | 70 | instance exceeds maximum of 64`
+- view "side": `/view | "side" | instance not found in required enum`
+- arrange with `spacing: 5`: `/arrange | {"spacing":5} | validation failed for additional property 'spacing': instance invalid as per false-schema`. The location is the parent object; the bad key appears only in the text.
+- arrange with `spacingMm: 150`: `/arrange/spacingMm | 150 | instance exceeds maximum of 100.0`
+- objectId "abc": `/objectId | "abc" | instance does not match regex pattern: ^0*[1-9][0-9]*$`
+- objectIds ["1","1"]: `/objectIds | ["1","1"] | items have to be unique for this array`
+- 121 × "é" purpose: `/purpose | "ééé…" | instance is too long as per maxLength: 120`
+
+**4. Speed:** 3.0 µs per call (two runs gave 3.07 and 3.01), and 3.3 µs with the conditional schemas.
+
+**5. Loading all published schemas:** `loaded 80, failed 0`.
+
+**6. Build:**
+- One `clang++ -O2` command for the driver and the library's 6 source files took 9.8 s wall clock.
+- The binary is 699 KB, 483 KB stripped.
+- The library produced 0 warnings with `-Wall -Wextra`, and with `-Wshadow` added. The only warning came from the shared driver (unused `argc`).
+- **For the app's build:** six .cpp files go into a target, or a small CMake target of our own. Left to its own CMake, it looks for an installed nlohmann or downloads 3.12.0.
+
+**7. Adapter size:** 145 lines, not counting blank or comment lines.
+- **Templates that needed a schema look-up:** 5 of the 11 — unknown key, wrong type, allowed words, list length, and too few properties. The library's messages don't carry the property names, expected type, allowed values or item limits. The oneOf sentence for the conditional rule also reads the schema.
+- **Parsed from the message text:** the required key, number limits, text-length limits and the pattern. A wording change in a later release would break those.
+- **Number limits:** they print as `100.0` for `number` fields, so the adapter strips the `.0`.
+
+**8. Text length counts characters (code points), not bytes.** Purposes of 61 and 120 "é" are accepted; 121 is refused.
+
+**9. Regex engine:** `std::regex` in ECMAScript mode, compiled when the schema loads. A compile-time switch (`JSON_SCHEMA_BOOST_REGEX`) moves it to boost::regex, which the app already ships. It cannot be swapped at run time.
+
+**11. Other surprises:**
+- `widthPx: 800.0` is refused for `"type": "integer"`, although JSON Schema draft-07 counts 800.0 as an integer.
+- Schemas are not checked when they load. `"type": "strin"` and `"maxLenght": 3` load with no error.
+- A schema that uses `format` fails to load unless a format checker is supplied. The error message leaves the format's name out: it ends in `…is present: ` followed by nothing.
+- A broken pattern fails at load: `The expression contained mismatched [ and ].`
+- The error handler cannot stop validation early. Every error is still computed and the adapter keeps only the first.
+
+## Read in docs and code, not tested
+
+**10. The project:**
+- **License:** MIT.
+- **Compilers and platforms:** CI builds on Linux with gcc, clang and Intel, at C++11 and C++23. Windows is covered with MSVC and clang-cl, both shared and static builds. There is no macOS job.
+- **nlohmann version:** 3.8.0 or newer is required, enforced by an `#error`. The README says the library and the code using it must be built with the same nlohmann version, otherwise linking fails.
+- **Vendoring:** it is meant to come in through CMake (`add_subdirectory`, FetchContent or `find_package`).
+- **Releases:** 2.1.0 in 2020-05, 2.2.0 in 2022-11, 2.3.0 in 2024-01, 2.4.0 in 2025-12, and 2.4.1 on 2026-10-13. That is about one a year, though two came in the last year.
+- **Open issues:** `open_issues_count` is 21, which includes pull requests; 14 are issues.
+- **Thread safety:** the README says creating a validator object is not thread-safe, while validating with a built one is. In the source I found no shared global state that construction changes, only function-local statics, which C++ initializes safely. My reading is that one object must not be built from two threads at once, and that building separate checkers on separate threads is fine. I have not tested it.
+- **Extra return value:** `validate()` also returns a JSON patch of the schema's default values, which we would ignore.</result>
+<usage><subagent_tokens>135347</subagent_tokens><tool_uses>25</tool_uses><duration_ms>225868</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>a0c394550ea573255</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/a0c394550ea573255.output</output-file>
+<status>completed</status>
+<summary>Agent "Prototype: valijson checker" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>I built the valijson checker and ran every measurement. It gets 66/66 verdicts matching today's app and 43/43 refusals naming the right words, in both runs, with no row flagged. That score depends on two choices in my adapter, described under item 1. The report below is what `findings.md` in my folder says.
+
+## Measured
+
+**1. completed.json:** `Same verdict as today: 66/66; refusals naming what they should: 43/43`. No row flagged. The score needs two adapter choices:
+- **Which error counts as first.** valijson checks a schema's keywords in a fixed order: type first, minProperties before properties, and required last. It checks properties in key order, and nlohmann sorts keys alphabetically. Left in that order, the two-problems row reports `objects[0].quantity` instead of `sessionId`. The `{"quantity":2}` row reports minProperties instead of the missing objectId. So the adapter picks the error closest to the top level. At equal depth a oneOf or not error wins, then a missing required key.
+- **Wrapper errors.** valijson adds an error for every parent, such as `Failed to validate item #0 in array.` or `...child schema #0.`. Nothing marks these as wrappers, so the adapter skips them by matching the start of their text.
+
+**2. completed_conditionals.json:** also 66/66 and 43/43, no flags.
+- **export_file:** `The call must not include plateId when kind is "project_3mf".`
+  - Raw: `Target should not validate against schema specified in 'not' constraint.`, then `Failed to validate against a conditional schema set by if-then-else constraints.`, then `Failed to validate against child schema #0.`
+  - The raw message names no key, so the adapter reads the if/then out of the schema.
+- **calibration_generate:** `The call needs end.`
+  - Raw: `Missing required property 'end'.` plus the same two wrappers.
+- **project_open `{}`:** `The call takes exactly one of path, new.`
+  - Raw: `Missing required property 'path'.`, `...child schema #0.`, `Missing required property 'new'.`, `...child schema #1.`, `Failed to validate against any child schemas allowed by oneOf constraint.`
+- **project_open with both:** the same sentence. Raw: `Failed to validate against exactly one child schema.`
+
+**3. Raw errors.** Each error carries a JSON Pointer path plus text:
+- **quantity 70:** `/objects/0/quantity | Expected number less than or equal to 64.000000`
+- **view "side":** `/view | Failed to match against any enum values.`
+- **arrange spacing:** `/arrange | Object contains a property that could not be validated using 'properties' or 'additionalProperties' constraints: 'spacing'.`
+- **objectId "abc":** `/objectId | Failed to match regex specified by 'pattern' constraint.`
+- **objectIds ["1","1"]:** `/objectIds | Elements at indexes #0 and #1 violate uniqueness constraint.`
+- **121-character purpose:** `/purpose | String should be no more than 120 characters in length.`
+
+**4. Time:** 3.6 µs per call over three runs (3.62, 3.91, 3.67), including the shared rules. The adapter builds a new Validator for each call, so std::regex recompiles every pattern each time. Keeping one Validator per thread brought it to 3.25 µs.
+
+**5. Load:** all 80 schemas load, with no errors.
+
+**6. Build:**
+- **Compile time:** 4.7–5.0 s wall clock with Apple clang 21. The machine's load average was about 5–6 at the time.
+- **Binary size:** 724,832 bytes, or 499,520 stripped.
+- **Warnings:** valijson's headers produce none with -Wall -Wextra, included with `-I` rather than `-isystem`. The only warning is the shared driver's unused `argc`.
+
+**7. Adapter:**
+- **Size:** 155 lines, not counting blank or comment lines.
+- **Schema look-ups:** 5 of the 10 basic sentence templates need one:
+  - unknown key: the list of allowed names
+  - wrong type: the expected type
+  - allowed words: the allowed values
+  - pattern: the pattern itself
+  - too few properties: the property names
+- **Range sentences:** a sixth needs one if you count these. The library prints the limit as `64.000000`, so I read the limit from the schema.
+- **Conditional sentences:** both need look-ups.
+- **Value sent:** no library message includes it. I read it from the arguments by the error's path.
+
+**8. String length:** counted in characters (code points), not bytes. 121 × "é" (242 bytes) is refused as 121 characters. 120 × "é" and 120 × "😀" both pass.
+
+**9. Regex:** std::regex by default, and it can be swapped. You can pass your own engine, a struct with two functions, or define `VALIJSON_USE_BOOST_REGEX=1`. Patterns compile at the first validation, not when the schema loads. A bad pattern like `([a-` loads fine and throws on the first call; `\p{L}` is also only rejected then.
+
+**11. Surprising or awkward:**
+- **Abort without exceptions.** If you don't define `VALIJSON_USE_EXCEPTIONS=1`, a bad schema such as `"minimum":"x"` prints to stderr and calls `abort()` (exit 134). With the define, it throws `Expected numeric value for minimum constraint.`
+- **Misspellings.** A misspelt keyword like `propertes` loads silently and checks nothing. A misspelt type name like `"strnig"` is caught.
+- **English-only error kinds.** The kind of error is available only as English text, so the adapter sorts errors by how their text starts. A library upgrade that rewords a message would break this.
+- **Type lists unhandled.** My adapter assumes `type` is a single string. A list such as `["string","null"]` would break the type sentence. None of the test schemas use one.
+
+## Read in the repository, not measured
+
+**10.**
+- **License:** BSD-2-Clause.
+- **Vendoring:** header-only. You can copy `include/`, use its CMake target, or run `bundle.sh nlohmann_json` to make one bundled header.
+- **C++ standard:** C++17 for v1.1.x. There is also a C++14 line (v1.0.x), and a C++20 line (v1.2.x) is planned.
+- **Platforms:** CI (`.github/workflows/cmake.yml`) builds only on Ubuntu 24.04, with gcc and clang 19/22. There is no Windows/MSVC or macOS job, though the CMake file has MSVC branches.
+- **Regex warning:** the README says std::regex has no protection against catastrophic backtracking, and gcc's version can segfault.
+- **Release cadence:** the last 12 releases span May 2023 to November 2026, six of them in 2026. v1.1.5 came out on November 23.
+- **Activity:** `open_issues_count` is 25 (12 issues, the rest pull requests). Last push was 2026-12-10, with 427 stars.
+
+For a cross-platform desktop app, the missing Windows CI and the std::regex default are the two concerns.
+
+Files are in `/private/tmp/claude/claude-502/s/296770218622/scratchpad/poc/valijson/`:
+- findings.md
+- adapter.hpp
+- results.jsonl
+- results_conditionals.jsonl
+- score.txt
+- score_conditionals.txt</result>
+<usage><subagent_tokens>141249</subagent_tokens><tool_uses>23</tool_uses><duration_ms>277201</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>a3fe387cee960bf43</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/a3fe387cee960bf43.output</output-file>
+<status>completed</status>
+<summary>Agent "Prototype: jsoncons checker" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>The jsoncons checker works: it gives the same verdict as today's app on all 66 calls. Its sentence names the expected words in 42 of the 43 refusals. This is also in `/private/tmp/claude/claude-502/s/296770218622/scratchpad/poc/jsoncons/findings.md`, beside the adapter and all results.
+
+## Measured
+
+**1. Main run.** The summary line is `Same verdict as today: 66/66; refusals naming what they should: 42/43`. The one flagged row is `[two problems] plate_layout: objects[0].quantity is 99; it takes at most 64.  &lt;-- does not name sessionId`. jsoncons checks properties in alphabetical key order, so it reaches `objects` before `sessionId`. It also goes into the nested rows before the sibling's pattern.
+
+Two more rows pass but read oddly, because of the order jsoncons checks keywords in:
+- A row `{"quantity":2}` gets the "needs at least 2 of enabled, extruder, …" sentence, not "needs objectId". It passes only because objectId is in that list.
+- dropToBed "yes" is checked against the allowed values before its type, so the sentence is `dropToBed is "yes"; it takes one of true.`
+
+**2. Conditionals run.** Also 66/66 and 42/43, with the same flagged row.
+- **project_open** (both rows): `The call takes exactly one of path and new.` The raw message is `Must be valid against exactly one schema, but found no matching schemas`, with details `Required property 'path' not found.` and `Required property 'new' not found.` For the row with both keys it is `… but found 2 matching schemas at indices 0,1`.
+- **calibration_generate:** `The call needs end.` The raw message is `Must be valid against all schemas, but found unmatched schemas`, with detail `Required property 'end' not found.`
+- **export_file:** `plateId is not allowed in the call when kind is "project_3mf".` The raw message is the same allOf one, with detail `Instance must not be valid against schema`.
+- The top-level allOf message only says some branch failed. The adapter reads the first detail, and for export_file it reads the schema's `if` to name the condition.
+
+**3. Raw messages, verbatim:**
+- quantity 70: `Maximum value is 64 but found 70`
+- view "side": `'side' is not a valid enum value.`
+- arrange spacing: `Additional property 'spacing' not allowed by schema.` Its location points at the extra key itself, not the object.
+- objectId "abc": `String 'abc' does not match pattern '^0*[1-9][0-9]*$'.`
+- objectIds ["1","1"]: `Array items are not unique`
+- 121-character purpose: `Number of characters must be at most 120`
+
+**4. Speed.** A call takes 4.8–5.1 µs over three runs. Converting from nlohmann to jsoncons by dump and parse is 1.4–1.55 µs of that, measured on its own.
+
+**5. Loading.** All 80 schemas load, none fails. None of them has `$schema`, so jsoncons reads them all as draft 2020-12, not draft-07.
+
+**6. Build.** Compiling the driver takes 9.0 s wall clock, against 1.7 s with a stub adapter that uses only nlohmann. The binary is 2.49 MB (1.10 MB stripped), against 0.25 MB for the stub. The jsoncons headers produce no warnings under `-Wall -Wextra`; the only warning is the driver's unused `argc`.
+
+**7. Adapter size and look-ups.** The adapter is 127 lines, 8 of them a debug dump. A library message gives the keyword, both locations and English prose, but no limit, allowed list or key as separate fields. So 10 of the 11 per-field sentences look the fact up in the schema. Only "unique" doesn't; it finds the repeated item in the arguments.
+
+**8. String length.** It counts characters, not bytes: 120 × "é" is accepted and 121 × "é" is refused.
+
+## Read in the source and docs
+
+**9. Regex.** `pattern` uses `std::regex`, with no hook for another engine, so swapping it means patching the library. My expectation, not tested here: `std::regex` is slow and can recurse deeply on long input.
+
+**10. Repository.**
+- License: Boost Software License 1.0.
+- Needs C++11 or later.
+- Header-only: the README says to copy `include/jsoncons` and `include/jsoncons_ext`, or install through vcpkg or conan.
+- CI builds on Windows (Visual Studio 2022, and with clang), on Ubuntu with gcc 7–15 and clang, and on macOS.
+- Releases come every 1–3 months; v1.10.0 is from 2026-10-05.
+- 30 open issues.
+
+What would bother the app:
+- It adds a second JSON library beside nlohmann: 3.8 MB of headers, 61 of them pulled in by the schema header.
+- Every call pays for converting between the two JSON types.
+- Each source file that includes it takes about 7 s longer to compile.
+
+**11. Surprises.**
+- Error locations are inconsistent. The schema location ends with the keyword for every keyword except `type`, where it stops one level up (`#/properties/widthPx`). For an unknown key, the instance location points at the key, not its object. The adapter has to handle both.
+- Every schema location starts with a made-up `https://jsoncons.com#`.
+- Allowed-value messages quote with single quotes (`'side'`), which is not JSON.
+- Stopping after the first error works: the callback returns `walk_state::abort`.
+- The first error is not the top-level one. It follows the schema's alphabetical key order and the library's keyword order.
+
+The comparison compile times may be a little high. Another prototype was compiling during my first build, and the machine's load was 4.5–6.3 throughout.
+
+Files are in `/private/tmp/claude/claude-502/s/296770218622/scratchpad/poc/jsoncons/`:
+- findings.md
+- adapter.hpp
+- results.jsonl
+- results_conditionals.jsonl
+- score.txt
+- score_conditionals.txt
+- raw.txt
+- raw_cond.txt</result>
+<usage><subagent_tokens>135517</subagent_tokens><tool_uses>27</tool_uses><duration_ms>271592</duration_ms></usage>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b29s1wggl</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/b29s1wggl.output</output-file>
+<status>completed</status>
+<summary>Background command "sleep 420; ls /private/tmp/claude/claude-502/s/296770218622/scratchpad/poc/*/findings.md 2&gt;/dev/null" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b3d955y50</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/b3d955y50.output</output-file>
+<status>completed</status>
+<summary>Background command "sleep 600; ls /private/tmp/claude/claude-502/s/296770218622/scratchpad/poc/*/findings.md 2&gt;/dev/null" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+go with our own checker
+
+---
+
+<task-notification>
+<task-id>bgbrpzq2d</task-id>
+<tool-use-id>toolu_01PZ4ZVMiXhMrd7aLWqPWXHi</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/bgbrpzq2d.output</output-file>
+<status>completed</status>
+<summary>Background command "L=/private/tmp/claude/claude-502/s/296770218622/scratchpad/build_all.log; while pgrep -f "cmake --build build/arm64 --config Release --target all" &gt;/dev/null; do sleep 30; done; tail -5 $L; grep -c "FAILED:" $L" completed (exit code 1: No matches found)</summary>
+</task-notification>
+
+---
+
+Fix them now
+
+---
+
+<!-- reply 1 -->
+> The tool list sent with each AI request is about 3 KB larger.
+
+Is the increase in size due to add'l param specs?
+
+---
+
+<task-notification>
+<task-id>bmb9l5397</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude/claude-502/-Users-kenneth-Projects-JusPrin--claude-worktrees-dazzling-goldwasser-e9de1d/2fd5c227-75bd-4f58-ad83-24fd867e172b/tasks/bmb9l5397.output</output-file>
+<status>completed</status>
+<summary>Background command "build/arm64/tests/workspace/Release/JusPrinWorkspaceHarness.app/Contents/MacOS/JusPrinWorkspaceHarness &gt; /private/tmp/claude/claude-502/s/296770218622/scratchpad/logs/harness.log 2&gt;&amp;1; echo exit $?" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+Do we have a few Sentry issues that you can mark as resolved in the next release now you have fix this?
+
+---
+
+<!-- reply 1 -->
+> I already marked as resolved. Sentry tied that to version 2.1.0 instead of the next release, so it may reopen if someone hits the bug on a version without this fix. That includes 2.1.4, the latest.
+
+unresolve it. then make sure you mark it as resolved *in the next release*, not just resolved. if you don't understand, check the skills in  /Users/kenneth/Projects/claude_cowork_wd
+
+---
+
+I have used resolve in the next release for hundreds of Sentry issues from Sentry control panel without any problem. Do you think that this is a bug with the Sentry API? If necessary, open Sentry in my Chrome and I will log in so that you can verify.
+
+---
+
+Check. Sentry's official document to see if this is an expected behavior.
+
+---
+
+Leave it
+
+---
+
+test it on the Windows VM, then land the branch
+
+---
+
+<cross-session-message from="local_b9e45ad8-0fc8-44b5-bad8-29be4577a9b8" from-name="Sentry triage">
+Heads-up from the session working on JUSPRIN-APP-3G (accented file names break saving on Windows). Kenneth asked me to start on it.
+
+1. I am using the jusprin-win-test VM now, in my own folder C:\guitest\utf8-3g only. I will not touch C:\src\JusPrin or its build folder, which is on your commit 8cd919a717. Please do not stop the VM when you finish; I will stop it when I am done.
+2. If you still need to run something there, tell me, so we do not kill each other's orca-slicer.exe.
+3. For your information: your commit 8cd919a717 fixes one source of Windows code-page text (Support/Files.cpp). About ten other places in src/slic3r/GUI/JusPrin pass std::error_code::message() on the same way. I am looking at the whole kind of bug and will build on your commit once it lands, so no need to widen it.
+
+Findings about 3G and 3H: the cause is the undo step name "Import Objects: <file>", which OrcaSlicer's Plater.cpp builds with encode_path() in the system code page. e5ffe704ee does not fix it.
+</cross-session-message>
+
+---
+
+you created 12 commits for one task? Any reason for so many commits? I'm worried about noisy git log.
+
+---
+
+Combine and force-push
