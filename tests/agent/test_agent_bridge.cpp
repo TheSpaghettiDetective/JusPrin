@@ -7933,7 +7933,33 @@ TEST_CASE("the tool list is the same on every request of a chat, whatever a mess
     CHECK(output["error"]["code"] == "invalid_arguments");
     CHECK(output["error"]["message"].get<std::string>().find("ask them to attach it") != std::string::npos);
 
-    REQUIRE(chat.provider->replies.size() == 5);
+    // An attachment that is there but is no model, and one the app kept no
+    // file for, each say so; neither is "no such attachment".
+    const auto refused_import = [&](const char* call_id, const json& attachment) {
+        chat.person_turn("Add it.", {{"Adding it.", call_id, "object_import",
+                                      json{{"sessionId", session}, {"attachmentId", attachment["id"]}}}, {"I can't."}});
+        const json request = json::parse(chat.provider->replies.back());
+        const json result  = request["messages"][request["messages"].size() - 1]["content"][0];
+        CHECK(result["tool_use_id"] == call_id);
+        return json::parse(result["content"][0]["text"].get<std::string>())["error"];
+    };
+    const json note    = attach(h, "ca-note", "notes.txt", "hello");
+    const json as_note = refused_import("call_note", note);
+    CHECK(as_note["code"] == "invalid_arguments");
+    CHECK(as_note["message"] == "\"notes.txt\" (" + note["id"].get<std::string>() + ") is an attachment of kind text, not model.");
+    // As the host records a model over the size limit.
+    AttachmentRecord too_large;
+    too_large.id            = "a-77";
+    too_large.original_name = "large.stl";
+    too_large.kind          = "model";
+    too_large.state         = "error";
+    too_large.error         = AgentError{"too_large", "This file is too large to attach."};
+    h.persistence.document().add_attachment(too_large, h.persistence.timestamp());
+    const json as_large = refused_import("call_large", json{{"id", "a-77"}});
+    CHECK(as_large["code"] == "refused");
+    CHECK(as_large["message"] == "The app kept no file for \"large.stl\" (a-77) when it was attached: This file is too large to attach.");
+
+    REQUIRE(chat.provider->replies.size() == 9);
     const json tools = json::parse(chat.provider->replies.front())["tools"];
     CHECK(std::any_of(tools.begin(), tools.end(), [](const json& tool) { return tool.value("name", "") == "object_import"; }));
     for (const std::string& body : chat.provider->replies)

@@ -1322,7 +1322,7 @@ public:
     {
         applied = preview_printer_setup(request);
         if (!applied.valid)
-            return CommandResult::failure(WorkspaceError::InvalidArgument, applied.issues.front().message);
+            return CommandResult::failure(WorkspaceError::InvalidSettings, "The printer setup is invalid.");
         ++setup_applies;
         m_process_dirty = false;
         for (PresetEntry& entry : m_presets[PresetKind::Filament])

@@ -2,6 +2,7 @@
 #include "AgentProtocol.hpp"
 #include "ToolRegistry.hpp"
 #include "LocalModelSetup.hpp"
+#include "ManufacturingHistory.hpp"
 #include "ProviderAgent.hpp"
 #include "ProviderCodec.hpp"
 #include "ProviderProfile.hpp"
@@ -681,31 +682,39 @@ AgentHost::AgentHost(Workspace::IWorkspace& workspace,
     });
     m_tools.set_product_state(&m_product_state);
     m_tools.set_action_id_allocator([this]() { return m_persistence.document().allocate_action_id(); });
-    m_tools.set_attachment_path_resolver([this](const std::string& attachment_id) -> std::string {
+    using FoundFile = ToolExecutionCoordinator::FoundFile;
+    // The file an attachment kept, or which of the three it is not: attached,
+    // of this kind, kept.
+    const auto attached_file = [this](const std::string& attachment_id, const std::string& kind, const std::string& not_attached) {
         const std::optional<AttachmentRecord> record = m_persistence.document().find_attachment(attachment_id);
-        if (!record || record->kind != "model" || record->stored_name.empty())
-            return {};
-        return (std::filesystem::u8path(m_persistence.jusprin_data_dir()) / std::filesystem::u8path(record->relative_path()))
-            .u8string();
+        if (!record)
+            return FoundFile{{}, "invalid_arguments", not_attached};
+        const std::string name = "\"" + record->original_name + "\" (" + attachment_id + ")";
+        if (record->kind != kind)
+            return FoundFile{{}, "invalid_arguments", name + " is an attachment of kind " + record->kind + ", not " + kind + "."};
+        if (record->stored_name.empty())
+            return FoundFile{{}, "refused", "The app kept no file for " + name + " when it was attached" +
+                                                (record->error ? ": " + record->error->message : ".")};
+        return FoundFile{(std::filesystem::u8path(m_persistence.jusprin_data_dir()) / std::filesystem::u8path(record->relative_path()))
+                             .u8string(), {}, {}};
+    };
+    m_tools.set_model_file_resolver([attached_file](const std::string& attachment_id) {
+        return attached_file(attachment_id, "model",
+                             "No model file attached in this chat has the id \"" + attachment_id +
+                                 "\". Nothing was imported. Use an attachment id from the person's message; if they attached "
+                                 "no model file, ask them to attach it.");
     });
-    m_tools.set_gcode_file_resolver([this](const std::string& attachment_id, const std::string& gcode) {
-        using File = ToolExecutionCoordinator::GcodeFile;
-        const ProjectStateDocument& document = m_persistence.document();
-        if (gcode.empty()) {
-            const std::optional<AttachmentRecord> record = document.find_attachment(attachment_id);
-            if (!record || record->kind != "gcode" || record->stored_name.empty())
-                return File{{}, "invalid_arguments", "No G-code file attached in this chat has the id \"" + attachment_id +
-                                                         "\". Use an attachment id from the person's message."};
-            return File{(std::filesystem::u8path(m_persistence.jusprin_data_dir()) / std::filesystem::u8path(record->relative_path()))
-                            .u8string(), {}, {}};
-        }
-        const NamedGcode named = gcode_named(document.gcode_records(), gcode);
+    m_tools.set_gcode_file_resolver([this, attached_file](const std::string& attachment_id, const std::string& gcode) {
+        if (gcode.empty())
+            return attached_file(attachment_id, "gcode", "No G-code file attached in this chat has the id \"" + attachment_id +
+                                                             "\". Use an attachment id from the person's message.");
+        const NamedGcode named = gcode_named(m_persistence.document().gcode_records(), gcode);
         if (!named.record)
-            return File{{}, named.error, named.message};
+            return FoundFile{{}, named.error, named.message};
         const std::string copy = kept_gcode_copy(m_persistence.jusprin_data_dir(), named.record->hash);
         if (copy.empty())
-            return File{{}, "refused", "The project no longer keeps this G-code's file, so it can't be read."};
-        return File{copy, {}, {}};
+            return FoundFile{{}, "refused", "The project no longer keeps this G-code's file, so it can't be read."};
+        return FoundFile{copy, {}, {}};
     });
     m_tools.set_extension_executor([this](ToolHandler handler, const ToolActivity& activity) {
         // A session with a subject of its own answers for its own tools; the

@@ -140,8 +140,9 @@ TrayState printer_trays();
 // private Plater::priv::on_select_preset and the colour step before it in
 // PresetComboBox::update_ams_color: a preset with a default colour brings it
 // to the slot, one without leaves the slot's colour alone. Returns false when
-// the preset or the slot does not exist.
-bool select_filament_preset(Plater& plater, std::size_t slot, const std::string& preset_name);
+// the preset or the slot does not exist, or unsaved filament changes the
+// switch drops could not be saved first, and says which in `refused`.
+bool select_filament_preset(Plater& plater, std::size_t slot, const std::string& preset_name, std::string* refused = nullptr);
 
 // Puts a filament the app ships into the person's filament list, the step
 // PresetBundle::install_slot_filaments takes for the filaments a sync puts in

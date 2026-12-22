@@ -1,9 +1,11 @@
 #pragma once
 
 #include "slic3r/GUI/JusPrin/Workspace/SettingsSupport.hpp"
+#include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
 #include <cmath>
 #include <iomanip>
+#include <optional>
 #include <sstream>
 
 namespace Slic3r::GUI::JusPrin::Workspace {
@@ -268,13 +270,13 @@ public:
         const auto current = effective(patch.target);
         for (const auto& change : expected)
             if (current.count(change.key) == 0 || current.at(change.key) != change.before)
-                return CommandResult::failure(WorkspaceError::StaleSettings, "A previewed setting changed. Read and preview again.");
+                return CommandResult::failure(WorkspaceError::StaleSettings,
+                                              previewed_setting_changed(change, current.count(change.key) ? std::optional(current.at(change.key)) : std::nullopt));
         if (!applied.valid)
             return CommandResult::failure(WorkspaceError::InvalidSettings, "The settings patch is invalid.");
         const auto actual = previewed_changes(applied);
-        if (actual.size() != expected.size() || !std::equal(actual.begin(), actual.end(), expected.begin(),
-            [](const auto& a, const auto& b) { return a.key == b.key && a.before == b.before && a.after == b.after; }))
-            return CommandResult::failure(WorkspaceError::StaleSettings, "The patch no longer matches the preview.");
+        if (const auto mismatch = preview_mismatch(expected, actual))
+            return CommandResult::failure(WorkspaceError::StaleSettings, *mismatch);
         if (actual.empty())
             return CommandResult::failure(WorkspaceError::NoChange, "All requested values are unchanged.");
         for (const auto& change : actual)
@@ -409,14 +411,14 @@ private:
             const auto& current = selected(patch.target) ? found->values : found->saved;
             for (const auto& change : expected)
                 if (current.count(change.key) == 0 || current.at(change.key) != change.before)
-                    return CommandResult::failure(WorkspaceError::StaleSettings, "A previewed setting changed. Read and preview again.");
+                    return CommandResult::failure(WorkspaceError::StaleSettings,
+                                                  previewed_setting_changed(change, current.count(change.key) ? std::optional(current.at(change.key)) : std::nullopt));
         }
         if (!applied.valid)
             return CommandResult::failure(WorkspaceError::InvalidSettings, "The settings patch is invalid.");
         const auto actual = previewed_changes(applied);
-        if (actual.size() != expected.size() || !std::equal(actual.begin(), actual.end(), expected.begin(),
-            [](const auto& a, const auto& b) { return a.key == b.key && a.before == b.before && a.after == b.after; }))
-            return CommandResult::failure(WorkspaceError::StaleSettings, "The patch no longer matches the preview.");
+        if (const auto mismatch = preview_mismatch(expected, actual))
+            return CommandResult::failure(WorkspaceError::StaleSettings, *mismatch);
         if (actual.empty())
             return CommandResult::failure(WorkspaceError::NoChange, "All requested values are unchanged.");
         const bool   filament = patch.target.scope == SettingsScope::Filament;

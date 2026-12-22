@@ -586,7 +586,10 @@ class Steps(unittest.TestCase):
         block = source[source.index("validation.error->message +"):source.index('listed tools."') + len('listed tools."')]
         words = [text.replace('\\"', '"') for text in re.findall(r'"((?:[^"\\]|\\.)*)"', block)]
         invalid_tail = next(text for text in words if text.startswith(" Nothing was queued."))
+        known_head, known_tail = "The app's tool \"", next(text for text in words if text.endswith("is not offered in this chat."))
+        self.assertIn(known_head, words)
         unknown_head = next(text for text in words if text.startswith("There is no tool named"))
+        self.assertIn('" here.', words)
         unknown_tail = next(text for text in words if text.endswith("listed tools."))
         step = runner.Step([call("settings_get", {}, "call-g")])
         verdict = {"valid": False, "code": "invalid_arguments", "message": "The registry's words."}
@@ -594,7 +597,10 @@ class Steps(unittest.TestCase):
             {"state": "failed", "error": {"code": "invalid_arguments", "message": "The registry's words." + invalid_tail}}))
         step = runner.Step([call("no_such_tool", {}, "call-x")])
         self.assertEqual(runner.refusal(step, {"valid": False, "code": "unknown_tool"}), runner.dump(
-            {"state": "failed", "error": {"code": "unknown_tool", "message": unknown_head + "no_such_tool" + unknown_tail}}))
+            {"state": "failed", "error": {"code": "unknown_tool", "message": unknown_head + 'no_such_tool" here.' + unknown_tail}}))
+        step = runner.Step([call("object_import_file", {}, "call-k")])
+        self.assertEqual(runner.refusal(step, {"valid": False, "code": "unknown_tool"}), runner.dump(
+            {"state": "failed", "error": {"code": "unknown_tool", "message": known_head + "object_import_file" + known_tail + unknown_tail}}))
 
     # --- A skill is appended on one request ---------------------------------
     # A chat's requests repeat its record and append to it (ba08e2c18f). On

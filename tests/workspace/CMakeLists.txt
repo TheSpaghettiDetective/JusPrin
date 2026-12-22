@@ -15,7 +15,7 @@ orcaslicer_discover_tests(workspace_contract_tests)
 
 # Setting definitions come from libslic3r alone, so the display rules are
 # checked against every real setting without linking the GUI.
-add_executable(setting_display_tests test_setting_display.cpp)
+add_executable(setting_display_tests test_setting_display.cpp test_refusal_words.cpp)
 target_include_directories(setting_display_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/src
 )

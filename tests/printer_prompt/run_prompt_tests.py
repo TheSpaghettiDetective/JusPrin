@@ -273,7 +273,7 @@ def invalid_arguments(tool, arguments):
     through the project suite's tool_call_check), so a call is refused
     exactly when the app refuses it and in its words."""
     if not any(t["name"] == tool for t in TOOLS):
-        return {"code": "unknown_tool", "message": f'There is no tool named "{tool}" here. Nothing was queued. Use one of the listed tools.'}
+        return {"code": "unknown_tool", "message": PROJECT_RUNNER.not_offered(tool)}
     verdict = PROJECT_RUNNER.CHECK_CALL(tool, json.dumps(arguments))
     return None if verdict["valid"] else {"code": verdict["code"], "message": verdict["message"]}
 

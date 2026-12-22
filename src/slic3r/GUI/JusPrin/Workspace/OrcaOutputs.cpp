@@ -7,6 +7,7 @@
 #include "OrcaWorkspaceAdapter.hpp"
 #include "ProjectAutosave.hpp"
 #include "ProjectVersionStore.hpp"
+#include "Workspace.hpp"
 #include "slic3r/GUI/JusPrin/OrcaMessages/OwnDialogs.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
@@ -41,6 +42,7 @@
 #include <wx/thread.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -110,22 +112,27 @@ std::optional<Camera::ViewAngleType> view_angle(const std::string& view)
 
 std::string lower_extension(const fs::path& path) { return boost::algorithm::to_lower_copy(path.extension().string()); }
 
+std::string over_the_limit(std::size_t bytes)
+{
+    return "The picture is " + std::to_string(bytes) + " bytes, over the limit of " + std::to_string(kImageBytes);
+}
+
 // A picture within the caps: as it is when it already fits, otherwise scaled
 // to 1280 pixels on its long edge and re-encoded, as JPEG if PNG is still too
-// large.
-bool bounded_image(const std::string& bytes, const std::string& extension, AttachmentContent& content)
+// large. Returns why it is not within them, or nothing.
+std::string bounded_image(const std::string& bytes, const std::string& extension, AttachmentContent& content)
 {
     wxMemoryInputStream input(bytes.data(), bytes.size());
     wxImage             image;
     if (!image.LoadFile(input, wxBITMAP_TYPE_ANY) || !image.IsOk())
-        return false;
+        return "The app could not decode that picture";
     const bool encodable = extension == ".png" || extension == ".jpg" || extension == ".jpeg";
     if (encodable && bytes.size() <= kImageBytes && std::max(image.GetWidth(), image.GetHeight()) <= kImageEdge) {
         content.mime_type = extension == ".png" ? "image/png" : "image/jpeg";
         content.data      = bytes;
         content.width     = image.GetWidth();
         content.height    = image.GetHeight();
-        return true;
+        return {};
     }
     const double scale = std::min(1.0, double(kImageEdge) / std::max(image.GetWidth(), image.GetHeight()));
     if (scale < 1.0)
@@ -145,13 +152,15 @@ bool bounded_image(const std::string& bytes, const std::string& extension, Attac
         encoded           = encode(wxBITMAP_TYPE_JPEG);
         content.mime_type = "image/jpeg";
     }
-    if (encoded.empty() || encoded.size() > kImageBytes)
-        return false;
+    if (encoded.empty())
+        return "The app opened that picture but could not encode it again to send it";
+    if (encoded.size() > kImageBytes)
+        return over_the_limit(encoded.size());
     content.data      = std::move(encoded);
     content.width     = image.GetWidth();
     content.height    = image.GetHeight();
     content.truncated = true;
-    return true;
+    return {};
 }
 
 // Text cut at a character boundary.
@@ -203,8 +212,10 @@ CommandResult OrcaWorkspaceAdapter::render_view(const RenderRequest& request, Re
     if (!data.is_valid())
         return CommandResult::failure(WorkspaceError::Failed, "The app rendered nothing");
     const auto png = GCodeThumbnails::compress_thumbnail(data, GCodeThumbnailsFormat::PNG);
-    if (!png || png->size == 0 || png->size > kImageBytes)
-        return CommandResult::failure(WorkspaceError::Failed, "The rendered picture could not be encoded, or is over the size limit");
+    if (!png || png->size == 0)
+        return CommandResult::failure(WorkspaceError::Failed, "The app rendered the picture but could not encode it");
+    if (png->size > kImageBytes)
+        return CommandResult::failure(WorkspaceError::Failed, over_the_limit(png->size) + ". Ask for a smaller width and height");
     image.plate  = PlateId(m_session, plates.get_plate(index)->id().id);
     image.view   = request.view;
     image.width  = int(data.width);
@@ -225,10 +236,14 @@ CommandResult OrcaWorkspaceAdapter::read_attachment(const std::string& id, Attac
     for (const auto& part : relative)
         listed = listed && part != ".." && part != ".";
     boost::system::error_code error;
-    const fs::path path = root / relative;
-    if (!listed || !fs::is_regular_file(path, error) || !inside(path, root))
-        return CommandResult::failure(WorkspaceError::NotFound,
-                                      "The project has no attachment " + id + "; read workspace_inspect's project section");
+    const fs::path    path  = root / relative;
+    const std::string where = " Read workspace_inspect's project section for the project's attachments.";
+    if (!listed)
+        return CommandResult::failure(WorkspaceError::NotFound, "\"" + id + "\" is not an attachment's id." + where);
+    if (const auto reason = why_not_a_file(std::filesystem::u8path(path.string()), "\"" + id + "\""))
+        return CommandResult::failure(WorkspaceError::NotFound, *reason + where);
+    if (!inside(path, root))
+        return CommandResult::failure(WorkspaceError::NotFound, "\"" + id + "\" is outside the project's attachments folder." + where);
     content.id     = relative.generic_string();
     content.folder = first;
     content.bytes  = fs::file_size(path, error);
@@ -249,8 +264,8 @@ CommandResult OrcaWorkspaceAdapter::read_attachment(const std::string& id, Attac
     if (images.count(extension)) {
         bytes.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
         content.kind = "image";
-        if (!bounded_image(bytes, extension, content))
-            return CommandResult::failure(WorkspaceError::Failed, "The app could not read that picture");
+        if (const std::string problem = bounded_image(bytes, extension, content); !problem.empty())
+            return CommandResult::failure(WorkspaceError::Failed, problem);
         return CommandResult::success();
     }
     bytes.resize(std::min<std::uint64_t>(content.bytes, kTextBytes + 4));
@@ -420,8 +435,15 @@ CommandResult OrcaWorkspaceAdapter::export_file(const ExportRequest& request, Ex
         // store_stl returns true whatever happens, and write_binary sees only a
         // file it could not open; a full disk shows in the size.
         boost::system::error_code size_error;
-        if (!mesh.write_binary(path.string().c_str()) || fs::file_size(path, size_error) != 84 + 50 * std::uintmax_t(mesh.facets_count()))
-            return CommandResult::failure(WorkspaceError::Failed, "The STL could not be written to " + path.generic_string());
+        const std::string not_written = "The STL could not be written to " + path.generic_string();
+        if (!mesh.write_binary(path.string().c_str()))
+            return CommandResult::failure(WorkspaceError::Failed, not_written + ": the app could not open the file");
+        const std::uintmax_t whole = 84 + 50 * std::uintmax_t(mesh.facets_count()), written = fs::file_size(path, size_error);
+        if (size_error)
+            return CommandResult::failure(WorkspaceError::Failed, not_written + ": " + size_error.message());
+        if (written != whole)
+            return CommandResult::failure(WorkspaceError::Failed, not_written + " whole: the file holds " + std::to_string(written) + " of " +
+                                                                      std::to_string(whole) + " bytes. The disk may be full");
     } else {
         // Orca's export of the presets in use, as edited, system ones
         // included (Orca's menu leaves those out, and in use they usually
@@ -437,7 +459,8 @@ CommandResult OrcaWorkspaceAdapter::export_file(const ExportRequest& request, Ex
         for (const std::string& file : result.files) {
             const std::uintmax_t size = fs::file_size(fs::path(file), error);
             if (error || size == 0)
-                return CommandResult::failure(WorkspaceError::Failed, "The preset file " + file + " could not be written");
+                return CommandResult::failure(WorkspaceError::Failed, "The preset file " + file + " could not be written: " +
+                                                                          (error ? error.message() : "it is empty"));
             result.bytes += size;
         }
         return CommandResult::success();

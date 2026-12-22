@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 
 namespace Slic3r::GUI::JusPrin {
@@ -14,5 +15,12 @@ void write_file(const std::filesystem::path& path, const std::string& content);
 // it, happen: no permission, a read-only volume or a full disk. The person
 // can change that. Any other file system error is ours.
 bool system_refused(const std::filesystem::filesystem_error& error, const std::filesystem::path& folder);
+
+// Why `path` is not a file that can be read, as a sentence that calls it
+// `name`: nothing is there, it is a folder, or the system's own words. Nothing
+// when it is a file.
+std::optional<std::string> why_not_a_file(const std::filesystem::path& path, const std::string& name);
+// The same for a path a caller gave, which must also be a full one.
+std::optional<std::string> why_not_a_full_file_path(const std::string& path);
 
 } // namespace Slic3r::GUI::JusPrin

@@ -5,6 +5,8 @@
 // GUI-free.
 
 #include <catch2/catch_all.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "slic3r/GUI/JusPrin/Agent/ToolExecutionCoordinator.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ToolErrors.hpp"
@@ -25,6 +27,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include "slic3r/GUI/JusPrin/Support/Translate.hpp"
 
@@ -576,8 +579,9 @@ TEST_CASE("object_import resolves an attachment ID and adds an object", "[tools]
     // A stand-in for the stored blob the host would have written.
     const std::filesystem::path model = unique_temp_path("coordinator-import", ".stl");
     std::ofstream(model, std::ios::binary) << "solid cube\nendsolid cube\n";
-    harness.coordinator.set_attachment_path_resolver(
-        [&](const std::string& id) { return id == "a-1" ? model.string() : std::string(); });
+    harness.coordinator.set_model_file_resolver([&](const std::string&) {
+        return ToolExecutionCoordinator::FoundFile{model.string(), {}, {}};
+    });
 
     ToolRequest request;
     request.tool           = "object_import";
@@ -597,10 +601,12 @@ TEST_CASE("object_import resolves an attachment ID and adds an object", "[tools]
     std::filesystem::remove(model);
 }
 
-TEST_CASE("object_import fails when no model file in the chat has the attachment ID", "[tools][import]")
+TEST_CASE("object_import fails with the host's own reason when it has no file", "[tools][import]")
 {
     Harness harness;
-    harness.coordinator.set_attachment_path_resolver([](const std::string&) { return std::string(); });
+    harness.coordinator.set_model_file_resolver([](const std::string& id) {
+        return ToolExecutionCoordinator::FoundFile{{}, "invalid_arguments", "Nothing here is " + id + "."};
+    });
 
     ToolRequest request;
     request.tool           = "object_import";
@@ -616,9 +622,7 @@ TEST_CASE("object_import fails when no model file in the chat has the attachment
     // The fix is in the call or with the person, as when the tool was not
     // offered without an attachment ("unknown_tool"): nothing to read again.
     CHECK(harness.coordinator.find(submitted.action_id)->error->code == "invalid_arguments");
-    CHECK(harness.coordinator.find(submitted.action_id)->error->message ==
-          "No model file attached in this chat has the id \"a-404\". Nothing was imported. Use an attachment id from the "
-          "person's message; if they attached no model file, ask them to attach it.");
+    CHECK(harness.coordinator.find(submitted.action_id)->error->message == "Nothing here is a-404.");
     CHECK(harness.object_count() == before);
 }
 
@@ -1316,6 +1320,10 @@ TEST_CASE("a printer setup is previewed, applied, and read back", "[tools][print
     h.workspace.m_process_dirty = false;
     h.pump_to_completion(stale.action_id);
     CHECK(h.coordinator.find(stale.action_id)->error->code == "stale_workspace");
+    // It names what changed, and nothing that did not.
+    CHECK_THAT(h.coordinator.find(stale.action_id)->error->message,
+               Catch::Matchers::ContainsSubstring("process was ") && Catch::Matchers::ContainsSubstring("is now \"0.20mm Standard\"") &&
+                   !Catch::Matchers::ContainsSubstring("printer was"));
     CHECK(h.workspace.setup_applies == 1);
 
     // Facts alone need no preset change.
@@ -1395,6 +1403,11 @@ TEST_CASE("opening a project names the activity and reports what was asked", "[t
 
     CHECK(submit(json{{"path", (folder / "missing.stl").u8string()}}).error->code == "invalid_arguments");
     CHECK(submit(json{{"path", "bracket.stl"}}).error->code == "invalid_arguments");
+    // Each says which of the three the path is.
+    const std::string missing = (folder / "missing.stl").u8string();
+    CHECK(submit(json{{"path", missing}}).error->message == "There is no file " + missing + ".");
+    CHECK(submit(json{{"path", "bracket.stl"}}).error->message == "bracket.stl is not a full path. Give the absolute path of the file.");
+    CHECK(submit(json{{"path", folder.u8string()}}).error->message == folder.u8string() + " is a folder, not a file.");
 
     // A project with unsaved changes is replaced without asking.
     auto setup = h.workspace.snapshot().setup;
@@ -2325,7 +2338,9 @@ TEST_CASE("region annotations are applied, read back with their status, regenera
     CHECK(removed["removedRegions"] == json::array({"r2"}));
     REQUIRE(store.regions().size() == 1);
     CHECK(store.regions()[0].id == "r1");
-    CHECK(run("project_delete_items", json{{"sessionId", session}, {"items", {{{"regionId", "r2"}}}}}).error->code == "not_found");
+    const ToolActivity gone = run("project_delete_items", json{{"sessionId", session}, {"items", {{{"regionId", "r1"}}, {{"regionId", "r2"}}}}});
+    CHECK(gone.error->code == "not_found");
+    CHECK(gone.error->message == "Not a region of the project: r2. Nothing was deleted; read object_analyze's regions section.");
 }
 
 TEST_CASE("region records survive the project document round trip", "[tools][regions][persistence]")
@@ -2583,7 +2598,20 @@ TEST_CASE("a settings patch survives model edits after its preview, but not a se
     const json again{{"scope", "process"}, {"changes", {{"wall_loops", 5}}}, {"expectedSessionId", std::to_string(second.session.value())},
                      {"expectedRevision", second.revision}};
     h.workspace.set_setting_for_testing("brim_width", "7");
-    CHECK(h.coordinator.submit({"settings_apply_patch", again.dump()}, "m-4").error->code == "stale_workspace");
+    const std::uint64_t edited = h.workspace.snapshot().revision;
+    const auto refusal = [&h](json arguments, const char* field, json value) {
+        if (field != nullptr) arguments[field] = std::move(value);
+        return *h.coordinator.submit({"settings_apply_patch", arguments.dump()}, "m-4").error;
+    };
+    CHECK(refusal(again, nullptr, {}).code == "stale_workspace");
+    CHECK(refusal(again, nullptr, {}).message == "The settings changed at revision " + std::to_string(edited) +
+                                                     ", after this patch was previewed at revision " + std::to_string(second.revision) +
+                                                     ". Read and preview again.");
+    CHECK(refusal(again, "expectedRevision", edited + 5).message ==
+          "expectedRevision " + std::to_string(edited + 5) + " is newer than the project, which is at revision " + std::to_string(edited) +
+              ". Give the revision settings_preview_patch returned.");
+    CHECK(refusal(again, "expectedSessionId", "987654").message ==
+          "The project this patch was previewed in is no longer open. Read the workspace and preview again.");
 
     // A refused call says what is wrong with it.
     const auto refused = registry.validate_call(*registry.find("settings_preview_patch"), json{{"scope", "process"}, {"changes", {{"wall_loops", 3}}}, {"intent", "x"}}.dump());
@@ -2769,11 +2797,11 @@ TEST_CASE("pictures, attachments, slice detail, cancels and exports", "[tools][o
 
     // A G-code file: an attached one or a print from the history. The host
     // finds it, and its path is never in the result.
-    using GcodeFile = ToolExecutionCoordinator::GcodeFile;
+    using FoundFile = ToolExecutionCoordinator::FoundFile;
     h.coordinator.set_gcode_file_resolver([](const std::string& attachment, const std::string& print) {
-        if (attachment == "a-1") return GcodeFile{"/files/attached.gcode", {}, {}};
-        if (print == "0123abcd") return GcodeFile{"/files/printed.gcode", {}, {}};
-        return GcodeFile{{}, "refused", "The project no longer keeps this G-code's file, so it can't be read."};
+        if (attachment == "a-1") return FoundFile{"/files/attached.gcode", {}, {}};
+        if (print == "0123abcd") return FoundFile{"/files/printed.gcode", {}, {}};
+        return FoundFile{{}, "refused", "The project no longer keeps this G-code's file, so it can't be read."};
     });
     const auto differs = run("slice_inspect", json{{"view", "settings"}, {"gcode", "0123abcd"}}).second;
     CHECK(h.workspace.m_last_inspect.file == "/files/printed.gcode");
@@ -3110,6 +3138,20 @@ TEST_CASE("the print dialog opens for a sliced plate or a recorded G-code, and n
     REQUIRE(unsliced.state == ToolState::Failed);
     CHECK(unsliced.error->code == "needs_step");
     CHECK(unsliced.error->message.find("slice_start") != std::string::npos);
+    CHECK(asked.empty());
+
+    // When the app said why the plate did not slice, the call passes it on.
+    Workspace::SliceFailure failure;
+    failure.severity = "blocker";
+    failure.message  = "The cube is outside the plate.";
+    failure.setting  = "printable_area";
+    REQUIRE(h.workspace.start_slice(plate, false).succeeded());
+    h.workspace.fail_slice_for_testing(failure);
+    const ToolActivity& refused_slice = run("{}", "m-1b");
+    REQUIRE(refused_slice.state == ToolState::Failed);
+    CHECK(refused_slice.error->code == "needs_step");
+    CHECK(refused_slice.error->message.find("The cube is outside the plate.") != std::string::npos);
+    CHECK(json::parse(refused_slice.error->details_json)["setting"] == "printable_area");
     CHECK(asked.empty());
 
     // The active plate's slice, once it has one.

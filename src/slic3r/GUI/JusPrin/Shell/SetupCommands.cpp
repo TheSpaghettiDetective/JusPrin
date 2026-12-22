@@ -31,6 +31,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace Slic3r::GUI::JusPrin::SetupCommands {
 
@@ -364,22 +365,27 @@ TrayState printer_trays()
     return PrinterSetup::has_verified_printer_connection(device_id) ? TrayState::Offline : TrayState::None;
 }
 
-bool select_filament_preset(Plater& plater, std::size_t slot, const std::string& preset_name)
+bool select_filament_preset(Plater& plater, std::size_t slot, const std::string& preset_name, std::string* refused)
 {
+    const auto refuse = [refused](std::string reason) {
+        if (refused != nullptr)
+            *refused = std::move(reason);
+        return false;
+    };
     PresetBundle* presets = wxGetApp().preset_bundle;
     if (presets == nullptr || slot >= presets->filament_presets.size())
-        return false;
+        return refuse("The project has no filament " + std::to_string(slot + 1) + ".");
     const Preset* preset = presets->filaments.find_preset(preset_name);
     Tab*          tab    = wxGetApp().get_tab(Preset::TYPE_FILAMENT);
     if (preset == nullptr || tab == nullptr)
-        return false;
+        return refuse("The app has no filament preset named \"" + preset_name + "\".");
 
     // Unsaved filament changes are dropped by the switch below, after the
     // slot already names the new filament: the version that keeps them is
     // saved now, while the project is still as it was.
     std::optional<OrcaMessages::SavedFirst> saved_first;
     if (presets->filaments.current_is_dirty() && !saved_first.emplace())
-        return false;
+        return refuse("The switch drops unsaved filament changes, and the app could not save the project to keep them.");
 
     // The sequence the sidebar's filament combo runs, without its own repaint
     // and AMS badge. There is no single public Orca call for "select filament

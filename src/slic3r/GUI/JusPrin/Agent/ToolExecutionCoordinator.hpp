@@ -137,22 +137,24 @@ public:
     // state injects its own allocator so IDs stay unique across restarts.
     void set_action_id_allocator(std::function<std::string()> allocator) { m_action_id_allocator = std::move(allocator); }
 
-    // Resolves an attachment ID to the absolute path of its stored blob. The
-    // owner (which holds project storage) provides this so import arguments
-    // stay opaque IDs — no machine-specific path is persisted or shown.
-    void set_attachment_path_resolver(std::function<std::string(const std::string&)> resolver)
-    {
-        m_attachment_path_resolver = std::move(resolver);
-    }
-    // The G-code file slice_inspect was asked to read: one attached in this
-    // chat, by its attachment ID, or a print from the history, by the first
-    // digits of its hash. One of the two is empty. With no path, `error` and
-    // `message` are the tool error.
-    struct GcodeFile
+    // A file the host was asked to find. With no path, `error` and `message`
+    // are the tool error.
+    struct FoundFile
     {
         std::string path, error, message;
     };
-    void set_gcode_file_resolver(std::function<GcodeFile(const std::string& attachment_id, const std::string& gcode)> resolver)
+    // Resolves a model's attachment ID to the absolute path of its stored
+    // blob. The owner (which holds project storage) provides this so import
+    // arguments stay opaque IDs — no machine-specific path is persisted or
+    // shown.
+    void set_model_file_resolver(std::function<FoundFile(const std::string& attachment_id)> resolver)
+    {
+        m_model_file_resolver = std::move(resolver);
+    }
+    // The G-code file slice_inspect was asked to read: one attached in this
+    // chat, by its attachment ID, or a print from the history, by the first
+    // digits of its hash. One of the two is empty.
+    void set_gcode_file_resolver(std::function<FoundFile(const std::string& attachment_id, const std::string& gcode)> resolver)
     {
         m_gcode_file_resolver = std::move(resolver);
     }
@@ -367,8 +369,8 @@ private:
     ExtensionExecutor                m_extension_executor;
     ExtensionPreflight               m_extension_preflight;
     std::function<std::string()>     m_action_id_allocator;
-    std::function<std::string(const std::string&)> m_attachment_path_resolver;
-    std::function<GcodeFile(const std::string&, const std::string&)> m_gcode_file_resolver;
+    std::function<FoundFile(const std::string&)> m_model_file_resolver;
+    std::function<FoundFile(const std::string&, const std::string&)> m_gcode_file_resolver;
     std::function<std::string(const ToolActivity&)> m_version_before;
     std::function<void(const ToolActivity&, const std::string&)> m_version_after;
     std::function<void(const ToolActivity&)> m_document_boundary;

@@ -138,19 +138,25 @@ ParsedRequest parse_request(const HttpRequest& http, const std::string& origin)
     if (body.is_discarded()) return error(400, -32700, "Malformed JSON.");
     if (!body.is_object()) return error(400, -32600, "Expected a single JSON-RPC request.");
     if (body.contains("id") && valid_id(body["id"])) id = body["id"];
-    if (body.value("jsonrpc", json()) != "2.0" || id.is_null() ||
-        !body.contains("method") || !body["method"].is_string() || body.contains("result") || body.contains("error"))
-        return error(400, -32600, "Expected a JSON-RPC request with a string or integer ID.");
+    if (body.value("jsonrpc", json()) != "2.0") return error(400, -32600, "jsonrpc must be \"2.0\".");
+    if (body.contains("result") || body.contains("error"))
+        return error(400, -32600, "Expected a JSON-RPC request, not a response: it must not hold result or error.");
+    if (id.is_null()) return error(400, -32600, "The request's id must be a string or integer.");
+    if (!body.value("method", json()).is_string()) return error(400, -32600, "The request's method must be a string.");
     const std::string method = body["method"].get<std::string>();
-    if (header(http, "mcp-method") != method || header(http, "mcp-protocol-version").empty())
-        return error(400, -32020, "Missing or mismatched MCP headers. Supported protocol: 2026-07-28.");
+    if (header(http, "mcp-method").empty()) return error(400, -32020, "The Mcp-Method header is missing. It repeats the request's method.");
+    if (header(http, "mcp-method") != method) return error(400, -32020, "The Mcp-Method header does not match the request's method.");
+    if (header(http, "mcp-protocol-version").empty())
+        return error(400, -32020, std::string("The MCP-Protocol-Version header is missing. Supported protocol: ") + kProtocolVersion + ".");
     const json params = body.value("params", json());
     if (!params.is_object() || !params.contains("_meta") || !params["_meta"].is_object())
-        return error(400, -32602, "Per-request protocol metadata is required.");
+        return error(400, -32602, "The request's params must hold an object named _meta.");
     const json& meta = params["_meta"];
     const json version = meta.value("io.modelcontextprotocol/protocolVersion", json());
-    if (!version.is_string() || !meta.value("io.modelcontextprotocol/clientCapabilities", json()).is_object())
-        return error(400, -32602, "Protocol version and client capabilities are required.");
+    if (!version.is_string())
+        return error(400, -32602, "_meta must hold io.modelcontextprotocol/protocolVersion, a string.");
+    if (!meta.value("io.modelcontextprotocol/clientCapabilities", json()).is_object())
+        return error(400, -32602, "_meta must hold io.modelcontextprotocol/clientCapabilities, an object.");
     if (header(http, "mcp-protocol-version") != version.get<std::string>())
         return error(400, -32020, "MCP-Protocol-Version does not match request metadata.");
     if (version != kProtocolVersion)
@@ -166,9 +172,10 @@ ParsedRequest parse_request(const HttpRequest& http, const std::string& origin)
         return error(404, -32601, "Method not found. Supported protocol: 2026-07-28.");
     if (method == "tools/call") {
         if (!params.value("name", json()).is_string()) return error(400, -32602, "Tool name must be a string.");
+        if (!http.headers.count("mcp-name")) return error(400, -32020, "The Mcp-Name header is missing. It repeats the tool's name.");
         const auto name = decoded_name(header(http, "mcp-name"));
-        if (!http.headers.count("mcp-name") || !name || *name != params["name"].get<std::string>())
-            return error(400, -32020, "Missing, malformed, or mismatched Mcp-Name header.");
+        if (!name) return error(400, -32020, "The Mcp-Name header is neither plain text nor valid =?base64?...?= text.");
+        if (*name != params["name"].get<std::string>()) return error(400, -32020, "The Mcp-Name header does not match the tool's name.");
         if (params.contains("arguments") && !params["arguments"].is_object())
             return error(400, -32602, "Tool arguments must be an object.", {{"code", "invalid_arguments"}});
     }

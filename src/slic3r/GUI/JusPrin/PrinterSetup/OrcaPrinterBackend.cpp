@@ -174,8 +174,8 @@ public:
                     const auto text = tree.get_optional<std::string>("text");
                     if (!validate_version_text(text))
                         answer = {false, 0, "Mismatched type of print host: " + (text ? *text : std::string(get_name()))};
-                } catch (const std::exception&) {
-                    answer = {false, 0, "Could not parse server response."};
+                } catch (const std::exception& ex) {
+                    answer = {false, 0, std::string("Could not parse OctoPrint server response: ") + ex.what()};
                 }
             })
 #ifdef WIN32
@@ -422,8 +422,9 @@ std::string OrcaPrinterBackend::start_with_filament(const std::string& printer, 
             return problem;
     } else if (const Preset* source = presets->filaments.find_preset(filament, false); source == nullptr || source->name != filament)
         return "The filament " + filament + " is no longer there.";
-    if (!SetupCommands::select_filament_preset(m_plater, 0, chosen))
-        return "The filament " + chosen + " could not be put in slot 1.";
+    std::string refused;
+    if (!SetupCommands::select_filament_preset(m_plater, 0, chosen, &refused))
+        return "The filament " + chosen + " could not be put in slot 1: " + refused;
     used = chosen;
     return {};
 }

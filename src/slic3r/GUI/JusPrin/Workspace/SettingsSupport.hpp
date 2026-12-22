@@ -6,9 +6,14 @@
 #include <charconv>
 #include <limits>
 #include <cctype>
+#include <locale>
 #include <numeric>
+#include <optional>
+#include <sstream>
+#include <string>
 #include <string_view>
 #include <tuple>
+#include <vector>
 
 namespace Slic3r::GUI::JusPrin::Workspace {
 
@@ -205,6 +210,55 @@ inline std::vector<SettingChange> previewed_changes(const SettingsPreview& previ
     auto result = preview.changes;
     result.insert(result.end(), preview.dependencies.begin(), preview.dependencies.end());
     return result;
+}
+
+// The setting an apply found at another value than its preview read. `now` is
+// nothing when the preset no longer holds the setting.
+inline std::string previewed_setting_changed(const SettingChange& previewed, const std::optional<std::string>& now)
+{
+    return previewed.key + " was " + previewed.before + " when it was previewed and " + (now ? "is " + *now + " now" : "is gone now") +
+           ". Read and preview again.";
+}
+
+// How the changes a patch would make now differ from the ones its preview
+// showed, by the first setting that does. Nothing when they are the same.
+inline std::optional<std::string> preview_mismatch(const std::vector<SettingChange>& previewed, const std::vector<SettingChange>& now)
+{
+    const auto words = [](const std::vector<SettingChange>& changes, std::size_t index) {
+        return index < changes.size() ? "changes " + changes[index].key + " from " + changes[index].before + " to " + changes[index].after :
+                                        std::string("changes nothing more");
+    };
+    for (std::size_t index = 0; index < std::max(previewed.size(), now.size()); ++index)
+        if (index >= previewed.size() || index >= now.size() || previewed[index].key != now[index].key ||
+            previewed[index].before != now[index].before || previewed[index].after != now[index].after)
+            return "The patch no longer matches its preview: it now " + words(now, index) + ", and the preview said it " +
+                   words(previewed, index) + ". Preview again.";
+    return std::nullopt;
+}
+
+// The values a setting takes, as a sentence to follow a refused one; empty
+// when it has no limits.
+inline std::string setting_limits(const SettingDefinition& definition)
+{
+    if (!definition.enum_values.empty()) {
+        std::string values;
+        for (const std::string& value : definition.enum_values)
+            values += (values.empty() ? "" : ", ") + value;
+        return " It takes one of: " + values + ".";
+    }
+    const auto number = [](double value) {
+        std::ostringstream text;
+        text.imbue(std::locale::classic());
+        text << value;
+        return text.str();
+    };
+    if (definition.min && definition.max)
+        return " It takes " + number(*definition.min) + " to " + number(*definition.max) + ".";
+    if (definition.min)
+        return " It takes " + number(*definition.min) + " or more.";
+    if (definition.max)
+        return " It takes " + number(*definition.max) + " or less.";
+    return {};
 }
 
 } // namespace Slic3r::GUI::JusPrin::Workspace

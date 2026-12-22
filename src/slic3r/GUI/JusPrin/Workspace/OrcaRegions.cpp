@@ -6,13 +6,16 @@
 
 #include "OrcaWorkspaceAdapter.hpp"
 #include "OrcaGeometry.hpp"
+#include "OrcaSettingDefinitions.hpp"
 #include "OrcaSettings.hpp"
 #include "Regions.hpp"
+#include "SettingsSupport.hpp"
 
 #include "libslic3r/BoundingBox.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
 #include "libslic3r/Measure.hpp"
 #include "libslic3r/Model.hpp"
+#include "libslic3r/Point.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/TriangleMesh.hpp"
 #include "libslic3r/TriangleSelector.hpp"
@@ -194,29 +197,23 @@ CommandResult OrcaWorkspaceAdapter::plan_regions(const std::vector<RegionRequest
             const RegionGeometry& asked = *request.geometry;
             record.geometry.type        = asked.type;
             if (!asked.handle.empty()) {
-                const auto address = parse_feature_handle(asked.handle);
-                if (!address || address->object != object.id().id || address->volume >= object.volumes.size() ||
-                    !object.volumes[address->volume]->is_model_part())
-                    return CommandResult::failure(WorkspaceError::InvalidArgument, asked.handle + " is not a feature of " + object.name);
-                if (address->revision != m_changes.revision())
-                    return CommandResult::failure(WorkspaceError::FeatureExpired,
-                                                  "The project changed since " + asked.handle + " was read; analyze the object again");
-                const ModelVolume&          part = *object.volumes[address->volume];
-                const indexed_triangle_set& its  = part.mesh().its;
-                const Measure::Measuring    measuring(its);
-                if (address->plane >= measuring.get_num_of_planes() ||
-                    address->feature >= static_cast<int>(measuring.get_plane_features(address->plane).size()))
-                    return CommandResult::failure(WorkspaceError::InvalidArgument, asked.handle + " is not a feature of " + object.name);
-                const Measure::SurfaceFeature& feature = measuring.get_plane_features(address->plane)[address->feature];
+                FoundFeature found;
+                if (auto result = find_feature(asked.handle, object, m_changes.revision(), found); !result.succeeded())
+                    return result;
+                const auto&                    address   = found.address;
+                const ModelVolume&             part      = *found.volume;
+                const indexed_triangle_set&    its       = part.mesh().its;
+                const Measure::Measuring&      measuring = *found.measuring;
+                const Measure::SurfaceFeature& feature   = found.feature();
                 record.part = static_cast<std::size_t>(std::find(parts.begin(), parts.end(), &part) - parts.begin());
                 if (asked.type == "face" && feature.get_type() == Measure::SurfaceFeatureType::Plane) {
-                    const std::vector<int>& facets = measuring.get_plane_triangle_indices(address->plane);
+                    const std::vector<int>& facets = measuring.get_plane_triangle_indices(address.plane);
                     const auto&             first  = its.indices[facets.front()];
-                    record.geometry.normal = vec3(plane_normal(measuring, address->plane).value_or(Vec3d::UnitZ()));
+                    record.geometry.normal = vec3(plane_normal(measuring, address.plane).value_or(Vec3d::UnitZ()));
                     record.geometry.center = vec3(its.vertices[first[0]].cast<double>());
                     record.geometry.area   = facets_area(its, facets);
                 } else if (asked.type == "hole" && feature.get_type() == Measure::SurfaceFeatureType::Circle) {
-                    record.geometry = hole_from(its, measuring, address->plane, address->feature);
+                    record.geometry = hole_from(its, measuring, address.plane, address.feature);
                 } else {
                     return CommandResult::failure(WorkspaceError::InvalidArgument,
                                                   asked.handle + " is a " +
@@ -295,7 +292,7 @@ CommandResult OrcaWorkspaceAdapter::plan_regions(const std::vector<RegionRequest
                 if (!writable_setting(key) || !(region || (record.geometry.type == "object" && object_setting(key))))
                     return CommandResult::failure(WorkspaceError::InvalidArgument, key + " cannot be set on a region");
                 if (auto refused = set_setting_value(check, key, value))
-                    return CommandResult::failure(WorkspaceError::InvalidArgument, key + ": " + *refused);
+                    return CommandResult::failure(WorkspaceError::InvalidArgument, key + ": " + *refused + setting_limits(setting_definition(key)));
                 record.settings[key] = check.option(key)->serialize();
             }
         } else if (!request.settings.empty()) {

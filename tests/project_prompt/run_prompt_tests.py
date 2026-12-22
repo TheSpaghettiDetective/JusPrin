@@ -1578,13 +1578,19 @@ def not_run(step):
                  "Nothing was queued. Call it again if it is still needed."}})
 
 
+def not_offered(tool):
+    """The app's words for a call to a tool the request does not offer."""
+    known = CHECK_CALL(tool, "{}").get("code") != "unknown_tool"
+    return (f'The app\'s tool "{tool}" is not offered in this chat.' if known else f'There is no tool named "{tool}" here.') + \
+        " Nothing was queued. Use one of the listed tools."
+
+
 def refusal(step, verdict):
     """The result the app gives a call it refuses (ProviderAgent::next_call),
     byte for byte: a tool not offered on this request, or arguments
     ToolRegistry::validate_call does not accept, in its own message."""
     if verdict["code"] == "unknown_tool":
-        error = {"code": "unknown_tool", "message": f'There is no tool named "{step.tool}" here. Nothing was queued. '
-                                                    "Use one of the listed tools."}
+        error = {"code": "unknown_tool", "message": not_offered(step.tool)}
     else:
         error = {"code": verdict["code"], "message": verdict["message"] + " Nothing was queued. Check the arguments "
                                                                          "against this tool's parameters and call it again."}

@@ -813,7 +813,8 @@ TEST_CASE("malformed tool arguments go back to the model twice, then end the tur
     h.fake->data(frame(bad));
     h.fake->complete();
     CHECK_THROWS_WITH(h.poll_until(AgentEventKind::Failed),
-                      ContainsSubstring("sent a call to plate_layout that cannot run (invalid_arguments)") && ContainsSubstring("72"));
+                      ContainsSubstring("sent a call to plate_layout that cannot run (invalid_arguments)") && ContainsSubstring("72") &&
+                          ContainsSubstring("The call needs sessionId."));
     CHECK_FALSE(h.agent->busy());
     CHECK_FALSE(h.poll_until(AgentEventKind::ToolCall));
 }
@@ -833,7 +834,7 @@ TEST_CASE("a call to a tool that is not offered is refused back to the model", "
     REQUIRE(h.fake->requests.size() == 2);
     const json output = h.last_results().back()["output"];
     CHECK(output["error"]["code"] == "unknown_tool");
-    CHECK(output["error"]["message"].get<std::string>().find("support_enable") != std::string::npos);
+    CHECK(output["error"]["message"] == "There is no tool named \"support_enable\" here. Nothing was queued. Use one of the listed tools.");
     CHECK(refused == std::vector<std::string>{"support_enable {} unknown_tool"});
     // The loop answered the refused call itself: no result from the app is
     // waited for.
@@ -845,6 +846,8 @@ TEST_CASE("a call to a tool that is not offered is refused back to the model", "
     CHECK_FALSE(h.poll_until(AgentEventKind::ToolCall));
     REQUIRE(h.fake->requests.size() == 3);
     CHECK(h.last_results().back()["output"]["error"]["code"] == "unknown_tool");
+    CHECK(h.last_results().back()["output"]["error"]["message"] ==
+          "The app's tool \"skill_read\" is not offered in this chat. Nothing was queued. Use one of the listed tools.");
 }
 
 TEST_CASE("a call's image stays with its result, and usage reaches the listener", "[agent][loop][image][usage]")

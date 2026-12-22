@@ -3,6 +3,7 @@
 #include "ToolErrors.hpp"
 #include "ToolExecution.hpp"
 #include "ToolResults.hpp"
+#include "slic3r/GUI/JusPrin/Support/Files.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/Regions.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/SettingDisplay.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/SettingsSupport.hpp"
@@ -14,12 +15,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cctype>
+#include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -60,14 +64,22 @@ bool exports_slice(const ToolActivity& activity)
     return kind == "gcode" || kind == "sliced_3mf";
 }
 
-// Whether a settings patch's preview still holds: same session, and no
-// settings change after the revision it was previewed at.
-bool settings_revision_holds(const json& arguments, const Workspace::WorkspaceSnapshot& snapshot, std::uint64_t settings_revision)
+// Why a settings patch's preview no longer holds: another session, a revision
+// the project never had, or a settings change after the revision it was
+// previewed at. Nothing while it holds.
+std::optional<std::string> stale_settings_reason(const json& arguments, const Workspace::WorkspaceSnapshot& snapshot,
+                                                 std::uint64_t settings_revision)
 {
-    return arguments.at("expectedSessionId") == std::to_string(snapshot.session.value()) &&
-           arguments.at("expectedRevision").is_number_unsigned() &&
-           arguments.at("expectedRevision").get<std::uint64_t>() <= snapshot.revision &&
-           arguments.at("expectedRevision").get<std::uint64_t>() >= settings_revision;
+    if (arguments.at("expectedSessionId") != std::to_string(snapshot.session.value()))
+        return "The project this patch was previewed in is no longer open. Read the workspace and preview again.";
+    const std::uint64_t expected = arguments.at("expectedRevision").get<std::uint64_t>();
+    if (expected > snapshot.revision)
+        return "expectedRevision " + std::to_string(expected) + " is newer than the project, which is at revision " +
+               std::to_string(snapshot.revision) + ". Give the revision settings_preview_patch returned.";
+    if (expected < settings_revision)
+        return "The settings changed at revision " + std::to_string(settings_revision) + ", after this patch was previewed at revision " +
+               std::to_string(expected) + ". Read and preview again.";
+    return std::nullopt;
 }
 
 // The one code each kind of failure reports, from Agent/ToolErrors.hpp.
@@ -89,8 +101,9 @@ const char* workspace_error_code(WorkspaceError error)
     case WorkspaceError::NoChange:
     case WorkspaceError::InvalidSettings: break;
     }
-    // Settings apply turns NoChange into a result and InvalidSettings into
-    // the issue's own code; no other tool command returns either.
+    // Settings apply turns NoChange into a result, and it and printer setup
+    // turn InvalidSettings into the issue's own code; no other tool command
+    // returns either.
     throw std::logic_error("Workspace error " + std::to_string(int(error)) + " is not a tool failure");
 }
 
@@ -864,10 +877,8 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
     if (definition->handler == ToolHandler::ObjectImportFile) {
         const auto arguments = json::parse(stored.arguments_json);
         // Validate the name before the file is read during execution.
-        const std::filesystem::path path = std::filesystem::u8path(arguments["path"].get<std::string>());
-        std::error_code error;
-        if (!path.is_absolute() || !std::filesystem::is_regular_file(path, error)) {
-            fail(stored, "invalid_arguments", "Give the absolute path of a file that exists.");
+        if (const auto reason = why_not_a_full_file_path(arguments["path"].get<std::string>())) {
+            fail(stored, "invalid_arguments", *reason);
             return stored;
         }
         // TRN %1% is a file's path.
@@ -1207,9 +1218,8 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
         if (arguments.contains("path")) {
             // Validate the name before the file is read during execution.
             const std::filesystem::path path = std::filesystem::u8path(arguments["path"].get<std::string>());
-            std::error_code error;
-            if (!path.is_absolute() || !std::filesystem::is_regular_file(path, error)) {
-                fail(stored, "invalid_arguments", "Give the absolute path of a file that exists.");
+            if (const auto reason = why_not_a_full_file_path(arguments["path"].get<std::string>())) {
+                fail(stored, "invalid_arguments", *reason);
                 return stored;
             }
             if (path.extension() == ".3mf" && arguments.value("unitConversion", "keep") == "inches") {
@@ -1270,8 +1280,8 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
                  "preset, and the app saves it when they press it. Do not apply it yourself; say what you propose and wait.");
             return stored;
         }
-        if (!settings_revision_holds(arguments, snapshot, m_last_settings_revision)) {
-            fail(stored, "stale_workspace", "The workspace changed. Read and preview again.", stale_settings_details(arguments, snapshot).dump());
+        if (const auto reason = stale_settings_reason(arguments, snapshot, m_last_settings_revision)) {
+            fail(stored, "stale_workspace", *reason, stale_settings_details(arguments, snapshot).dump());
             return stored;
         }
         const auto target = settings_target(arguments, snapshot);
@@ -1368,7 +1378,7 @@ bool ToolExecutionCoordinator::finish_pending(const std::string& action_id, Exte
     if (!pending.answered.empty())
         activity->app_dialogs_json = app_dialogs_result(pending.answered).dump();
     if (outcome.error) {
-        fail(*activity, std::move(outcome.error->code), std::move(outcome.error->message));
+        fail(*activity, std::move(outcome.error->code), std::move(outcome.error->message), std::move(outcome.error->details_json));
         return true;
     }
     activity->result_json = std::move(outcome.result_json);
@@ -1667,8 +1677,11 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
     // still cannot redirect an action pinned to an object ID.
     const std::uint64_t invalidated = settings_patch_tool(activity.tool) ? m_last_settings_revision : m_last_invalidating_revision;
     const bool          changed     = invalidated > activity.expected_revision;
-    if (activity.action_class != ActionClass::ReadOnly &&
-        (m_workspace.snapshot().session.value() != activity.session || changed)) {
+    if (activity.action_class != ActionClass::ReadOnly && m_workspace.snapshot().session.value() != activity.session) {
+        fail(activity, "stale_workspace", "Nothing ran: another project was opened after this call was made. Read the workspace again, then call again.");
+        return;
+    }
+    if (activity.action_class != ActionClass::ReadOnly && changed) {
         fail(activity, "stale_workspace", "Nothing ran: the project changed after this call was made. Read the workspace again (for a settings change, preview again), then call again.");
         return;
     }
@@ -1879,16 +1892,16 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         Workspace::ImportRequest request;
         if (definition->handler == ToolHandler::ObjectImport) {
             const std::string attachment = arguments["attachmentId"].get<std::string>();
-            request.path = m_attachment_path_resolver ? m_attachment_path_resolver(attachment) : std::string();
+            if (!m_model_file_resolver)
+                throw std::logic_error("object_import is registered with no host to find the file");
             // The tool is offered whether or not anything is attached, so the
             // tool list stays the same for the whole chat.
-            if (request.path.empty()) {
-                fail(activity, "invalid_arguments",
-                     "No model file attached in this chat has the id \"" + attachment +
-                         "\". Nothing was imported. Use an attachment id from the person's message; if they attached "
-                         "no model file, ask them to attach it.");
+            const FoundFile file = m_model_file_resolver(attachment);
+            if (file.path.empty()) {
+                fail(activity, file.error, file.message);
                 return;
             }
+            request.path = file.path;
         } else {
             request.path = arguments["path"].get<std::string>();
         }
@@ -1939,7 +1952,11 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             for (const Workspace::RegionRecord& record : m_product_state->regions())
                 (removed.count(record.id) ? regions : kept).push_back(record);
             if (regions.size() != removed.size()) {
-                fail(activity, "not_found", "A named region is not in the project; read object_analyze's regions section.");
+                std::string missing;
+                for (const std::string& id : removed)
+                    if (std::none_of(regions.begin(), regions.end(), [&id](const Workspace::RegionRecord& record) { return record.id == id; }))
+                        missing += (missing.empty() ? "" : ", ") + id;
+                fail(activity, "not_found", "Not a region of the project: " + missing + ". Nothing was deleted; read object_analyze's regions section.");
                 return;
             }
         }
@@ -2149,7 +2166,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         if (arguments.contains("attachmentId") || arguments.contains("gcode")) {
             if (!m_gcode_file_resolver)
                 throw std::logic_error("slice_inspect is registered with no host to find the file");
-            const GcodeFile file = m_gcode_file_resolver(arguments.value("attachmentId", ""), arguments.value("gcode", ""));
+            const FoundFile file = m_gcode_file_resolver(arguments.value("attachmentId", ""), arguments.value("gcode", ""));
             if (file.path.empty()) {
                 fail(activity, file.error, file.message);
                 return;
@@ -2500,11 +2517,21 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         const Workspace::PrinterSetupRequest request = setup_request(arguments);
         Workspace::PrinterSetupPreview applied;
         if (!request.empty()) {
-            if (setup_outcome(m_workspace.preview_printer_setup(request)) != arguments.at("previewedSetup")) {
-                fail(activity, "stale_workspace", "The presets changed since this setup was previewed. Preview it again.");
+            const json now = setup_outcome(m_workspace.preview_printer_setup(request)), &before = arguments.at("previewedSetup");
+            if (now != before) {
+                std::string changed;
+                for (const auto& [part, value] : now.items())
+                    if (value != before.at(part))
+                        changed += (changed.empty() ? "" : "; ") + part + " was " + before.at(part).dump() + " and is now " + value.dump();
+                fail(activity, "stale_workspace", "What this setup would do changed since it was previewed: " + changed + ". Preview it again.");
                 return;
             }
             const auto result = m_workspace.apply_printer_setup(request, applied);
+            if (result.error == WorkspaceError::InvalidSettings) {
+                const auto& issue = applied.issues.at(0);
+                fail(activity, issue.code, issue.message, printer_setup_preview_result(applied, json::array(), m_workspace.snapshot()).dump());
+                return;
+            }
             if (!result.succeeded()) {
                 fail(activity, workspace_error_code(result.error), result.message);
                 return;
@@ -2633,7 +2660,12 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             }
             std::optional<Workspace::SliceFailure> failure;
             if (!targets_sliced(before, request.plate, failure)) {
-                fail(activity, "needs_step", "This plate has no valid slice. Slice it with slice_start first, then open the print dialog.");
+                if (failure)
+                    fail(activity, "needs_step", "This plate has no valid slice; the app said: " + failure->message +
+                                                     " Settle that, slice it with slice_start, then open the print dialog.",
+                         slice_failure_result(*failure).dump());
+                else
+                    fail(activity, "needs_step", "This plate has no valid slice. Slice it with slice_start first, then open the print dialog.");
                 return;
             }
         }
@@ -2860,8 +2892,8 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
     if (definition->handler == ToolHandler::SettingsApplyPatch) {
         const auto args = json::parse(activity.arguments_json);
         const auto before = m_workspace.snapshot();
-        if (!settings_revision_holds(args, before, m_last_settings_revision)) {
-            fail(activity, "stale_workspace", "The workspace changed. Read and preview again.", stale_settings_details(args, before).dump());
+        if (const auto reason = stale_settings_reason(args, before, m_last_settings_revision)) {
+            fail(activity, "stale_workspace", *reason, stale_settings_details(args, before).dump());
             return;
         }
         std::vector<Workspace::SettingChange> confirmed;
@@ -2905,7 +2937,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                 return;
             }
             if (result.error) {
-                fail(activity, std::move(result.error->code), std::move(result.error->message));
+                fail(activity, std::move(result.error->code), std::move(result.error->message), std::move(result.error->details_json));
                 return;
             }
             activity.result_json = std::move(result.result_json);

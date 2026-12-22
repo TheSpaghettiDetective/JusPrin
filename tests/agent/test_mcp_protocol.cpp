@@ -1,7 +1,10 @@
 #include <catch2/catch_all.hpp>
 #include "slic3r/GUI/JusPrin/Agent/ToolResults.hpp"
 #include "slic3r/GUI/JusPrin/Mcp/McpProtocol.hpp"
+#include <functional>
 #include <stdexcept>
+#include <string>
+#include <utility>
 
 using namespace Slic3r::GUI::JusPrin;
 using nlohmann::json;
@@ -73,6 +76,35 @@ TEST_CASE("MCP rejects malformed envelopes metadata and mismatched headers", "[m
     auto parsed = parse(http);
     REQUIRE_FALSE(parsed.request.has_value());
     CHECK(parsed.error.body["error"]["code"] == expected);
+}
+
+TEST_CASE("MCP names the one thing wrong with an envelope", "[mcp][protocol]")
+{
+    const auto said = [](const std::function<void(Mcp::HttpRequest&, json&)>& change, std::string method = "tools/list",
+                         json params = json::object()) {
+        auto http = fixture(std::move(method), std::move(params));
+        json body = json::parse(http.body);
+        change(http, body);
+        http.body = body.dump();
+        const auto parsed = parse(http);
+        REQUIRE_FALSE(parsed.request.has_value());
+        return parsed.error.body["error"]["message"].get<std::string>();
+    };
+    CHECK(said([](auto&, json& body) { body["jsonrpc"] = "1.0"; }) == "jsonrpc must be \"2.0\".");
+    CHECK(said([](auto&, json& body) { body["id"] = nullptr; }) == "The request's id must be a string or integer.");
+    CHECK(said([](auto&, json& body) { body.erase("method"); }) == "The request's method must be a string.");
+    CHECK(said([](auto&, json& body) { body["result"] = 1; }).find("not a response") != std::string::npos);
+    CHECK(said([](auto& http, json&) { http.headers.erase("mcp-method"); }).find("Mcp-Method header is missing") != std::string::npos);
+    CHECK(said([](auto& http, json&) { http.headers["mcp-method"] = "tools/call"; }) == "The Mcp-Method header does not match the request's method.");
+    CHECK(said([](auto& http, json&) { http.headers.erase("mcp-protocol-version"); }) ==
+          "The MCP-Protocol-Version header is missing. Supported protocol: 2026-07-28.");
+    CHECK(said([](auto&, json& body) { body["params"].erase("_meta"); }) == "The request's params must hold an object named _meta.");
+    CHECK(said([](auto&, json& body) { body["params"]["_meta"].erase("io.modelcontextprotocol/protocolVersion"); }).find("protocolVersion, a string") != std::string::npos);
+    CHECK(said([](auto&, json& body) { body["params"]["_meta"].erase("io.modelcontextprotocol/clientCapabilities"); }).find("clientCapabilities, an object") != std::string::npos);
+    const json tool{{"name", "workspace_inspect"}, {"arguments", json::object()}};
+    CHECK(said([](auto& http, json&) { http.headers.erase("mcp-name"); }, "tools/call", tool).find("Mcp-Name header is missing") != std::string::npos);
+    CHECK(said([](auto& http, json&) { http.headers["mcp-name"] = "=?base64?not!base64?="; }, "tools/call", tool).find("neither plain text") != std::string::npos);
+    CHECK(said([](auto& http, json&) { http.headers["mcp-name"] = "slice_start"; }, "tools/call", tool) == "The Mcp-Name header does not match the tool's name.");
 }
 
 TEST_CASE("MCP reads the client's name for the change log", "[mcp][protocol]")

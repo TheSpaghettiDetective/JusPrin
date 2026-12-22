@@ -1,10 +1,13 @@
 #include "Files.hpp"
 
+#include <boost/system/error_code.hpp>
+
 #include <cerrno>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -39,6 +42,31 @@ bool system_refused(const std::filesystem::filesystem_error& error, const std::f
     const std::filesystem::path& path = error.path1().empty() ? error.path2() : error.path1();
     const std::filesystem::path  inside = path.lexically_normal().lexically_relative(folder.lexically_normal());
     return !path.empty() && !inside.empty() && *inside.begin() != "..";
+}
+
+std::optional<std::string> why_not_a_file(const std::filesystem::path& path, const std::string& name)
+{
+    std::error_code error;
+    switch (std::filesystem::status(path, error).type()) {
+    case std::filesystem::file_type::regular: return std::nullopt;
+    case std::filesystem::file_type::not_found: return "There is no file " + name + ".";
+    case std::filesystem::file_type::directory: return name + " is a folder, not a file.";
+    default:
+        if (!error)
+            return name + " is not a regular file.";
+        // Boost's text for the same code: on Windows std::error_code gives the
+        // system's code page, not UTF-8, and ends it with a full stop.
+        return "The system did not let the app look at " + name + ": " +
+               boost::system::error_code(error.value(), boost::system::system_category()).message() + ".";
+    }
+}
+
+std::optional<std::string> why_not_a_full_file_path(const std::string& path)
+{
+    const std::filesystem::path file = std::filesystem::u8path(path);
+    if (!file.is_absolute())
+        return path + " is not a full path. Give the absolute path of the file.";
+    return why_not_a_file(file, path);
 }
 
 } // namespace Slic3r::GUI::JusPrin

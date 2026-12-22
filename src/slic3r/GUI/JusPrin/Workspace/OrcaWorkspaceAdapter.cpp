@@ -2,6 +2,7 @@
 
 #include "slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
+#include "slic3r/GUI/JusPrin/Support/Files.hpp"
 #include "SliceBounds.hpp"
 #include "SliceCheckProblems.hpp"
 #include "SliceRequests.hpp"
@@ -10,6 +11,7 @@
 #include "SkippedConfirmations.hpp"
 #include "OrcaSettings.hpp"
 #include "SettingDisplay.hpp"
+#include "SettingsSupport.hpp"
 #include "OrcaGeometry.hpp"
 #include "HostLocale.hpp"
 #include "SliceResultWarnings.hpp"
@@ -70,6 +72,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -1606,8 +1609,11 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
 {
     wxASSERT(wxIsMainThread());
     const PrinterSetupPreview preview = preview_printer_setup(request);
-    if (!preview.valid)
-        return CommandResult::failure(WorkspaceError::InvalidArgument, preview.issues.front().message);
+    if (!preview.valid) {
+        // Every issue goes back with the preview, as apply_settings returns its own.
+        applied = preview;
+        return CommandResult::failure(WorkspaceError::InvalidSettings, "The printer setup is invalid.");
+    }
     PresetBundle* bundle = wxGetApp().preset_bundle;
     const auto tab = [](Preset::Type type) { return wxGetApp().get_tab(type); };
 
@@ -1656,8 +1662,10 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
             for (int index = 0; definition != nullptr && index < int(definition->enum_labels.size()); ++index)
                 if (definition->enum_labels[index] == preview.resulting.plate_type)
                     value = index + 1;
-            if (value == 0 || !SetupCommands::select_bed_type(m_plater, value))
-                return stopped("The app did not select the plate.");
+            if (value == 0)
+                return stopped("The app has no plate named \"" + preview.resulting.plate_type + "\".");
+            if (!SetupCommands::select_bed_type(m_plater, value))
+                return stopped("The selected printer does not offer the plate \"" + preview.resulting.plate_type + "\".");
         }
         if (request.process_preset && *request.process_preset != current_process_preset()) {
             // The process branch of Plater::priv::on_select_preset.
@@ -1668,7 +1676,8 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
         // slot the agent adds is one the person could have added.
         while (bundle->filament_presets.size() < preview.resulting.filaments.size())
             if (!SetupCommands::add_filament_slot(m_plater))
-                return stopped("The app did not add filament " + std::to_string(bundle->filament_presets.size() + 1) + ".");
+                return stopped("The app did not add filament " + std::to_string(bundle->filament_presets.size() + 1) +
+                               ". It adds none past its filament limit, or to a project that holds only G-code.");
         if (request.filament_presets)
             for (std::size_t slot = 0; slot < request.filament_presets->size(); ++slot) {
                 const std::string& name = (*request.filament_presets)[slot];
@@ -1678,8 +1687,9 @@ CommandResult OrcaWorkspaceAdapter::apply_printer_setup(const PrinterSetupReques
                     SetupCommands::add_filament_to_list(name);
                 // The same path the header's filament menu takes, so a slot
                 // changed by the agent gets Orca's colour rule too.
-                if (!SetupCommands::select_filament_preset(m_plater, slot, name))
-                    return stopped("The app did not select filament " + std::to_string(slot + 1) + ".");
+                std::string refused;
+                if (!SetupCommands::select_filament_preset(m_plater, slot, name, &refused))
+                    return stopped("The app did not select filament " + std::to_string(slot + 1) + ": " + refused);
             }
         // After the presets, whose own default colour would replace these.
         if (request.filament_colours)
@@ -1981,25 +1991,15 @@ CommandResult OrcaWorkspaceAdapter::place_object(ObjectId id, const PlacementReq
     // anything moves.
     std::optional<Vec3d> face_normal;
     if (!request.face_down.empty()) {
-        const auto address = parse_feature_handle(request.face_down);
-        if (!address || address->object != id.value())
-            return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + request.face_down + "\" is not a face of this object");
-        if (address->revision != m_changes.revision())
-            return CommandResult::failure(WorkspaceError::FeatureExpired,
-                                          "The project changed since \"" + request.face_down + "\" was found. Read the features again.");
-        const ModelObject& object = *model.objects[resolved->index];
-        if (address->volume >= object.volumes.size() || !object.volumes[address->volume]->is_model_part())
-            return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + request.face_down + "\" is not a face of this object");
-        const ModelVolume&       volume = *object.volumes[address->volume];
-        const Measure::Measuring measuring(volume.mesh().its);
-        if (address->plane >= measuring.get_num_of_planes() ||
-            address->feature >= static_cast<int>(measuring.get_plane_features(address->plane).size()) ||
-            measuring.get_plane_features(address->plane)[address->feature].get_type() != Measure::SurfaceFeatureType::Plane)
-            return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + request.face_down + "\" is not a face of this object");
-        const auto [unused, normal, point] = measuring.get_plane_features(address->plane)[address->feature].get_plane();
+        FoundFeature found;
+        if (auto result = find_feature(request.face_down, *model.objects[resolved->index], m_changes.revision(), found); !result.succeeded())
+            return result;
+        if (found.feature().get_type() != Measure::SurfaceFeatureType::Plane)
+            return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + request.face_down + "\" is a feature of this object but not a flat face");
+        const auto [unused, normal, point] = found.feature().get_plane();
         // Selection::flattening_rotate takes the normal in the instance's
         // frame: after the volume matrix, before the instance matrix.
-        face_normal = (volume.get_matrix().linear().inverse().transpose() * normal).normalized();
+        face_normal = (found.volume->get_matrix().linear().inverse().transpose() * normal).normalized();
     }
 
     GLCanvas3D& canvas    = *m_plater.canvas3D();
@@ -2225,14 +2225,15 @@ CommandResult OrcaWorkspaceAdapter::analyze_object(ObjectId id, const AnalysisRe
                     ups.push_back(up);
                     continue;
                 }
-                const auto address = parse_feature_handle(candidate.face_down);
-                if (address && address->object == id.value() && address->revision != revision)
-                    return CommandResult::failure(WorkspaceError::FeatureExpired,
-                                                  "The project changed since \"" + candidate.face_down + "\" was found. Read the features again.");
                 const auto face = std::find_if(features.faces.begin(), features.faces.end(),
                                                [&](const FaceFeature& f) { return f.handle == candidate.face_down; });
-                if (face == features.faces.end())
-                    return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + candidate.face_down + "\" is not a face of this object");
+                if (face == features.faces.end()) {
+                    FoundFeature found;
+                    if (auto result = find_feature(candidate.face_down, object, revision, found); !result.succeeded())
+                        return result;
+                    return CommandResult::failure(WorkspaceError::InvalidArgument,
+                                                  "\"" + candidate.face_down + "\" is not one of the faces object_analyze lists for this object");
+                }
                 ups.push_back(-Vec3d(face->normal[0], face->normal[1], face->normal[2]));
             }
             // OrientJob's own inputs for one instance: the parts in the
@@ -2321,21 +2322,11 @@ CommandResult OrcaWorkspaceAdapter::analyze_object(ObjectId id, const AnalysisRe
 
     if (request.measure) {
         const auto feature_at = [&](const std::string& handle, std::optional<Measure::SurfaceFeature>& out) -> CommandResult {
-            const auto address = parse_feature_handle(handle);
-            if (!address || address->object != id.value())
-                return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + handle + "\" is not a feature of this object");
-            if (address->revision != revision)
-                return CommandResult::failure(WorkspaceError::FeatureExpired,
-                                              "The project changed since \"" + handle + "\" was found. Read the features again.");
-            if (address->volume >= object.volumes.size() || !object.volumes[address->volume]->is_model_part())
-                return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + handle + "\" is not a feature of this object");
-            const ModelVolume&        volume = *object.volumes[address->volume];
-            const Measure::Measuring  measuring(volume.mesh().its);
-            if (address->plane >= measuring.get_num_of_planes() ||
-                address->feature >= static_cast<int>(measuring.get_plane_features(address->plane).size()))
-                return CommandResult::failure(WorkspaceError::InvalidArgument, "\"" + handle + "\" is not a feature of this object");
-            out.emplace(measuring.get_plane_features(address->plane)[address->feature]);
-            out->translate(world_of(object, volume));
+            FoundFeature found;
+            if (auto result = find_feature(handle, object, revision, found); !result.succeeded())
+                return result;
+            out.emplace(found.feature());
+            out->translate(world_of(object, *found.volume));
             return CommandResult::success();
         };
         std::optional<Measure::SurfaceFeature> from, to;
@@ -2816,9 +2807,8 @@ CommandResult OrcaWorkspaceAdapter::open_project(const ProjectOpenRequest& reque
     const std::string extension = boost::algorithm::to_lower_copy(path.extension().string());
     if (!request.new_project) {
         static const std::set<std::string> openable{".3mf", ".stl", ".obj", ".step", ".stp", ".amf", ".drc"};
-        boost::system::error_code error;
-        if (!path.is_absolute() || !boost::filesystem::is_regular_file(path, error))
-            return CommandResult::failure(WorkspaceError::InvalidArgument, "Open an absolute path to a file that exists");
+        if (const auto reason = why_not_a_full_file_path(request.path))
+            return CommandResult::failure(WorkspaceError::InvalidArgument, *reason);
         if (openable.count(extension) == 0)
             return CommandResult::failure(WorkspaceError::InvalidArgument, "The app opens .3mf, .stl, .obj, .step, .amf and .drc files");
     }
@@ -2965,8 +2955,10 @@ CommandResult OrcaWorkspaceAdapter::generate_calibration(const CalibrationReques
     }
     // A generator that returned without making its test (calib_flowrate's
     // cancelled new_project, a missing resource) leaves an empty project.
-    if (result.objects.empty() || (request.test != CalibrationTest::Flow && applied.mode != params.mode))
-        return CommandResult::failure(WorkspaceError::Failed, "The app did not generate the test");
+    if (result.objects.empty())
+        return CommandResult::failure(WorkspaceError::Failed, "The app did not generate the test: the new project has no objects");
+    if (request.test != CalibrationTest::Flow && applied.mode != params.mode)
+        return CommandResult::failure(WorkspaceError::Failed, "The app added the test's model but did not set the plate up to run the test");
     return CommandResult::success();
 }
 
@@ -3003,9 +2995,14 @@ CommandResult OrcaWorkspaceAdapter::import_objects(const ImportRequest& request,
 {
     wxASSERT(wxIsMainThread());
     const boost::filesystem::path path(request.path);
+    if (const auto reason = why_not_a_full_file_path(request.path))
+        return CommandResult::failure(WorkspaceError::InvalidArgument, *reason);
     boost::system::error_code error;
-    if (!path.is_absolute() || !boost::filesystem::is_regular_file(path, error) || boost::filesystem::file_size(path, error) == 0)
-        return CommandResult::failure(WorkspaceError::InvalidArgument, "The model file must be an absolute path to a file with content");
+    const std::uintmax_t      size = boost::filesystem::file_size(path, error);
+    if (error)
+        return CommandResult::failure(WorkspaceError::Failed, "The app could not read the size of " + request.path + ": " + error.message() + ".");
+    if (size == 0)
+        return CommandResult::failure(WorkspaceError::InvalidArgument, request.path + " is empty.");
     static const std::set<std::string> importable{".3mf", ".stl", ".obj", ".step", ".stp", ".amf", ".drc"};
     if (importable.count(boost::algorithm::to_lower_copy(path.extension().string())) == 0)
         return CommandResult::failure(WorkspaceError::InvalidArgument, "The app imports .stl, .obj, .step, .amf, .drc and .3mf files");
@@ -3788,10 +3785,12 @@ CommandResult OrcaWorkspaceAdapter::remove_filament_preset(const PresetRemoval& 
         drop_unsaved_edits(tab);
     // Each slot that uses it takes the preset it was made from, as picking
     // that preset in the slot's chip does.
+    std::string refused;
     for (std::size_t slot = 0; slot < bundle.filament_presets.size(); ++slot)
-        if (bundle.filament_presets[slot] == removal.name && !SetupCommands::select_filament_preset(m_plater, slot, removal.replacement))
+        if (bundle.filament_presets[slot] == removal.name &&
+            !SetupCommands::select_filament_preset(m_plater, slot, removal.replacement, &refused))
             return CommandResult::failure(WorkspaceError::Failed,
-                                          "The app did not switch the filament back to \"" + removal.replacement + "\".");
+                                          "The app did not switch the filament back to \"" + removal.replacement + "\": " + refused);
     if (filaments.get_selected_preset_name() == removal.name && !tab->select_preset(removal.replacement))
         throw std::runtime_error("Orca did not open filament preset " + removal.replacement + " for editing");
     // Orca's order for an unselected preset, as CreatePresetsDialog deletes
@@ -3831,15 +3830,15 @@ CommandResult OrcaWorkspaceAdapter::apply_settings(const SettingsPatch& patch, c
     if (object)
         effective.apply(object->config.get());
     for (const auto& change : expected)
-        if (!effective.option(change.key) || effective.option(change.key)->serialize() != change.before)
-            return CommandResult::failure(WorkspaceError::StaleSettings, "A previewed setting changed. Read and preview again.");
+        if (const ConfigOption* now = effective.option(change.key); now == nullptr || now->serialize() != change.before)
+            return CommandResult::failure(WorkspaceError::StaleSettings,
+                                          previewed_setting_changed(change, now ? std::optional<std::string>(now->serialize()) : std::nullopt));
     applied = preview_settings(patch);
     if (!applied.valid)
         return CommandResult::failure(WorkspaceError::InvalidSettings, "The settings patch is invalid.");
     const auto actual = previewed_changes(applied);
-    if (actual.size() != expected.size() || !std::equal(actual.begin(), actual.end(), expected.begin(),
-        [](const auto& a, const auto& b) { return a.key == b.key && a.before == b.before && a.after == b.after; }))
-        return CommandResult::failure(WorkspaceError::StaleSettings, "The patch no longer matches the preview.");
+    if (const auto mismatch = preview_mismatch(expected, actual))
+        return CommandResult::failure(WorkspaceError::StaleSettings, *mismatch);
     if (applied.changes.empty())
         return CommandResult::failure(WorkspaceError::NoChange, "All requested values are unchanged.");
     if (object) {

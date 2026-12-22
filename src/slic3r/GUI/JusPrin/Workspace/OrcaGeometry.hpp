@@ -52,6 +52,50 @@ inline std::optional<FeatureAddress> parse_feature_handle(const std::string& tex
     return address;
 }
 
+// A feature handle resolved on its object: the part it is on, that part's
+// measured features, and where among them it is.
+struct FoundFeature
+{
+    FeatureAddress                    address;
+    const ModelVolume*                volume{nullptr};
+    std::optional<Measure::Measuring> measuring;
+
+    const Measure::SurfaceFeature& feature() const { return measuring->get_plane_features(address.plane)[address.feature]; }
+};
+
+// Finds the feature `handle` names, or says which part of the handle is wrong.
+inline CommandResult find_feature(const std::string& handle, const ModelObject& object, std::uint64_t revision, FoundFeature& found)
+{
+    const std::string name    = "\"" + handle + "\"";
+    const auto        address = parse_feature_handle(handle);
+    if (!address)
+        return CommandResult::failure(WorkspaceError::InvalidArgument,
+                                      name + " is not a feature handle. Copy one from object_analyze's features.");
+    if (address->object != object.id().id)
+        return CommandResult::failure(WorkspaceError::InvalidArgument,
+                                      name + " is a feature of object " + std::to_string(address->object) + ", not of \"" + object.name +
+                                          "\", object " + std::to_string(object.id().id) + ".");
+    if (address->revision != revision)
+        return CommandResult::failure(WorkspaceError::FeatureExpired,
+                                      "The project changed since " + name + " was read. Analyze the object again.");
+    if (address->volume >= object.volumes.size())
+        return CommandResult::failure(WorkspaceError::InvalidArgument,
+                                      name + " names part " + std::to_string(address->volume) + ", and \"" + object.name + "\" has " +
+                                          std::to_string(object.volumes.size()) + ", counted from 0.");
+    const ModelVolume& volume = *object.volumes[address->volume];
+    if (!volume.is_model_part())
+        return CommandResult::failure(WorkspaceError::InvalidArgument,
+                                      name + " is on \"" + volume.name + "\", which is not a solid part of \"" + object.name + "\".");
+    found.address = *address;
+    found.volume  = &volume;
+    found.measuring.emplace(volume.mesh().its);
+    if (address->plane >= found.measuring->get_num_of_planes() ||
+        address->feature >= static_cast<int>(found.measuring->get_plane_features(address->plane).size()))
+        return CommandResult::failure(WorkspaceError::InvalidArgument,
+                                      "\"" + object.name + "\" has no feature at " + name + ". Copy a handle from object_analyze's features.");
+    return CommandResult::success();
+}
+
 // Whether a point in the volume's frame lies on one of the plane's triangles.
 inline bool covered_by(const indexed_triangle_set& its, const std::vector<int>& triangles, const Vec3d& point)
 {

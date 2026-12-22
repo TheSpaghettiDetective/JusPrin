@@ -665,7 +665,10 @@ void ProviderAgent::next_call()
                      {"message", validation.error->message +
                                      " Nothing was queued. Check the arguments against this tool's parameters and call it again."}} :
                 json{{"code", "unknown_tool"},
-                     {"message", "There is no tool named \"" + request.tool + "\" here. Nothing was queued. Use one of the listed tools."}};
+                     {"message", (ToolRegistry::instance().find(request.tool) != nullptr ?
+                                      "The app's tool \"" + request.tool + "\" is not offered in this chat." :
+                                      "There is no tool named \"" + request.tool + "\" here.") +
+                                     " Nothing was queued. Use one of the listed tools."}};
             answer_call(call_id, json{{"state", "failed"}, {"error", std::move(error)}});
             m_failed_call = request.tool + " (" + call_id + ")";
             continue;
@@ -673,7 +676,11 @@ void ProviderAgent::next_call()
         if (call_id.empty() || !available || !validation.valid())
             unexpected("sent a call to " + request.tool + " that cannot run (" +
                            (call_id.empty() ? "no call id" : available ? validation.error->code : "unknown_tool") + ")",
-                       request.arguments_json);
+                       (call_id.empty() ? "" :
+                        available       ? validation.error->message + " " :
+                        m_kind != RequestKind::Reply ? "This request offers no tools. " :
+                                                       "The tool is not one this request offered. ") +
+                           "Arguments: " + request.arguments_json);
         request.arguments_json = std::move(validation.arguments_json);
         m_pending_call_id = call_id;
         m_pending_tool    = request.tool;
