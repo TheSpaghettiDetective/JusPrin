@@ -1,4 +1,5 @@
 #include "McpServer.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 
 #include <boost/asio.hpp>
 #include <boost/beast.hpp>
@@ -130,7 +131,7 @@ struct McpServer::Impl::Connection : std::enable_shared_from_this<Connection>
     void reply(Reply response)
     {
         if (closed || terminal) return;
-        const std::string body = response.body.dump();
+        const std::string body = json_text(response.body);
         // Every refusal of a request an outside AI client sent.
         if (response.status >= 400)
             BOOST_LOG_TRIVIAL(warning) << "JusPrin tool server refused a request with HTTP " << response.status << ": " << body;

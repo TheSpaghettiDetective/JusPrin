@@ -44,6 +44,15 @@ bool system_refused(const std::filesystem::filesystem_error& error, const std::f
     return !path.empty() && !inside.empty() && *inside.begin() != "..";
 }
 
+std::string system_message(const std::error_code& error)
+{
+    // Boost's text for the same code is UTF-8 on Windows too, where the build
+    // sets BOOST_SYSTEM_USE_UTF8, and has no full stop at its end.
+    if (error.category() == std::system_category())
+        return boost::system::error_code(error.value(), boost::system::system_category()).message();
+    return error.message();
+}
+
 std::optional<std::string> why_not_a_file(const std::filesystem::path& path, const std::string& name)
 {
     std::error_code error;
@@ -54,10 +63,7 @@ std::optional<std::string> why_not_a_file(const std::filesystem::path& path, con
     default:
         if (!error)
             return name + " is not a regular file.";
-        // Boost's text for the same code: on Windows std::error_code gives the
-        // system's code page, not UTF-8, and ends it with a full stop.
-        return "The system did not let the app look at " + name + ": " +
-               boost::system::error_code(error.value(), boost::system::system_category()).message() + ".";
+        return "The system did not let the app look at " + name + ": " + system_message(error) + ".";
     }
 }
 

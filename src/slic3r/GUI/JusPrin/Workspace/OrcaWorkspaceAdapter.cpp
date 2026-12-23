@@ -3,6 +3,7 @@
 #include "slic3r/GUI/JusPrin/OrcaMessages/OrcaMessages.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
+#include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
 #include "SliceBounds.hpp"
 #include "SliceCheckProblems.hpp"
 #include "SliceRequests.hpp"
@@ -3270,7 +3271,7 @@ void OrcaWorkspaceAdapter::record_history_edits()
         // A project separator is a project boundary, reported as one.
         if (!making_project && snapshot.snapshot_data.snapshot_type != UndoRedo::SnapshotType::ProjectSeparator &&
             UndoRedo::snapshot_modifies_project(snapshot))
-            publish_edit({EditKind::Step, EditActor::Person, snapshot.name});
+            publish_edit({EditKind::Step, EditActor::Person, outside_text(snapshot.name)});
     }
     const std::size_t active = stack.active_snapshot_time();
     if (!recorded && active != m_seen_active_step) {
@@ -3284,7 +3285,8 @@ void OrcaWorkspaceAdapter::record_history_edits()
                    UndoRedo::snapshot_modifies_project(snapshot);
         });
         if (named != snapshots.end())
-            publish_edit({active < m_seen_active_step ? EditKind::Undo : EditKind::Redo, EditActor::Person, named->name});
+            publish_edit({active < m_seen_active_step ? EditKind::Undo : EditKind::Redo, EditActor::Person,
+                          outside_text(named->name)});
     }
     remember_history();
 }

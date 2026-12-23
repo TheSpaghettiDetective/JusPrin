@@ -16,6 +16,7 @@
 // marked with L() and translated with translated() (Localization/README.md).
 // Everything the model reads stays English.
 #include "slic3r/GUI/JusPrin/Agent/ActivityTitle.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 #include "slic3r/GUI/JusPrin/Support/Translate.hpp"
 #include "libslic3r/Exception.hpp"
 
@@ -63,7 +64,7 @@ Result ok(const json& output)
 {
     Result result;
     result.handled     = true;
-    result.result_json = output.dump();
+    result.result_json = json_text(output);
     return result;
 }
 
@@ -570,7 +571,7 @@ std::optional<ToolError> PrinterConversation::preflight_tool(ToolHandler handler
     // Which field the local form asks for, and the printer it named.
     arguments["provider"]    = info.provider;
     arguments["printerName"] = name;
-    activity.arguments_json = arguments.dump();
+    activity.arguments_json = json_text(arguments);
     return std::nullopt;
 }
 

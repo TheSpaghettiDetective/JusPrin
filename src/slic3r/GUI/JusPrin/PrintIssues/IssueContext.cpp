@@ -1,4 +1,5 @@
 #include "IssueContext.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -39,7 +40,7 @@ IssueMessage make_issue_message(const PrintIssue& issue, const PrintIssueSnapsho
 
     IssueMessage message;
     message.text         = request.request_sentence + "\n\n" + quoted;
-    message.context_json = context.dump();
+    message.context_json = json_text(context);
     // One message per issue, request, evidence and chat: a second press of the
     // same button while nothing has changed is the same question.
     message.client_message_id = "issue-" + std::to_string(std::hash<std::string>{}(request.request_sentence + '\n' + issue.id)) +

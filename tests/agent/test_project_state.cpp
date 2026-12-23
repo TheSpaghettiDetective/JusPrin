@@ -1800,3 +1800,28 @@ TEST_CASE("a G-code's report is kept with its record, and an older document has 
 
     CHECK_THROWS_AS(document.set_gcode_report("unknown", {"2026-11-02T16:10:00Z", 0}), std::logic_error);
 }
+
+// OrcaSlicer names an undo step after the file it added, in the system's code
+// page on Windows, and the change log keeps that name. "Amor_de_m\xE3e" is
+// "Amor_de_mãe" in Windows-1252. One letter that cannot be read must not stop
+// every later save (Sentry JUSPRIN-APP-3G).
+TEST_CASE("text that is not UTF-8 does not stop the document from being saved", "[project-state][utf8]")
+{
+    ProjectStateDocument document;
+    document.initialize_identity("p", "l", kT);
+    ChangeEntry change;
+    change.kind  = "step";
+    change.label = "Import Objects: Amor_de_m\xE3" "e_3D.stl";
+    document.add_change(change, kT);
+    change.label = "Import Objects: m\xC3\xA3" "e.stl";
+    document.add_change(change, kT);
+
+    std::string saved;
+    REQUIRE_NOTHROW(saved = document.dump());
+    ProjectStateDocument loaded;
+    REQUIRE(loaded.load(saved) == ProjectStateDocument::LoadResult::Loaded);
+    REQUIRE(loaded.changes().size() == 2);
+    // U+FFFD stands for the byte that is not UTF-8; the rest is kept.
+    CHECK(loaded.changes()[0].label == "Import Objects: Amor_de_m\xEF\xBF\xBD" "e_3D.stl");
+    CHECK(loaded.changes()[1].label == "Import Objects: m\xC3\xA3" "e.stl");
+}

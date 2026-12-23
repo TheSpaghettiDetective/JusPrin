@@ -49,6 +49,7 @@ add_executable(jusprin_tests
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/PrintIssues/PrintIssue.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Support/SentryEvent.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Support/ThrowStack.cpp
+    ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Support/Files.cpp
     ${CMAKE_SOURCE_DIR}/src/slic3r/GUI/JusPrin/Support/PageFiles.cpp
 )
 

@@ -1,5 +1,7 @@
 #include "PrinterFactsStore.hpp"
 #include "UtcTime.hpp"
+#include "slic3r/GUI/JusPrin/Support/Files.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -77,7 +79,7 @@ PrinterFactsStore::PrinterFactsStore(Config config) : m_config(std::move(config)
     aside += ".corrupt";
     fs::rename(path, aside, ec);
     if (ec)
-        damage += "; it could not be moved aside: " + ec.message();
+        damage += "; it could not be moved aside: " + system_message(ec);
     throw std::runtime_error("The printer facts file " + path.u8string() + " could not be read: " + damage);
 }
 
@@ -137,13 +139,13 @@ void PrinterFactsStore::write()
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
         if (!out.is_open())
             throw std::runtime_error("could not open " + temp.u8string() + " to save printer facts");
-        out << document.dump(2);
+        out << json_text(document, 2);
         if (!out.good())
             throw std::runtime_error("could not write " + temp.u8string());
     }
     fs::rename(temp, path, ec);
     if (ec)
-        throw std::runtime_error("could not save printer facts to " + m_config.file_path + ": " + ec.message());
+        throw std::runtime_error("could not save printer facts to " + m_config.file_path + ": " + system_message(ec));
 }
 
 } // namespace Slic3r::GUI::JusPrin::Workspace

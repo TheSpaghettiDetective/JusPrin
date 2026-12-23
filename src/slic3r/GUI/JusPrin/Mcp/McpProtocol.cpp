@@ -236,10 +236,18 @@ json tool_error(const std::string& code, const std::string& message, json detail
     return {{"error", {{"code", code}, {"message", message}, {"details", std::move(details)}}}};
 }
 
+namespace {
+// Text that is not UTF-8, such as an error that names a file on Windows, does
+// not stop the answer. As JsonText.hpp's json_text(), without its log line:
+// jusprin-mcp shares this file and has no log. The app logs the same text when
+// it saves the tool call.
+std::string lenient_text(const json& value) { return value.dump(-1, ' ', false, json::error_handler_t::replace); }
+}
+
 json tool_result(json content, bool is_error)
 {
     return {{"resultType", "complete"}, {"isError", is_error},
-            {"content", json::array({{{"type", "text"}, {"text", content.dump()}}})},
+            {"content", json::array({{{"type", "text"}, {"text", lenient_text(content)}}})},
             {"structuredContent", std::move(content)}};
 }
 
@@ -265,7 +273,7 @@ json activity_result(const Agent::ToolActivity& activity, const Workspace::Works
     }
     // The app's dialogs this call answered instead of showing them.
     if (!activity.app_dialogs_json.empty())
-        result["content"].push_back({{"type", "text"}, {"text", json{{"appDialogs", json::parse(activity.app_dialogs_json)}}.dump()}});
+        result["content"].push_back({{"type", "text"}, {"text", lenient_text(json{{"appDialogs", json::parse(activity.app_dialogs_json)}})}});
     result["_meta"]["io.jusprin/activity"] = {{"actionId", activity.action_id},
                                               {"sessionId", std::to_string(snapshot.session.value())},
                                               {"revision", snapshot.revision}};
@@ -294,5 +302,5 @@ std::string mcp_client_name(const json& params)
     return name;
 }
 
-std::string sse_event(const json& message) { return "event: message\ndata: " + message.dump() + "\n\n"; }
+std::string sse_event(const json& message) { return "event: message\ndata: " + lenient_text(message) + "\n\n"; }
 } // namespace Slic3r::GUI::JusPrin::Mcp

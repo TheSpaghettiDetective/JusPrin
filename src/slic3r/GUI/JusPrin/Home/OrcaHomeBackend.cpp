@@ -39,6 +39,7 @@
 #include "slic3r/GUI/JusPrin/Support/DecimalText.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
 #include "slic3r/GUI/JusPrin/Agent/AgentConfiguration.hpp"
 #include "slic3r/GUI/JusPrin/Agent/CloudAccount.hpp"
@@ -1026,7 +1027,7 @@ ProjectList OrcaHomeBackend::recent_projects() const
         if (!system_refused(*unreadable, unreadable->path1()))
             throw *unreadable;
         return {{}, utf8(_L("Your projects couldn't be loaded. JusPrin will keep trying.")) + " " +
-                        said_by(kSystemName, unreadable->path1().u8string() + ": " + unreadable->code().message())};
+                        said_by(kSystemName, unreadable->path1().u8string() + ": " + system_message(unreadable->code()))};
     }
     // Match printing jobs by the project's display name, which is what Orca
     // uses for a job. The source file may have been deleted after import.
@@ -1357,7 +1358,7 @@ void OrcaHomeBackend::export_gcode(const std::string& project_id, const std::str
             throw;
         OrcaMessages::show_own_message(&m_frame,
                                        wxString::FromUTF8(said_by(kSystemName, target.parent_path().u8string() + ": " +
-                                                                                   error.code().message())),
+                                                                                   system_message(error.code()))),
                                        _L("Couldn't export G-code"), wxOK | wxICON_WARNING);
     }
 }
@@ -1451,7 +1452,7 @@ void OrcaHomeBackend::send_print_report(const PrintReportForm& form, std::functi
         .form_add("gcode_hash", form.hash)
         .form_add("outcome", form.outcome)
         .form_add("text", form.text)
-        .form_add("facts", report_facts(project_name, *record, history_facts()).dump())
+        .form_add("facts", json_text(report_facts(project_name, *record, history_facts())))
         .form_add_file("photos", boost::filesystem::path(photo.native()))
         .tls_verify(true)
         .timeout_connect(10)

@@ -20,6 +20,7 @@
 #include <utility>
 
 #include "libslic3r/format.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
 // Last: it defines the L marker.
 #include "slic3r/GUI/JusPrin/Support/Translate.hpp"
@@ -322,7 +323,7 @@ void ProviderAgent::begin_transcript(const AgentRequest& request)
     if (!request.issue_context.empty())
         turn.parts.push_back(text(tagged_block("print_issue", request.issue_context)));
     if (!request.turn_recorded && request.session.include_workspace)
-        turn.parts.push_back(text(tagged_block("workspace", workspace_json(request).dump())));
+        turn.parts.push_back(text(tagged_block("workspace", json_text(workspace_json(request)))));
     std::ostringstream attachments;
     for (const auto& attachment : request.attachments) {
         if (attachments.tellp() > 0)
@@ -469,7 +470,7 @@ bool ProviderAgent::continue_after_tool(const AgentToolResult& result)
 
 void ProviderAgent::answer_call(const std::string& call_id, const json& output)
 {
-    m_results.results.push_back(RecordResult{call_id, output.dump(), true, std::nullopt});
+    m_results.results.push_back(RecordResult{call_id, json_text(output), true, std::nullopt});
 }
 
 void ProviderAgent::post()
@@ -499,7 +500,7 @@ void ProviderAgent::post()
         if (!m_transcript.chat_key.empty() && !m_transcript.chat_title.empty())
             request.headers.push_back({"X-JusPrin-Chat-Title", percent_encoded(m_transcript.chat_title)});
     }
-    request.body = built.body.dump();
+    request.body = json_text(built.body);
     if (m_config.request_listener)
         m_config.request_listener(SentRequest{m_config.profile.id, m_transcript.chat_key, m_transcript.request_id,
                                               m_transcript.request_sequence, built.body});

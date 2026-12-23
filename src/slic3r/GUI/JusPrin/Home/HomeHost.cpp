@@ -2,6 +2,7 @@
 
 #include "HomeSnapshot.hpp"
 #include "slic3r/GUI/JusPrin/Support/Base64.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 
 #include <boost/log/trivial.hpp>
 #include <nlohmann/json.hpp>
@@ -56,7 +57,7 @@ void HomeHost::send(const std::string& type, const json& payload, const std::str
         envelope["correlationId"] = correlation;
     ++m_sent;
     if (m_send)
-        m_send(envelope.dump());
+        m_send(json_text(envelope));
 }
 
 Snapshot HomeHost::collect()
@@ -92,7 +93,7 @@ std::string printers_json(const std::vector<PrinterEntry>& printers)
 {
     Snapshot only;
     only.printers = printers;
-    return state_payload(only).at("printers").dump();
+    return json_text(state_payload(only).at("printers"));
 }
 
 } // namespace
@@ -163,7 +164,7 @@ void HomeHost::push_appearance(bool dark)
 void HomeHost::show_screen(const json& screen)
 {
     if (!m_connected) {
-        m_held_screen = screen.dump();
+        m_held_screen = json_text(screen);
         return;
     }
     send("screen", screen);
@@ -174,7 +175,7 @@ void HomeHost::ask_confirmation(const Confirmation& question)
     const json payload{{"requestId", question.request_id}, {"title", question.title}, {"body", question.body},
                        {"confirm", question.confirm}, {"cancel", question.cancel}};
     if (!m_connected) {
-        m_held_confirmation = payload.dump();
+        m_held_confirmation = json_text(payload);
         return;
     }
     send("confirm", payload);

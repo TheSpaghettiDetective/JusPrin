@@ -3,6 +3,7 @@
 
 #include "libslic3r/Format/bbs_3mf.hpp"
 #include "libslic3r/miniz_extension.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 
 #include <nlohmann/json.hpp>
 #include <expat.h>
@@ -487,8 +488,8 @@ void ProjectVersionStore::begin_chat_restore(const std::string& from_version,
             "invalid chat restoration identity");
     create_on_first_write();
     const fs::path pending = m_root / "chat-restore.writing.json";
-    checked_write(pending, json{{"fromVersion", from_version}, {"toVersion", to_version},
-                                {"conversationId", conversation_id}}.dump(2));
+    checked_write(pending, json_text(json{{"fromVersion", from_version}, {"toVersion", to_version},
+                                          {"conversationId", conversation_id}}, 2));
     atomic_replace(pending, m_root / "chat-restore.pending.json");
 }
 
@@ -681,7 +682,7 @@ void ProjectVersionStore::load_head()
                 current["state"]["project"].is_object(), "current project document index is invalid");
         require(current["state"]["project"].value("projectId", std::string()) == m_project_id,
                 "current project document does not match the project");
-        m_last_semantic_state = current["state"].dump(2);
+        m_last_semantic_state = json_text(current["state"], 2);
         m_document_durable = true;
     }
     if (!m_head_id.empty())
@@ -832,7 +833,7 @@ void ProjectVersionStore::publish(Capture capture)
             pending / "new-resources" / fs::u8path(object.resource.id + ".zip") : resource_path(object.resource.id);
         require(fs::exists(path), "referenced object resource is missing");
     }
-    const std::string manifest = version_json(capture.version).dump(2);
+    const std::string manifest = json_text(version_json(capture.version), 2);
     checked_write(pending / "manifest.json", manifest);
     sync_file(pending / "metadata.3mf");
     sync_directory(pending);
@@ -857,7 +858,7 @@ void ProjectVersionStore::publish(Capture capture)
     std::string next_digest = archive_digest(version_dir(capture.version.id) / "metadata.3mf");
     Version committed_version = parse_version(manifest);
     checked_write(m_root / "HEAD.pending",
-                  json{{"schema", kHeadFormat.current()}, {"current", capture.version.id}, {"versions", committed}}.dump());
+                  json_text(json{{"schema", kHeadFormat.current()}, {"current", capture.version.id}, {"versions", committed}}));
     replace_file(m_root / "HEAD.pending", m_root / "HEAD");
     m_committed_ids.swap(committed);
     m_history.push_back(std::move(committed_version));
@@ -885,7 +886,7 @@ void ProjectVersionStore::publish_document(std::string semantic_state)
     create_on_first_write();
     validate_attachments(m_root, semantic_state);
     checked_write(m_root / "current-state.pending",
-                  json{{"schema", kCurrentStateFormat.current()}, {"state", state}}.dump());
+                  json_text(json{{"schema", kCurrentStateFormat.current()}, {"state", state}}));
     atomic_replace(m_root / "current-state.pending", m_root / "current-state.json");
     m_last_semantic_state = std::move(semantic_state);
     m_document_durable = true;
@@ -949,7 +950,7 @@ void ProjectVersionStore::pin(const std::string& version_id)
     auto versions = pins.at("versions").get<std::set<std::string>>();
     versions.insert(version_id);
     pins["versions"] = versions;
-    checked_write(m_root / "pins.pending", pins.dump());
+    checked_write(m_root / "pins.pending", json_text(pins));
     atomic_replace(m_root / "pins.pending", m_root / "pins.json");
 }
 
@@ -1003,7 +1004,7 @@ void ProjectVersionStore::prune(std::size_t max_versions, std::uintmax_t max_byt
         // Publish reachability before deleting files. A crash after this point
         // leaves only orphaned data, which recover_uncommitted() can remove.
         checked_write(m_root / "HEAD.pending",
-                      json{{"schema", kHeadFormat.current()}, {"current", m_head_id}, {"versions", committed}}.dump());
+                      json_text(json{{"schema", kHeadFormat.current()}, {"current", m_head_id}, {"versions", committed}}));
         atomic_replace(m_root / "HEAD.pending", m_root / "HEAD");
         m_committed_ids.swap(committed);
         m_history = versions;

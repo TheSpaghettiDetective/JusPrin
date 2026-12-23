@@ -2,6 +2,7 @@
 
 #include "ProjectStateDocument.hpp"
 #include "ProviderProfile.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -38,7 +39,7 @@ json responses_from_anthropic(const json& output)
                                  {"content", json::array({json{{"type", "output_text"}, {"text", block.at("text")}}})}});
         else if (type == "tool_use")
             items.push_back(json{{"type", "function_call"}, {"call_id", block.at("id")}, {"name", block.at("name")},
-                                 {"arguments", block.at("input").dump()}});
+                                 {"arguments", json_text(block.at("input"))}});
     }
     return items;
 }
@@ -85,7 +86,7 @@ RecordResult turn_ended(const std::string& call_id)
                       {"error", json{{"code", "turn_ended"},
                                      {"message", "No result: the turn ended before this call's result was sent back. It may or "
                                                  "may not have run. Check before calling it again."}}}};
-    return RecordResult{call_id, output.dump(), true, std::nullopt};
+    return RecordResult{call_id, json_text(output), true, std::nullopt};
 }
 
 } // namespace

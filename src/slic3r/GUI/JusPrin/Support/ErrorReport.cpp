@@ -3,6 +3,8 @@
 #include "libslic3r/AppConfig.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ErrorReportDialog.hpp"
+#include "slic3r/GUI/JusPrin/Support/Files.hpp"
+#include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
 #include "slic3r/GUI/JusPrin/Support/SentryClient.hpp"
 #include "slic3r/GUI/JusPrin/Support/ThrowStack.hpp"
 #include "slic3r/GUI/JusPrin/Updates/Version.hpp"
@@ -158,13 +160,13 @@ std::string describe_current_exception()
         // Its paths name the person's files and projects, which a report
         // never holds: each becomes "<path>". Where a path is not found as
         // written (another encoding), only the error's code is kept.
-        std::string text = error.what();
+        std::string text = outside_text(error.what());
         for (const std::filesystem::path* path : {&error.path1(), &error.path2()}) {
             const std::string named = path->u8string();
             if (named.empty())
                 continue;
             if (text.find(named) == std::string::npos) {
-                text = error.code().message();
+                text = system_message(error.code());
                 break;
             }
             for (std::size_t at = text.find(named); at != std::string::npos; at = text.find(named, at + 6))
@@ -172,7 +174,7 @@ std::string describe_current_exception()
         }
         return boost::core::demangle(typeid(error).name()) + ": " + text;
     } catch (const std::exception& error) {
-        return boost::core::demangle(typeid(error).name()) + ": " + error.what();
+        return boost::core::demangle(typeid(error).name()) + ": " + outside_text(error.what());
     } catch (...) {
         return "an exception that is not a std::exception";
     }

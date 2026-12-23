@@ -2291,8 +2291,21 @@ private:
         check(m_plater->select_object(0), "first_model_selected");
         m_plater->mirror(Slic3r::X);
         check(steps("Mirror") == 1, "edit_after_first_model_is_logged");
-        check(m_plater->load_files(cube) && m_plater->model().objects.size() == 2, "second_model_dropped");
-        check(steps("Load File") == 1, "model_added_to_a_project_is_an_edit");
+        // A file with an accent in its name. On Windows OrcaSlicer names the
+        // undo step in the system's code page, which JSON cannot hold: every
+        // later save of the project failed (Sentry JUSPRIN-APP-3G).
+        const std::string           accented = "Amor_de_m\xC3\xA3" "e_3D.stl";
+        const std::filesystem::path dropped  = std::filesystem::u8path(data_dir()) / std::filesystem::u8path(accented);
+        std::filesystem::copy_file(std::filesystem::u8path(std::string(cube[0].ToUTF8())), dropped,
+                                   std::filesystem::copy_options::overwrite_existing);
+        wxArrayString second;
+        second.Add(wxString::FromUTF8(dropped.u8string()));
+        // As the canvas's drop target adds it; any other opened file starts a
+        // new project.
+        auto* shell = Slic3r::GUI::JusPrin::installed_shell();
+        check(shell != nullptr && shell->add_dropped_files(second) && m_plater->model().objects.size() == 2, "second_model_dropped");
+        check(steps("Load File: " + accented) == 1, "model_added_to_a_project_is_an_edit");
+        check(shell != nullptr && shell->autosave()->save_now(), "project_with_an_accented_file_saved");
     }
 
     // OrcaSlicer's new project gives the model its new temporary folder before

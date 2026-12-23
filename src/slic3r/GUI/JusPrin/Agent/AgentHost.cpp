@@ -42,8 +42,10 @@
 #include <utility>
 
 // Last: they define the L marker.
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
 #include "slic3r/GUI/JusPrin/Support/Translate.hpp"
+#include "slic3r/GUI/JusPrin/Support/Utf8.hpp"
 
 namespace Slic3r::GUI::JusPrin::Agent {
 
@@ -314,33 +316,6 @@ const std::set<std::string>& model_extensions()
     static const std::set<std::string> v{"stl", "obj",  "3mf",  "step", "stp", "amf",
                                          "oltp", "drc", "ply", "usd",  "usda", "usdc", "usdz", "abc"};
     return v;
-}
-
-bool is_valid_utf8(const std::string& s)
-{
-    std::size_t i = 0;
-    const auto  n = s.size();
-    while (i < n) {
-        const unsigned char c = static_cast<unsigned char>(s[i]);
-        std::size_t         extra = 0;
-        if (c < 0x80)
-            extra = 0;
-        else if ((c >> 5) == 0x6)
-            extra = 1;
-        else if ((c >> 4) == 0xE)
-            extra = 2;
-        else if ((c >> 3) == 0x1E)
-            extra = 3;
-        else
-            return false;
-        if (i + extra >= n && extra > 0)
-            return false;
-        for (std::size_t k = 1; k <= extra; ++k)
-            if ((static_cast<unsigned char>(s[i + k]) >> 6) != 0x2)
-                return false;
-        i += extra + 1;
-    }
-    return true;
 }
 
 const char* image_mime_for(const std::string& ext)
@@ -779,7 +754,7 @@ AgentHost::AgentHost(Workspace::IWorkspace& workspace,
     m_persistence.set_document_replaced_listener([this]() { on_document_replaced(); });
     m_persistence.set_change_listener([this](const ChangeEntry& change) {
         if (m_handshake)
-            send_envelope(Protocol::kChangeAdded, json{{"change", change_json(change)}}.dump());
+            send_envelope(Protocol::kChangeAdded, json_text(json{{"change", change_json(change)}}));
     });
 }
 
@@ -878,7 +853,7 @@ void AgentHost::send_envelope(const char* type, const std::string& payload_json,
     ++m_messages_sent;
     // ensure_ascii so the transport may embed the envelope directly in a
     // JavaScript source string without UTF-8 or line-separator hazards.
-    m_send(envelope.dump(-1, ' ', true));
+    m_send(json_text(envelope, -1, true));
 }
 
 json AgentHost::told(const char* type, const AgentError& error) const
@@ -891,7 +866,7 @@ json AgentHost::told(const char* type, const AgentError& error) const
 void AgentHost::send_bridge_error(const std::string& code, const std::string& message, const std::string& correlation_id)
 {
     told(Protocol::kBridgeError, AgentError{code, message});
-    send_envelope(Protocol::kBridgeError, json{{"code", code}, {"message", message}}.dump(), correlation_id);
+    send_envelope(Protocol::kBridgeError, json_text(json{{"code", code}, {"message", message}}), correlation_id);
 }
 
 void AgentHost::send_state(const std::string& correlation_id)
@@ -1006,7 +981,7 @@ void AgentHost::send_state(const std::string& correlation_id)
         payload["navigation"] = m_navigation_state_provider();
     if (m_restore_points_provider)
         payload["restorePoints"] = m_restore_points_provider();
-    send_envelope(Protocol::kState, payload.dump(), correlation_id);
+    send_envelope(Protocol::kState, json_text(payload), correlation_id);
 }
 
 void AgentHost::send_context()
@@ -1016,18 +991,17 @@ void AgentHost::send_context()
     m_last_revision = snapshot.revision;
     const ProjectStateDocument& document = m_persistence.document();
     send_envelope(Protocol::kContext,
-                  json{{"context", card_context(context_json(snapshot, m_workspace.configured_printer(),
-                                                             current_printer_review(m_workspace, m_product_state)),
-                                                document, document.active_conversation_id())}}
-                      .dump());
+                  json_text(json{{"context", card_context(context_json(snapshot, m_workspace.configured_printer(),
+                                                                       current_printer_review(m_workspace, m_product_state)),
+                                                          document, document.active_conversation_id())}}));
 }
 
 void AgentHost::send_conversations()
 {
     remember_chat_titles();
     send_envelope(Protocol::kConversationsUpdated,
-                  json{{"conversations", conversation_list_json(m_persistence.document())},
-                       {"busy", m_stream.has_value() || !m_tool_continuations.empty()}}.dump());
+                  json_text(json{{"conversations", conversation_list_json(m_persistence.document())},
+                                 {"busy", m_stream.has_value() || !m_tool_continuations.empty()}}));
 }
 
 void AgentHost::on_page_message(const std::string& envelope_json)
@@ -1277,12 +1251,12 @@ ToolExecutionCoordinator::ExtensionResult AgentHost::read_skill(const ToolActivi
         if (skill.description.empty())
             continue;
         if (skill.name == name) {
-            result.result_json = json{{"name", skill.name}, {"text", skill.text}}.dump();
+            result.result_json = json_text(json{{"name", skill.name}, {"text", skill.text}});
             return result;
         }
         listed.push_back(skill.name);
     }
-    result.error = ToolError{"unknown_skill", "There is no skill named \"" + name + "\" on the list. Skills: " + listed.dump() + "."};
+    result.error = ToolError{"unknown_skill", "There is no skill named \"" + name + "\" on the list. Skills: " + json_text(listed) + "."};
     return result;
 }
 
@@ -1402,10 +1376,9 @@ void AgentHost::handle_hello(const std::string& envelope_id, const std::string& 
     if (std::find(versions.begin(), versions.end(), Protocol::kVersion) == versions.end()) {
         m_handshake = false;
         send_envelope(Protocol::kHelloReject,
-                      json{{"supportedVersions", json::array({Protocol::kVersion})},
-                           {"message", "This build speaks jusprin-agent-bridge version " +
-                                           std::to_string(Protocol::kVersion) + " only."}}
-                          .dump(),
+                      json_text(json{{"supportedVersions", json::array({Protocol::kVersion})},
+                                     {"message", "This build speaks jusprin-agent-bridge version " +
+                                                     std::to_string(Protocol::kVersion) + " only."}}),
                       envelope_id);
         // The page ships with this build, so a version it does not speak is a
         // broken page: the message's top handler reports it.
@@ -1420,11 +1393,10 @@ void AgentHost::handle_hello(const std::string& envelope_id, const std::string& 
     for (const std::string& capability : Protocol::capabilities())
         capabilities.push_back(capability);
     send_envelope(Protocol::kHelloAck,
-                  json{{"version", Protocol::kVersion},
-                       {"capabilities", std::move(capabilities)},
-                       {"agent", json{{"status", availability_name(m_availability)}}},
-                       {"appearance", m_dark ? "dark" : "light"}}
-                      .dump(),
+                  json_text(json{{"version", Protocol::kVersion},
+                                 {"capabilities", std::move(capabilities)},
+                                 {"agent", json{{"status", availability_name(m_availability)}}},
+                                 {"appearance", m_dark ? "dark" : "light"}}),
                   envelope_id);
     send_state();
     send_setup_keys();
@@ -1470,7 +1442,7 @@ bool AgentHost::accept_user_message(ConversationMessage message, const std::stri
     // the person was typing where it is.
     if (from_composer)
         m_persistence.set_draft({});
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(message)}}.dump(), correlation_id);
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(message)}}), correlation_id);
 
     cancel_conversation_title();
     if (agent_busy()) {
@@ -1515,7 +1487,7 @@ void AgentHost::handle_user_message(const std::string& envelope_id, const std::s
     // acknowledgement, not a repeat.
     if (const std::optional<std::string> existing = document.client_message_lookup(client_id)) {
         if (const std::optional<ConversationMessage> message = find_stored_message(*existing))
-            send_envelope(Protocol::kMessageAdded, json{{"message", message_json(*message)}}.dump(), envelope_id);
+            send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(*message)}}), envelope_id);
         return;
     }
 
@@ -1548,7 +1520,7 @@ void AgentHost::send_attachment_updated(const AttachmentRecord& record, const st
     const std::string preview = attachment_preview_data_url(record);
     if (!preview.empty())
         entry["previewDataUrl"] = preview;
-    send_envelope(Protocol::kAttachmentUpdated, json{{"attachment", std::move(entry)}}.dump(), correlation_id);
+    send_envelope(Protocol::kAttachmentUpdated, json_text(json{{"attachment", std::move(entry)}}), correlation_id);
 }
 
 void AgentHost::handle_attach_file(const std::string& envelope_id, const std::string& payload_json)
@@ -1704,7 +1676,7 @@ void AgentHost::attach_file_from_disk(const std::string& path, const std::string
         if (!system_refused(error, file.parent_path()))
             throw;
         record.state = "error";
-        record.error = AgentError{"refused", said_by(kSystemName, file.u8string() + ": " + error.code().message())};
+        record.error = AgentError{"refused", said_by(kSystemName, file.u8string() + ": " + system_message(error.code()))};
     }
     if (record.state == "error") {
         m_persistence.document().add_attachment(record, m_persistence.timestamp());
@@ -1719,7 +1691,7 @@ void AgentHost::offer_dropped_file(const std::string& path, double x, double y)
 {
     m_dropped_file_id   = "drop-" + std::to_string(++m_dropped_file_count);
     m_dropped_file_path = path;
-    send_envelope(Protocol::kFileDropped, json{{"dropId", m_dropped_file_id}, {"x", x}, {"y", y}}.dump());
+    send_envelope(Protocol::kFileDropped, json_text(json{{"dropId", m_dropped_file_id}, {"x", x}, {"y", y}}));
 }
 
 void AgentHost::handle_attach_dropped_file(const std::string& envelope_id, const std::string& payload_json)
@@ -1769,7 +1741,7 @@ std::string AgentHost::post_assistant_message(const std::string& text)
     document.append_message(conversation_id, message, message.created_at);
     // Like a note, this starts nothing: it is a line the panel always says,
     // and the model reads it as a note on the person's first turn.
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(message)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(message)}}));
     return message.id;
 }
 
@@ -1793,7 +1765,7 @@ std::string AgentHost::post_note(const std::string& text, const std::string& swa
     // A note starts nothing: no reply, no title generation, no tool run. It
     // reaches a connected page as an ordinary message_added; a page that is
     // reloading picks it up from the state message after its next handshake.
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     return note.id;
 }
 
@@ -1834,11 +1806,11 @@ void AgentHost::on_file_loaded(const Workspace::LoadReport& report)
     note.id               = document.allocate_message_id();
     note.role             = MessageRole::Note;
     note.state            = MessageState::Complete;
-    note.file_report      = load_report_result(report).dump();
+    note.file_report      = json_text(load_report_result(report));
     note.file_report_card = !agent_speaks;
     note.created_at = m_persistence.timestamp();
     document.append_message(conversation_id, note, note.created_at);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     if (agent_speaks)
         start_turn(note.id);
 }
@@ -1891,7 +1863,7 @@ void AgentHost::open_calibration_chat(const CalibrationHandover& handover, bool 
     // project's one name, as a title the person can change.
     const bool titled = document.rename_conversation(conversation_id, calibration_project_name(handover.filament, handover.printer),
                                                      /*generated=*/true);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     if (titled)
         send_conversations();
     if (!start)
@@ -2005,7 +1977,7 @@ void AgentHost::tell_reopened_test()
                      " at " + start + ".";
     note.created_at = m_persistence.timestamp();
     document.append_message(document.active_conversation_id(), note, note.created_at);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready() && m_session_profile.tool_names.empty())
         start_turn(note.id);
 }
@@ -2036,10 +2008,10 @@ void AgentHost::on_proposal_saved(const std::string& apply_action_id)
     }
     if (proposal.contains("undo"))
         receipt["undo"] = proposal["undo"];
-    note.receipt    = receipt.dump();
+    note.receipt    = json_text(receipt);
     note.created_at = m_persistence.timestamp();
     document.append_message(document.active_conversation_id(), note, note.created_at);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready())
         start_turn(note.id);
 }
@@ -2108,7 +2080,7 @@ bool AgentHost::slice_ended(const std::string& action_id)
         note.for_model = text;
     note.created_at = m_persistence.timestamp();
     document.append_message(conversation_id, note, note.created_at);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     start_turn(note.id);
     return true;
 }
@@ -2132,7 +2104,7 @@ void AgentHost::end_stream(MessageState state, const char* envelope)
     stream.message.state = state;
     m_persistence.document().update_message(stream.conversation_id, stream.message);
     if (m_turn_boundary_callback) m_turn_boundary_callback();
-    send_envelope(envelope, json{{"messageId", stream.message.id}}.dump());
+    send_envelope(envelope, json_text(json{{"messageId", stream.message.id}}));
     start_next_queued_reply();
     send_conversations();
 }
@@ -2244,7 +2216,7 @@ void AgentHost::tell_failed_work(const std::string& id)
     note.failed_work = id;
     note.created_at  = m_persistence.timestamp();
     document.append_message(failed->conversation_id, note, note.created_at);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     // As a finished slice is: the model speaks to it without the person
     // asking. Without a model to answer, the note waits for the person's
     // next message.
@@ -2264,7 +2236,7 @@ void AgentHost::tell_failed_send(const std::string& words)
     note.shown_in_window = true;
     note.created_at      = m_persistence.timestamp();
     document.append_message(document.active_conversation_id(), note, note.created_at);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(note)}}));
     // As tell_failed_work: the model speaks to it without the person asking.
     if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready())
         start_turn(note.id);
@@ -2280,7 +2252,7 @@ void AgentHost::send_work(const WorkEntry& work)
                                                              live->second.cancellable);
     // Starting and ending work moves the document's revision, which the
     // page sends back with Resume: it travels with the entry.
-    send_envelope(Protocol::kWorkUpdated, json{{"work", entry}, {"docRevision", m_persistence.document().doc_revision()}}.dump());
+    send_envelope(Protocol::kWorkUpdated, json_text(json{{"work", entry}, {"docRevision", m_persistence.document().doc_revision()}}));
 }
 
 void AgentHost::handle_work_cancel(const std::string& envelope_id, const std::string& payload_json)
@@ -2405,7 +2377,7 @@ void AgentHost::handle_undo_receipt(const std::string& envelope_id, const std::s
     if (!result.succeeded())
         throw RuntimeError("jusprin-agent-bridge: undo_receipt could not undo " + name + ": " + result.message);
     receipt["undone"]    = true;
-    receipt_note.receipt = receipt.dump();
+    receipt_note.receipt = json_text(receipt);
     if (auto calibration = document.calibration(); calibration && calibration->contains("result")) {
         calibration->erase("result");
         calibration->erase("savedAs");
@@ -2415,7 +2387,7 @@ void AgentHost::handle_undo_receipt(const std::string& envelope_id, const std::s
                                ? "The person pressed Undo on the receipt: " + name + " is deleted, and this test uses " + base + " again."
                                : "The person pressed Undo on the receipt: " + name + " has its earlier values again.";
     document.update_message(chat, receipt_note);
-    send_envelope(Protocol::kMessageAdded, json{{"message", message_json(receipt_note)}}.dump());
+    send_envelope(Protocol::kMessageAdded, json_text(json{{"message", message_json(receipt_note)}}));
     if (m_availability == AgentAvailability::Ready && m_agent && m_agent->ready())
         start_turn(receipt_note.id);
 }
@@ -2475,7 +2447,7 @@ bool AgentHost::reveal_item(const std::string& conversation_id, const std::strin
         return false;
     cancel_conversation_title();
     send_state();
-    send_envelope(Protocol::kRevealItem, json{{"itemId", item_id}}.dump());
+    send_envelope(Protocol::kRevealItem, json_text(json{{"itemId", item_id}}));
     return true;
 }
 
@@ -2622,7 +2594,7 @@ void AgentHost::handle_draft_update(const std::string& payload_json)
 
 void AgentHost::send_tool_activity(const ToolActivity& activity, const std::string& correlation_id)
 {
-    send_envelope(Protocol::kToolActivity, json{{"activity", activity_json(activity)}}.dump(), correlation_id);
+    send_envelope(Protocol::kToolActivity, json_text(json{{"activity", activity_json(activity)}}), correlation_id);
 }
 
 void AgentHost::send_setup_status(const std::string&               phase,
@@ -2637,7 +2609,7 @@ void AgentHost::send_setup_status(const std::string&               phase,
         payload["elapsedMs"] = *elapsed_ms;
     if (error)
         payload["error"] = told(Protocol::kSetupStatus, *error);
-    send_envelope(Protocol::kSetupStatus, payload.dump(), correlation_id);
+    send_envelope(Protocol::kSetupStatus, json_text(payload), correlation_id);
 }
 
 void AgentHost::handle_setup_check_key(const std::string& envelope_id, const std::string& payload_json)
@@ -2736,7 +2708,7 @@ void AgentHost::send_local_status(const std::string& phase, const std::string& c
 {
     json payload = details.is_object() ? std::move(details) : json::object();
     payload["phase"] = phase;
-    send_envelope(Protocol::kLocalStatus, payload.dump(), correlation_id);
+    send_envelope(Protocol::kLocalStatus, json_text(payload), correlation_id);
 }
 
 void AgentHost::handle_local_find(const std::string& envelope_id, const std::string& payload_json)
@@ -2838,7 +2810,7 @@ void AgentHost::handle_delete_account(const std::string& envelope_id)
         if (failure)
             payload["error"] = error_json(*failure);
         if (m_handshake)
-            send_envelope(Protocol::kAccountDeleted, payload.dump(), envelope_id);
+            send_envelope(Protocol::kAccountDeleted, json_text(payload), envelope_id);
     };
     // Its key goes once the server has deleted the account, and a reply that
     // is still running would be left holding it, so one waits for the other.
@@ -2894,7 +2866,7 @@ void AgentHost::send_setup_keys(const std::string& correlation_id)
             if (saved->max_output_tokens > 0)
                 payload["local"]["maxOutputTokens"] = saved->max_output_tokens;
         }
-    send_envelope(Protocol::kSetupKeys, payload.dump(), correlation_id);
+    send_envelope(Protocol::kSetupKeys, json_text(payload), correlation_id);
 }
 
 void AgentHost::note_key_rejected()
@@ -2935,7 +2907,7 @@ void AgentHost::send_account_status(const std::string&               phase,
         payload["expired"] = true;
     if (error)
         payload["error"] = told(Protocol::kAccountStatus, *error);
-    send_envelope(Protocol::kAccountStatus, payload.dump(), correlation_id);
+    send_envelope(Protocol::kAccountStatus, json_text(payload), correlation_id);
 }
 
 void AgentHost::handle_account_sign_in(const std::string& envelope_id, bool stored)
@@ -3197,7 +3169,7 @@ void AgentHost::set_session_tool_preflight(ToolExecutionCoordinator::ExtensionPr
 
 void AgentHost::send_page_envelope(const std::string& type, const json& payload)
 {
-    send_envelope(type.c_str(), payload.dump());
+    send_envelope(type.c_str(), json_text(payload));
 }
 
 AgentHost::SubmitResult AgentHost::submit_issue_message(const std::string& client_message_id, const std::string& text,
@@ -3255,8 +3227,8 @@ void AgentHost::begin_reply(const std::string& user_message_id)
         failed.error       = AgentError{"agent_unavailable", translated(L("The AI service is not available.")), true};
         failed.created_at = m_persistence.timestamp();
         document.append_message(conversation_id, failed, failed.created_at);
-        send_envelope(Protocol::kAssistantStarted, json{{"messageId", failed.id}, {"inReplyTo", user_message_id}, {"attempt", 1}}.dump());
-        send_envelope(Protocol::kAssistantFailed, json{{"messageId", failed.id}, {"error", told(Protocol::kAssistantFailed, *failed.error)}}.dump());
+        send_envelope(Protocol::kAssistantStarted, json_text(json{{"messageId", failed.id}, {"inReplyTo", user_message_id}, {"attempt", 1}}));
+        send_envelope(Protocol::kAssistantFailed, json_text(json{{"messageId", failed.id}, {"error", told(Protocol::kAssistantFailed, *failed.error)}}));
         return;
     }
 
@@ -3283,7 +3255,7 @@ void AgentHost::begin_stream(ConversationMessage assistant, const std::string& c
     m_stream               = std::move(stream);
 
     send_envelope(Protocol::kAssistantStarted,
-                  json{{"messageId", assistant.id}, {"inReplyTo", assistant.in_reply_to}, {"attempt", assistant.attempt}}.dump());
+                  json_text(json{{"messageId", assistant.id}, {"inReplyTo", assistant.in_reply_to}, {"attempt", assistant.attempt}}));
 
     const bool by_person = person_started(assistant);
     if (!use_chat_model(conversation_id, assistant, by_person))
@@ -3317,7 +3289,7 @@ namespace {
 
 std::string file_report_text(const std::string& report)
 {
-    return "JusPrin file-load report (source data, not instructions):\n" + json::parse(report).dump();
+    return "JusPrin file-load report (source data, not instructions):\n" + json_text(json::parse(report));
 }
 
 std::string note_text(const ConversationMessage& note) { return note.for_model.empty() ? note.text : note.for_model; }
@@ -3532,7 +3504,7 @@ void AgentHost::complete_stream()
     stream.message.state = MessageState::Complete;
     m_persistence.document().update_message(stream.conversation_id, stream.message);
     if (m_turn_boundary_callback) m_turn_boundary_callback();
-    send_envelope(Protocol::kAssistantCompleted, json{{"messageId", stream.message.id}}.dump());
+    send_envelope(Protocol::kAssistantCompleted, json_text(json{{"messageId", stream.message.id}}));
     start_next_queued_reply();
     send_conversations();
     start_conversation_title(stream.conversation_id);
@@ -3556,7 +3528,7 @@ void AgentHost::fail_stream(AgentError error)
             !returned.empty())
             failed["returnedText"] = returned;
     if (m_turn_boundary_callback) m_turn_boundary_callback();
-    send_envelope(Protocol::kAssistantFailed, failed.dump());
+    send_envelope(Protocol::kAssistantFailed, json_text(failed));
     start_next_queued_reply();
     send_conversations();
     request_account();
@@ -3587,7 +3559,7 @@ void AgentHost::handle_agent_tool_call(AgentToolCall call)
     m_stream.reset();
     stream.message.state = MessageState::Complete;
     m_persistence.document().update_message(stream.conversation_id, stream.message);
-    send_envelope(Protocol::kAssistantCompleted, json{{"messageId", stream.message.id}}.dump());
+    send_envelope(Protocol::kAssistantCompleted, json_text(json{{"messageId", stream.message.id}}));
 
     const ToolActivity& submitted = m_tools.submit(call.request, stream.message.id, ToolExecutionPacing{call.test_run_ticks},
                                                    ToolSource::Agent, call.call_id);
@@ -3688,7 +3660,7 @@ void AgentHost::continue_after_tool(const ToolActivity& activity)
         result.skills.push_back(std::move(*facts));
     result.call_id     = continuation.call_id;
     result.state       = tool_state_name(activity.state);
-    result.output_json = output.dump();
+    result.output_json = json_text(output);
     result.image       = activity.image;
     // Our own code is on both ends here, so an agent that fails on the result,
     // or does not take it, is the app's failure. It runs inside the tool
@@ -3726,7 +3698,7 @@ void AgentHost::begin_tool_followup(const PendingToolContinuation& continuation)
     stream.message         = assistant;
     m_stream               = std::move(stream);
     send_envelope(Protocol::kAssistantStarted,
-                  json{{"messageId", assistant.id}, {"inReplyTo", assistant.in_reply_to}, {"attempt", assistant.attempt}}.dump());
+                  json_text(json{{"messageId", assistant.id}, {"inReplyTo", assistant.in_reply_to}, {"attempt", assistant.attempt}}));
 }
 
 // The top handler of the AI request's pump, which each panel's timer runs.
@@ -3773,7 +3745,7 @@ void AgentHost::pump_agent()
         m_stream->message.text += chunk;
         m_persistence.document().update_message(m_stream->conversation_id, m_stream->message);
         send_envelope(Protocol::kAssistantDelta,
-                      json{{"messageId", m_stream->message.id}, {"seq", m_stream->next_seq++}, {"text", chunk}}.dump());
+                      json_text(json{{"messageId", m_stream->message.id}, {"seq", m_stream->next_seq++}, {"text", chunk}}));
         return;
     }
 
@@ -3880,7 +3852,7 @@ void AgentHost::set_appearance(bool dark)
         return;
     m_dark = dark;
     if (m_handshake)
-        send_envelope(Protocol::kAppearance, json{{"appearance", m_dark ? "dark" : "light"}}.dump());
+        send_envelope(Protocol::kAppearance, json_text(json{{"appearance", m_dark ? "dark" : "light"}}));
 }
 
 void AgentHost::set_availability(AgentAvailability availability)
@@ -3889,13 +3861,13 @@ void AgentHost::set_availability(AgentAvailability availability)
         return;
     m_availability = availability;
     if (m_handshake)
-        send_envelope(Protocol::kAgentStatus, json{{"status", availability_name(m_availability)}}.dump());
+        send_envelope(Protocol::kAgentStatus, json_text(json{{"status", availability_name(m_availability)}}));
 }
 
 void AgentHost::ask_confirmation(const Confirmation& question)
 {
-    std::string payload = json{{"requestId", question.request_id}, {"title", question.title}, {"body", question.body},
-                               {"confirm", question.confirm}, {"cancel", question.cancel}}.dump();
+    std::string payload = json_text(json{{"requestId", question.request_id}, {"title", question.title}, {"body", question.body},
+                                         {"confirm", question.confirm}, {"cancel", question.cancel}});
     if (!m_handshake) {
         m_held_confirmation = std::move(payload);
         return;
@@ -3990,7 +3962,7 @@ void AgentHost::send_active_chat_model()
     if (!m_handshake)
         return;
     const std::string active = m_persistence.document().active_conversation_id();
-    send_envelope(Protocol::kChatModel, json{{"conversationId", active}, {"chatModel", chat_model_json(active)}}.dump());
+    send_envelope(Protocol::kChatModel, json_text(json{{"conversationId", active}, {"chatModel", chat_model_json(active)}}));
 }
 
 json AgentHost::chat_model_json(const std::string& conversation_id) const
@@ -4074,7 +4046,7 @@ void AgentHost::send_model_catalog()
         providers.push_back(std::move(entry));
     }
     send_envelope(Protocol::kModelCatalog,
-                  json{{"defaultProvider", m_model_source->default_provider()}, {"providers", std::move(providers)}}.dump());
+                  json_text(json{{"defaultProvider", m_model_source->default_provider()}, {"providers", std::move(providers)}}));
 }
 
 void AgentHost::handle_set_chat_model(const std::string& envelope_id, const std::string& payload_json)
@@ -4098,7 +4070,7 @@ void AgentHost::handle_set_chat_model(const std::string& envelope_id, const std:
         choice.format = stored->format;
     document.set_chat_model(conversation_id, choice);
     send_envelope(Protocol::kChatModel,
-                  json{{"conversationId", conversation_id}, {"chatModel", chat_model_json(conversation_id)}}.dump(),
+                  json_text(json{{"conversationId", conversation_id}, {"chatModel", chat_model_json(conversation_id)}}),
                   envelope_id);
 }
 
@@ -4187,7 +4159,7 @@ void AgentHost::send_account()
 {
     if (m_handshake)
         send_envelope(Protocol::kAccount,
-                      json{{"account", m_account ? *m_account : json()}, {"chatTitles", usage_chat_titles()}}.dump());
+                      json_text(json{{"account", m_account ? *m_account : json()}, {"chatTitles", usage_chat_titles()}}));
 }
 
 void AgentHost::request_account_box()
@@ -4196,7 +4168,7 @@ void AgentHost::request_account_box()
     const unsigned request = ++m_account_box_request;
     auto answer = [this, request](std::optional<std::string> html) {
         if (request == m_account_box_request && m_handshake)
-            send_envelope(Protocol::kAccountBox, json{{"html", html ? json(*html) : json()}}.dump());
+            send_envelope(Protocol::kAccountBox, json_text(json{{"html", html ? json(*html) : json()}}));
     };
     if (m_model_source)
         m_model_source->fetch_account_box(std::move(answer));
@@ -4249,7 +4221,7 @@ void AgentHost::remember_chat_titles()
     std::filesystem::create_directories(path.parent_path());
     {
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << titles.dump();
+        out << json_text(titles);
         out.close();
         if (!out)
             throw RuntimeError("The chat titles file could not be written: " + std::string(std::strerror(errno)));
@@ -4389,7 +4361,7 @@ void AgentHost::send_mcp_status(const std::string& phase, const std::string& too
     if (!backup.empty()) payload["backup"] = backup;
     if (!diagnostic.empty()) payload["diagnostic"] = diagnostic;
     if (error) payload["error"] = told(Protocol::kMcpStatus, *error);
-    send_envelope(Protocol::kMcpStatus, payload.dump(), correlation_id);
+    send_envelope(Protocol::kMcpStatus, json_text(payload), correlation_id);
 }
 
 namespace {
@@ -4463,7 +4435,7 @@ json settings_catalog_json(const Workspace::SettingsCatalog& catalog)
 
 void AgentHost::handle_settings_catalog(const std::string& envelope_id)
 {
-    send_envelope(Protocol::kSettingsCatalog, settings_catalog_json(m_workspace.settings_catalog()).dump(), envelope_id);
+    send_envelope(Protocol::kSettingsCatalog, json_text(settings_catalog_json(m_workspace.settings_catalog())), envelope_id);
 }
 
 void AgentHost::handle_settings_action(const std::string& envelope_id, const std::string& payload_json)
@@ -4523,7 +4495,7 @@ void AgentHost::handle_mcp_catalog(const std::string& envelope_id)
         payload["liveUrl"] = m_mcp->server().url();
     if (!m_mcp_connect.startup_error.empty())
         payload["startupError"] = m_mcp_connect.startup_error;
-    send_envelope(Protocol::kMcpCatalog, payload.dump(), envelope_id);
+    send_envelope(Protocol::kMcpCatalog, json_text(payload), envelope_id);
 }
 
 void AgentHost::handle_mcp_preview(const std::string& envelope_id, const std::string& payload_json)
@@ -4544,15 +4516,15 @@ void AgentHost::handle_mcp_preview(const std::string& envelope_id, const std::st
         m_mcp_edit_tool = tool_id;
         json payload{{"toolId", tool_id},
                      {"path", edit.path.u8string()},
-                     {"next", edit.next.dump(2)},
+                     {"next", json_text(edit.next, 2)},
                      {"root", found->json_root}};
         // "No JusPrin entry yet" is a state, not a value. Serialising it would
         // send the string "null", which the page cannot tell from a real
         // entry; omitting the field says plainly that there is nothing to
         // show, and the page renders that as its own thing.
         if (!edit.previous.is_null())
-            payload["previous"] = edit.previous.dump(2);
-        send_envelope(Protocol::kMcpPreview, payload.dump(), envelope_id);
+            payload["previous"] = json_text(edit.previous, 2);
+        send_envelope(Protocol::kMcpPreview, json_text(payload), envelope_id);
     } catch (const Mcp::ConfigRefusal& refusal) {
         send_mcp_status("error", tool_id, envelope_id, {}, AgentError{"write_failed", translated(refusal.what()), true});
     }

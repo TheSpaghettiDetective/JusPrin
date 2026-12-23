@@ -30,6 +30,7 @@
 #include "libslic3r/format.hpp"
 // Last: it defines the L marker.
 #include "ActivityTitle.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 #include "slic3r/GUI/JusPrin/Support/Translate.hpp"
 
 namespace Slic3r::GUI::JusPrin::Agent {
@@ -1116,7 +1117,7 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
             changes.push_back(std::move(change));
         }
         if (!changes.empty() && !arguments.value("userConfirmed", false)) {
-            fail(stored, "needs_step", changes_at_printer_message(changes), json{{"needsUserConfirmation", changes}}.dump());
+            fail(stored, "needs_step", changes_at_printer_message(changes), json_text(json{{"needsUserConfirmation", changes}}));
             return stored;
         }
     }
@@ -1165,11 +1166,11 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
             json previewed = printer_setup_preview_result(preview, json::array(), snapshot);
             previewed["needsUserConfirmation"] = setup_changes_at_printer(m_workspace.configured_printer(), preview);
             if (!preview.valid) {
-                fail(stored, preview.issues.front().code, preview.issues.front().message, previewed.dump());
+                fail(stored, preview.issues.front().code, preview.issues.front().message, json_text(previewed));
                 return stored;
             }
             if (!previewed["needsUserConfirmation"].empty() && !arguments.value("userConfirmed", false)) {
-                fail(stored, "needs_step", changes_at_printer_message(previewed["needsUserConfirmation"]), previewed.dump());
+                fail(stored, "needs_step", changes_at_printer_message(previewed["needsUserConfirmation"]), json_text(previewed));
                 return stored;
             }
             // Store the previewed outcome, compared again before anything is applied.
@@ -1209,7 +1210,7 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
             for (const auto& fact : arguments["confirmFacts"])
                 parts.push_back(same_title(fact["fact"].get<std::string>() + ": " + fact["value"].get<std::string>()));
         }
-        stored.arguments_json = arguments.dump();
+        stored.arguments_json = json_text(arguments);
         set_title(stored, joined_titles(parts, "; "));
     }
 
@@ -1238,8 +1239,8 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
             if (earlier && !arguments.contains("openedBefore")) {
                 const std::string changed = !earlier->changed ? "" : *earlier->changed ? " The file has changed since." :
                                                                                          " The file has not changed since.";
-                const std::string details = json{{"project", earlier->name}, {"current", earlier->current},
-                                                 {"fileChanged", earlier->changed ? json(*earlier->changed) : json()}}.dump();
+                const std::string details = json_text(json{{"project", earlier->name}, {"current", earlier->current},
+                                                           {"fileChanged", earlier->changed ? json(*earlier->changed) : json()}});
                 fail(stored, "opened_before",
                      (earlier->current ? "The open project, \"" + earlier->name + "\", was made from this file." :
                                          "\"" + earlier->name + "\" was made from this file before.") + changed +
@@ -1281,7 +1282,7 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
             return stored;
         }
         if (const auto reason = stale_settings_reason(arguments, snapshot, m_last_settings_revision)) {
-            fail(stored, "stale_workspace", *reason, stale_settings_details(arguments, snapshot).dump());
+            fail(stored, "stale_workspace", *reason, json_text(stale_settings_details(arguments, snapshot)));
             return stored;
         }
         const auto target = settings_target(arguments, snapshot);
@@ -1293,20 +1294,20 @@ const ToolActivity& ToolExecutionCoordinator::submit(const ToolRequest& request,
         const auto preview = m_workspace.preview_settings(patch);
         if (!preview.valid) {
             const auto& issue = preview.issues.at(0);
-            fail(stored, issue.code, issue.message, settings_preview_result(preview, target.target.scope, snapshot).dump());
+            fail(stored, issue.code, issue.message, json_text(settings_preview_result(preview, target.target.scope, snapshot)));
             return stored;
         }
         // A Save preset the person pressed on the preview's card is their own yes.
         const json changes = printer_settings_changes_at_printer(preview, target.target.scope);
         if (!changes.empty() && stored.approves.empty() && !arguments.value("userConfirmed", false)) {
-            fail(stored, "needs_step", changes_at_printer_message(changes), json{{"needsUserConfirmation", changes}}.dump());
+            fail(stored, "needs_step", changes_at_printer_message(changes), json_text(json{{"needsUserConfirmation", changes}}));
             return stored;
         }
         set_title(stored, settings_title(preview, target, patch));
         arguments["previewedChanges"] = json::array();
         for (const auto& change : Workspace::previewed_changes(preview))
             arguments["previewedChanges"].push_back({{"key", change.key}, {"before", change.before}, {"after", change.after}});
-        stored.arguments_json = arguments.dump();
+        stored.arguments_json = json_text(arguments);
     }
 
     // A surface's own tool is checked by that surface before it runs: what
@@ -1340,7 +1341,7 @@ bool ToolExecutionCoordinator::approve_proposal(const std::string& preview_actio
     arguments["expectedRevision"]  = preview->expected_revision;
     const std::string correlation = preview->correlation_id;
     m_approving = preview_action_id;
-    submit(ToolRequest{"settings_apply_patch", arguments.dump()}, correlation);
+    submit(ToolRequest{"settings_apply_patch", json_text(arguments)}, correlation);
     m_approving.clear();
     return true;
 }
@@ -1376,7 +1377,7 @@ bool ToolExecutionCoordinator::finish_pending(const std::string& action_id, Exte
         for (Workspace::OrcaMessage& answered : pending.dialogs->finish())
             pending.answered.push_back(std::move(answered));
     if (!pending.answered.empty())
-        activity->app_dialogs_json = app_dialogs_result(pending.answered).dump();
+        activity->app_dialogs_json = json_text(app_dialogs_result(pending.answered));
     if (outcome.error) {
         fail(*activity, std::move(outcome.error->code), std::move(outcome.error->message), std::move(outcome.error->details_json));
         return true;
@@ -1412,7 +1413,7 @@ ToolExecutionCoordinator::ExtensionResult ToolExecutionCoordinator::run_export(c
             if (result["sliceWarnings"].size() < 8)
                 result["sliceWarnings"].push_back(warning.substr(0, 512));
     }
-    outcome.result_json = result.dump();
+    outcome.result_json = json_text(result);
     return outcome;
 }
 
@@ -1427,10 +1428,9 @@ bool ToolExecutionCoordinator::export_chosen(const std::string& action_id, std::
         // The person's choice, not a failure: nothing to report, and nothing
         // for the model to try again.
         outcome.cancelled   = true;
-        outcome.result_json = json{{"saved", false},
-                                   {"message", "The person closed the Save window without saving. Nothing was written. "
-                                               "Do not export again unless they ask."}}
-                                  .dump();
+        outcome.result_json = json_text(json{{"saved", false},
+                                             {"message", "The person closed the Save window without saving. Nothing was written. "
+                                                         "Do not export again unless they ask."}});
         return finish_pending(action_id, std::move(outcome));
     }
     if (chosen->path.empty())
@@ -1616,7 +1616,7 @@ void ToolExecutionCoordinator::pump()
             }
             const std::vector<Workspace::OrcaMessage> answered = dialogs->finish();
             if (done != nullptr && !answered.empty())
-                done->app_dialogs_json = app_dialogs_result(answered).dump();
+                done->app_dialogs_json = json_text(app_dialogs_result(answered));
             m_announce_after.clear();
             if (done != nullptr && tool_state_terminal(done->state))
                 notify(*done);
@@ -1737,7 +1737,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                 result["activities"].push_back(std::move(row));
             }
         }
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -1778,18 +1778,17 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         // this one: find it again rather than trust the reference.
         ToolActivity& current = *find_mutable(action_id);
         if (!opened.succeeded()) {
-            fail(current, workspace_error_code(opened.error), opened.message, json{{"report", load_report_result(report)}}.dump());
+            fail(current, workspace_error_code(opened.error), opened.message, json_text(json{{"report", load_report_result(report)}}));
             forget_if_closed(action_id);
             return;
         }
         const auto snapshot = m_workspace.snapshot();
         std::size_t objects = 0;
         for (const auto& plate : snapshot.plates) objects += plate.objects.size();
-        current.result_json = json{{"projectName", snapshot.setup.project_name}, {"path", snapshot.setup.project_path},
-                                    {"plateCount", snapshot.plates.size()}, {"objectCount", objects},
-                                    {"report", load_report_result(report)},
-                                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                                   .dump();
+        current.result_json = json_text(json{{"projectName", snapshot.setup.project_name}, {"path", snapshot.setup.project_path},
+                                              {"plateCount", snapshot.plates.size()}, {"objectCount", objects},
+                                              {"report", load_report_result(report)},
+                                              {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         current.state = ToolState::Succeeded;
         const bool by_agent = current.source == ToolSource::Agent;
         notify(current);
@@ -1872,12 +1871,11 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         said.loads.push_back({{}, false, made.messages});
         const std::string summary = calibration_summary(request, made);
         const auto snapshot = m_workspace.snapshot();
-        current.result_json = json{{"projectName", made.project_name}, {"test", arguments["test"]},
-                                   {"plateId", std::to_string(made.plate.value())}, {"objects", std::move(objects)},
-                                   {"applied", std::move(applied)}, {"messages", orca_messages_result(said)},
-                                   {"summary", summary}, {"sessionId", std::to_string(snapshot.session.value())},
-                                   {"revision", snapshot.revision}}
-                                  .dump();
+        current.result_json = json_text(json{{"projectName", made.project_name}, {"test", arguments["test"]},
+                                             {"plateId", std::to_string(made.plate.value())}, {"objects", std::move(objects)},
+                                             {"applied", std::move(applied)}, {"messages", orca_messages_result(said)},
+                                             {"summary", summary}, {"sessionId", std::to_string(snapshot.session.value())},
+                                             {"revision", snapshot.revision}});
         current.state = ToolState::Succeeded;
         notify(current);
         forget_if_closed(action_id);
@@ -1917,7 +1915,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         std::vector<Workspace::ObjectId> added;
         const auto imported = m_workspace.import_objects(request, report, added);
         if (!imported.succeeded()) {
-            fail(activity, workspace_error_code(imported.error), imported.message, json{{"report", load_report_result(report)}}.dump());
+            fail(activity, workspace_error_code(imported.error), imported.message, json_text(json{{"report", load_report_result(report)}}));
             return;
         }
         json ids = json::array();
@@ -1928,10 +1926,9 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         for (const auto& row : m_workspace.object_details())
             if (std::find(added.begin(), added.end(), row.id) != added.end()) rows.push_back(row);
         const auto snapshot  = m_workspace.snapshot();
-        activity.result_json = json{{"objectIds", std::move(ids)}, {"objects", objects_section_result(rows)},
-                                    {"report", load_report_result(report)},
-                                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"objectIds", std::move(ids)}, {"objects", objects_section_result(rows)},
+                                              {"report", load_report_result(report)},
+                                              {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -1999,7 +1996,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                           {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}};
         if (!removed.empty())
             result["removedRegions"] = json(std::vector<std::string>(removed.begin(), removed.end()));
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2046,7 +2043,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         json result{{"objects", objects_section_result(m_workspace.object_details())}, {"addedPlateIds", std::move(added)},
                     {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}};
         if (laid.arranging) result["handle"] = activity.action_id;
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2098,7 +2095,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         if (placed.orienting)
             result["handle"] = activity.action_id;
         result["regionsUnbound"] = regions_unbound(bound_before);
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2120,11 +2117,10 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             return;
         }
         activity.image = std::make_shared<ToolImage>(ToolImage{"image/png", base64_bytes(rendered.png), rendered.width, rendered.height});
-        activity.result_json = json{{"plateId", std::to_string(rendered.plate.value())}, {"view", rendered.view},
-                                    {"widthPx", rendered.width}, {"heightPx", rendered.height}, {"mimeType", "image/png"},
-                                    {"bytes", rendered.png.size()},
-                                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"plateId", std::to_string(rendered.plate.value())}, {"view", rendered.view},
+                                              {"widthPx", rendered.width}, {"heightPx", rendered.height}, {"mimeType", "image/png"},
+                                              {"bytes", rendered.png.size()},
+                                              {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2149,7 +2145,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         } else if (content.kind == "text") {
             result["text"] = content.data;
         }
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2232,7 +2228,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         }
         if (inspection.next)
             result["next"] = *inspection.next;
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2262,9 +2258,8 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             return;
         }
         const auto snapshot  = m_workspace.snapshot();
-        activity.result_json = json{{"handle", handle}, {"kind", kind}, {"cancelled", cancelled}, {"message", message},
-                                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"handle", handle}, {"kind", kind}, {"cancelled", cancelled}, {"message", message},
+                                              {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2307,7 +2302,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             for (const Workspace::RegionStatus& status : m_workspace.region_status(m_product_state->regions()))
                 if (status.object && *status.object == *object && !status.binding_lost)
                     unbound.push_back(status.record.id);
-        activity.result_json = divide_result(preview, std::move(unbound), m_workspace.snapshot()).dump();
+        activity.result_json = json_text(divide_result(preview, std::move(unbound), m_workspace.snapshot()));
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2323,7 +2318,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             fail(activity, workspace_error_code(done.error), done.message);
             return;
         }
-        activity.result_json = divide_result(divided, regions_unbound(bound_before), m_workspace.snapshot()).dump();
+        activity.result_json = json_text(divide_result(divided, regions_unbound(bound_before), m_workspace.snapshot()));
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2343,9 +2338,8 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             return;
         }
         const auto snapshot  = m_workspace.snapshot();
-        activity.result_json = json{{"objectId", std::to_string(merged.value())}, {"regionsUnbound", regions_unbound(bound_before)},
-                                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"objectId", std::to_string(merged.value())}, {"regionsUnbound", regions_unbound(bound_before)},
+                                              {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2366,14 +2360,13 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             return json{{"before", std::round(before * 100) / 100}, {"after", std::round(after * 100) / 100}};
         };
         activity.result_json =
-            json{{"changed", repaired.changed},
-                 {"openEdges", pair(double(repaired.open_edges_before), double(repaired.open_edges_after))},
-                 {"facets", pair(double(repaired.facets_before), double(repaired.facets_after))},
-                 {"parts", pair(double(repaired.parts_before), double(repaired.parts_after))},
-                 {"volumeMm3", pair(repaired.volume_before, repaired.volume_after)},
-                 {"regionsUnbound", regions_unbound(bound_before)},
-                 {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                .dump();
+            json_text(json{{"changed", repaired.changed},
+                           {"openEdges", pair(double(repaired.open_edges_before), double(repaired.open_edges_after))},
+                           {"facets", pair(double(repaired.facets_before), double(repaired.facets_after))},
+                           {"parts", pair(double(repaired.parts_before), double(repaired.parts_after))},
+                           {"volumeMm3", pair(repaired.volume_before, repaired.volume_after)},
+                           {"regionsUnbound", regions_unbound(bound_before)},
+                           {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2394,10 +2387,9 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         for (const Workspace::AddedPart& part : added)
             parts.push_back({{"partId", std::to_string(part.id)}, {"type", part.type}, {"label", part.label.substr(0, kToolTextLimit)}});
         const auto snapshot  = m_workspace.snapshot();
-        activity.result_json = json{{"objectId", arguments["objectId"]}, {"parts", std::move(parts)},
-                                    {"regionsUnbound", regions_unbound(bound_before)}, {"projectUndo", true},
-                                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"objectId", arguments["objectId"]}, {"parts", std::move(parts)},
+                                              {"regionsUnbound", regions_unbound(bound_before)}, {"projectUndo", true},
+                                              {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2431,9 +2423,8 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         json       rows     = json::array();
         for (const Workspace::RegionRecord& written : applied)
             rows.push_back(region_result(written, nullptr));
-        activity.result_json = json{{"regions", std::move(rows)}, {"projectUndo", true},
-                                    {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"regions", std::move(rows)}, {"projectUndo", true},
+                                              {"sessionId", std::to_string(snapshot.session.value())}, {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2488,7 +2479,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             }
             result["regions"] = {{"items", std::move(items)}, {"truncated", truncated}};
         }
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2506,7 +2497,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         }
         json result = printer_setup_preview_result(preview, mismatches, m_workspace.snapshot());
         result["needsUserConfirmation"] = setup_changes_at_printer(m_workspace.configured_printer(), preview);
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2522,14 +2513,14 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                 std::string changed;
                 for (const auto& [part, value] : now.items())
                     if (value != before.at(part))
-                        changed += (changed.empty() ? "" : "; ") + part + " was " + before.at(part).dump() + " and is now " + value.dump();
+                        changed += (changed.empty() ? "" : "; ") + part + " was " + json_text(before.at(part)) + " and is now " + json_text(value);
                 fail(activity, "stale_workspace", "What this setup would do changed since it was previewed: " + changed + ". Preview it again.");
                 return;
             }
             const auto result = m_workspace.apply_printer_setup(request, applied);
             if (result.error == WorkspaceError::InvalidSettings) {
                 const auto& issue = applied.issues.at(0);
-                fail(activity, issue.code, issue.message, printer_setup_preview_result(applied, json::array(), m_workspace.snapshot()).dump());
+                fail(activity, issue.code, issue.message, json_text(printer_setup_preview_result(applied, json::array(), m_workspace.snapshot())));
                 return;
             }
             if (!result.succeeded()) {
@@ -2551,14 +2542,13 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         const auto facts = m_product_state != nullptr && m_product_state->has_printer_facts() ?
                                m_product_state->printer_facts(key) : std::vector<Workspace::PrinterFact>{};
         const auto snapshot  = m_workspace.snapshot();
-        activity.result_json = json{{"printer", printer_section_result(m_workspace.configured_printer(), devices, facts)},
-                                    {"processPreset", m_workspace.current_process_preset()},
-                                    {"substituted", setup_substitutions_result(applied.substitutions)},
-                                    {"discarded", setup_edits_result(applied.unsaved_edits)},
-                                    {"addedFilaments", added_filaments_result(applied.added_filaments)},
-                                    {"sessionId", std::to_string(snapshot.session.value())},
-                                    {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"printer", printer_section_result(m_workspace.configured_printer(), devices, facts)},
+                                              {"processPreset", m_workspace.current_process_preset()},
+                                              {"substituted", setup_substitutions_result(applied.substitutions)},
+                                              {"discarded", setup_edits_result(applied.unsaved_edits)},
+                                              {"addedFilaments", added_filaments_result(applied.added_filaments)},
+                                              {"sessionId", std::to_string(snapshot.session.value())},
+                                              {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2572,10 +2562,9 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             if (items.size() == 25) { truncated = true; break; }
             items.push_back(printer_device_result(device));
         }
-        activity.result_json = json{{"items", std::move(items)}, {"truncated", truncated},
-                                    {"sessionId", std::to_string(snapshot.session.value())},
-                                    {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"items", std::move(items)}, {"truncated", truncated},
+                                              {"sessionId", std::to_string(snapshot.session.value())},
+                                              {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2591,7 +2580,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         query.compatible_only = arguments.value("compatibleOnly", true);
         query.limit           = arguments.value("limit", std::size_t(25));
         query.cursor          = arguments.value("cursor", "");
-        activity.result_json  = presets_list_result(m_workspace.list_presets(query), m_workspace.snapshot()).dump();
+        activity.result_json  = json_text(presets_list_result(m_workspace.list_presets(query), m_workspace.snapshot()));
         activity.state        = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2633,7 +2622,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
             request.regions = m_product_state->regions();
         const Workspace::SliceReport report = m_workspace.slice_report(*plate, request);
         json result = slice_report_result(report, *plate, snapshot, sections);
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2663,7 +2652,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                 if (failure)
                     fail(activity, "needs_step", "This plate has no valid slice; the app said: " + failure->message +
                                                      " Settle that, slice it with slice_start, then open the print dialog.",
-                         slice_failure_result(*failure).dump());
+                         json_text(slice_failure_result(*failure)));
                 else
                     fail(activity, "needs_step", "This plate has no valid slice. Slice it with slice_start first, then open the print dialog.");
                 return;
@@ -2677,13 +2666,12 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         // The dialog is modal: it opens after this call returns, and the
         // person sends from it, or not. Nothing about a send is known here.
         const auto snapshot = m_workspace.snapshot();
-        activity.result_json = json{{"opened", true},
-                                    {"dialog", outcome.dialog},
-                                    {"note", "The app's send dialog is open. The person checks it and presses Send there; "
-                                             "nothing is sent until they do. A send that happens shows in the print history."},
-                                    {"sessionId", std::to_string(snapshot.session.value())},
-                                    {"revision", snapshot.revision}}
-                                   .dump();
+        activity.result_json = json_text(json{{"opened", true},
+                                              {"dialog", outcome.dialog},
+                                              {"note", "The app's send dialog is open. The person checks it and presses Send there; "
+                                                       "nothing is sent until they do. A send that happens shows in the print history."},
+                                              {"sessionId", std::to_string(snapshot.session.value())},
+                                              {"revision", snapshot.revision}});
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2737,7 +2725,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         result["slicing"]    = slicing_section_result(snapshot, m_slice_handle);
         result["sessionId"]  = std::to_string(snapshot.session.value());
         result["revision"]   = snapshot.revision;
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2804,7 +2792,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         } else {
             result["plan"] = plan_section_result(m_product_state->plan());
         }
-        activity.result_json = result.dump();
+        activity.result_json = json_text(result);
         activity.state       = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2826,10 +2814,10 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         query.target      = target.target;
         const auto result = m_workspace.search_settings(query);
         if (result.error) {
-            fail(activity, result.error->code, result.error->message, setting_issue_result(*result.error).dump());
+            fail(activity, result.error->code, result.error->message, json_text(setting_issue_result(*result.error)));
             return;
         }
-        activity.result_json = settings_search_result(result, query.target.scope, m_workspace.snapshot()).dump();
+        activity.result_json = json_text(settings_search_result(result, query.target.scope, m_workspace.snapshot()));
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2844,10 +2832,10 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         }
         const auto result = m_workspace.read_settings(args.at("keys").get<std::vector<std::string>>(), target.target);
         if (result.error) {
-            fail(activity, result.error->code, result.error->message, setting_issue_result(*result.error).dump());
+            fail(activity, result.error->code, result.error->message, json_text(setting_issue_result(*result.error)));
             return;
         }
-        activity.result_json = settings_read_result(result, target.target.scope, m_workspace.snapshot()).dump();
+        activity.result_json = json_text(settings_read_result(result, target.target.scope, m_workspace.snapshot()));
         activity.state = ToolState::Succeeded;
         notify(activity);
         return;
@@ -2870,7 +2858,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         if (const json changes = printer_settings_changes_at_printer(result, target.target.scope); !changes.empty())
             previewed["warnings"].push_back(
                 setting_issue_result({"nozzle_diameter", "needs_user_confirmation", changes_at_printer_message(changes)}));
-        activity.result_json = previewed.dump();
+        activity.result_json = json_text(previewed);
         if (m_saves_need_approval && activity.source == ToolSource::Agent && result.valid && args.contains("persistAs")) {
             std::vector<std::string> keys;
             for (const auto& change : result.changes)
@@ -2882,7 +2870,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
                                                     m_workspace.read_settings(keys, target.target).items,
                                                     preset_label(m_workspace, kind, result.preset), snapshot);
             if (!proposal.is_null())
-                activity.proposal_json = proposal.dump();
+                activity.proposal_json = json_text(proposal);
         }
         activity.state = ToolState::Succeeded;
         notify(activity);
@@ -2893,7 +2881,7 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         const auto args = json::parse(activity.arguments_json);
         const auto before = m_workspace.snapshot();
         if (const auto reason = stale_settings_reason(args, before, m_last_settings_revision)) {
-            fail(activity, "stale_workspace", *reason, stale_settings_details(args, before).dump());
+            fail(activity, "stale_workspace", *reason, json_text(stale_settings_details(args, before)));
             return;
         }
         std::vector<Workspace::SettingChange> confirmed;
@@ -2904,19 +2892,19 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         Workspace::SettingsPreview applied;
         const auto result = m_workspace.apply_settings(settings_patch(args, target.target), confirmed, applied);
         if (result.error == WorkspaceError::StaleSettings) {
-            fail(activity, "stale_workspace", result.message, stale_settings_details(args, m_workspace.snapshot()).dump());
+            fail(activity, "stale_workspace", result.message, json_text(stale_settings_details(args, m_workspace.snapshot())));
             return;
         }
         if (result.error == WorkspaceError::InvalidSettings) {
             const auto& issue = applied.issues.at(0);
-            fail(activity, issue.code, issue.message, settings_preview_result(applied, target.target.scope, m_workspace.snapshot()).dump());
+            fail(activity, issue.code, issue.message, json_text(settings_preview_result(applied, target.target.scope, m_workspace.snapshot())));
             return;
         }
         if (!result.succeeded() && result.error != WorkspaceError::NoChange) {
             fail(activity, workspace_error_code(result.error), result.message);
             return;
         }
-        activity.result_json = settings_apply_result(applied, target.target.scope, m_workspace.snapshot(), result.succeeded()).dump();
+        activity.result_json = json_text(settings_apply_result(applied, target.target.scope, m_workspace.snapshot(), result.succeeded()));
         activity.state = ToolState::Succeeded;
         notify(activity);
         if (!activity.approves.empty() && !applied.saved_as.empty() && m_proposal_saved)
@@ -2983,9 +2971,8 @@ void ToolExecutionCoordinator::fail(ToolActivity& activity, std::string code, st
         std::string expected = std::to_string(activity.session);
         if (arguments.is_object() && arguments.contains("sessionId") && arguments["sessionId"].is_string())
             expected = arguments["sessionId"].get<std::string>();
-        details_json = json{{"expectedSessionId", expected}, {"expectedRevision", activity.expected_revision},
-                            {"currentSessionId", std::to_string(snapshot.session.value())}, {"currentRevision", snapshot.revision}}
-                           .dump();
+        details_json = json_text(json{{"expectedSessionId", expected}, {"expectedRevision", activity.expected_revision},
+                                      {"currentSessionId", std::to_string(snapshot.session.value())}, {"currentRevision", snapshot.revision}});
     }
     // Terminal records never change once announced; only a change whose save
     // is still to come has not been announced yet.

@@ -10,6 +10,7 @@
 #include <utility>
 
 // Last: it defines the L marker.
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 #include "slic3r/GUI/JusPrin/Support/Translate.hpp"
 
 namespace Slic3r::GUI::JusPrin::Agent {
@@ -440,7 +441,7 @@ std::optional<ToolActivity> read_activity(const json& entry)
     activity.approves      = entry.value("approves", "");
     if (entry.contains("error") && entry["error"].is_object())
         activity.error = ToolError{entry["error"].value("code", ""), entry["error"].value("message", ""),
-                                   entry["error"].value("details", json::object()).dump()};
+                                   json_text(entry["error"].value("details", json::object()))};
     return activity;
 }
 
@@ -635,7 +636,7 @@ ProjectStateDocument::LoadResult ProjectStateDocument::load(const std::string& j
     return LoadResult::Loaded;
 }
 
-std::string ProjectStateDocument::dump() const { return m_doc.dump(2); }
+std::string ProjectStateDocument::dump() const { return json_text(m_doc, 2); }
 
 std::uint64_t ProjectStateDocument::doc_revision() const { return m_doc.value("docRevision", std::uint64_t(0)); }
 

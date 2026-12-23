@@ -6,6 +6,7 @@
 #include "slic3r/GUI/JusPrin/Support/Base64.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
+#include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
 #include "StoredFormat.hpp"
 #include "libslic3r/Format/bbs_3mf.hpp"
@@ -86,7 +87,7 @@ void write_preview(const std::filesystem::path& project, const std::string& vers
     std::filesystem::rename(temporary, preview_path(project), error);
     if (error) {
         std::filesystem::remove(temporary);
-        throw std::runtime_error("Could not publish local project preview: " + error.message());
+        throw std::runtime_error("Could not publish local project preview: " + system_message(error));
     }
 }
 
@@ -343,8 +344,9 @@ std::string ProjectAutosave::project_name() const
 
 void ProjectAutosave::fail(const std::string& message)
 {
-    BOOST_LOG_TRIVIAL(error) << "Local project save failed: " << message;
-    m_error = message;
+    // An exception's own words, which name files in the code page on Windows.
+    m_error = outside_text(message);
+    BOOST_LOG_TRIVIAL(error) << "Local project save failed: " << m_error;
     m_error_refused = false;
     m_state = State::Failed;
 }
@@ -361,7 +363,7 @@ void ProjectAutosave::refused(const std::filesystem::filesystem_error& error)
         fail(error.what());
         throw;
     }
-    throw_refused(error.what(), m_root.u8string() + ": " + error.code().message());
+    throw_refused(error.what(), m_root.u8string() + ": " + system_message(error.code()));
 }
 
 void ProjectAutosave::throw_refused(const std::string& reason, const std::string& refusal)
@@ -758,7 +760,7 @@ std::optional<std::vector<ProjectAutosave::ManagedProject>> ProjectAutosave::pro
     std::error_code listing;
     const std::vector<std::filesystem::path> folders = project_folders(m_root, listing);
     if (listing) {
-        BOOST_LOG_TRIVIAL(error) << "Local projects could not be listed: " << m_root.u8string() << ": " << listing.message();
+        BOOST_LOG_TRIVIAL(error) << "Local projects could not be listed: " << m_root.u8string() << ": " << system_message(listing);
         if (unreadable != nullptr)
             unreadable->emplace("The local projects folder could not be read", m_root, listing);
         return std::nullopt;
@@ -848,7 +850,7 @@ std::vector<ProjectAutosave::SourceMatch> ProjectAutosave::projects_for_source(c
     std::error_code error;
     const std::vector<std::filesystem::path> folders = project_folders(m_root, error);
     if (error)
-        throw ProjectsUnreadable("The local projects folder " + m_root.u8string() + " could not be read: " + error.message());
+        throw ProjectsUnreadable("The local projects folder " + m_root.u8string() + " could not be read: " + system_message(error));
     for (const auto& folder : folders) {
         try {
             // A project folder that cannot be read is skipped, as in projects().
@@ -1003,7 +1005,7 @@ bool ProjectAutosave::open_managed_project(const std::string& project_id)
         m_open_refused_elsewhere = dynamic_cast<const ProjectOpenElsewhere*>(&error) != nullptr;
         if (const auto* refusal = dynamic_cast<const std::filesystem::filesystem_error*>(&error);
             refusal != nullptr && system_refused(*refusal, m_root))
-            m_open_refusal = m_root.u8string() + ": " + refusal->code().message();
+            m_open_refusal = m_root.u8string() + ": " + system_message(refusal->code());
         if (replacement_started) {
             try {
                 const auto previous = m_store->materialize(previous_id);
@@ -1281,7 +1283,7 @@ bool ProjectAutosave::restore_impl(const std::string& version_id, const std::str
         const auto* system  = dynamic_cast<const std::filesystem::filesystem_error*>(&error);
         const std::string refusal = dynamic_cast<const SaveRefused*>(&error) != nullptr ? reason :
                                     system != nullptr && system_refused(*system, m_root) ?
-                                        m_root.u8string() + ": " + system->code().message() : std::string();
+                                        m_root.u8string() + ": " + system_message(system->code()) : std::string();
         if (marker_written && !replacement_started &&
             m_persistence.document().active_conversation_id() != conversation_id) {
             try {

@@ -1,4 +1,5 @@
 #include "ManufacturingHistory.hpp"
+#include "slic3r/GUI/JusPrin/Support/JsonText.hpp"
 
 #include <nlohmann/json.hpp>
 #include <openssl/sha.h>
@@ -186,7 +187,7 @@ std::optional<std::string> manufacturing_input_hash(const Workspace::WorkspaceSn
                          {"printerPreset", snapshot.setup.printer_preset},
                          {"materialPreset", snapshot.setup.filament_preset},
                          {"objects", std::move(objects)}};
-    return sha256_hex(canonical.dump());
+    return sha256_hex(json_text(canonical));
 }
 
 std::optional<GcodeRecord> gcode_record(const Workspace::WorkspaceSnapshot& snapshot, std::size_t plate_index)

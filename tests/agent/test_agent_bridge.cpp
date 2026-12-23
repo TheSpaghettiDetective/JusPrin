@@ -2229,6 +2229,25 @@ TEST_CASE("the draft is kept until it is sent", "[agent][draft]")
     harness.pump_all();
 }
 
+// On Windows an error that names a file holds the path in the system's code
+// page: "Usu\xE1rio" is "Usuário" in Windows-1252.
+TEST_CASE("a tool call that fails with text that is not UTF-8 still ends and is shown", "[agent][tools][utf8]")
+{
+    Harness harness;
+    harness.handshake();
+    harness.host.tools().set_version_callbacks(
+        [](const ToolActivity&) -> std::string { throw std::runtime_error("cannot open C:\\Users\\Usu\xE1rio"); },
+        [](const ToolActivity&, const std::string&) {});
+    REQUIRE(harness.workspace.select_object(harness.workspace.snapshot().plates[0].objects[0].id).succeeded());
+    submit_duplicate(harness, "c-not-utf8");
+    REQUIRE_NOTHROW(pump_tools_to_completion(harness));
+    const json* shown = harness.last_of_type("tool_activity");
+    REQUIRE(shown != nullptr);
+    CHECK((*shown)["payload"]["activity"]["state"] == "failed");
+    CHECK((*shown)["payload"]["activity"]["error"]["message"].get<std::string>().find("Usu\xEF\xBF\xBDrio") != std::string::npos);
+    REQUIRE_NOTHROW(harness.persistence.document().dump());
+}
+
 TEST_CASE("the change log reaches the page in state, then entry by entry", "[agent][changes]")
 {
     Harness harness;
@@ -2246,6 +2265,18 @@ TEST_CASE("the change log reaches the page in state, then entry by entry", "[age
     harness.deliver("state_request");
     REQUIRE((*harness.last_of_type("state"))["payload"]["changes"].size() == 1);
     CHECK((*harness.last_of_type("state"))["payload"]["changes"][0]["seq"] == change["seq"]);
+}
+
+// "m\xE3e" is "mãe" in Windows-1252, as OrcaSlicer names an undo step on Windows.
+TEST_CASE("a change whose name is not UTF-8 reaches the page", "[agent][changes][utf8]")
+{
+    Harness harness;
+    harness.handshake();
+    REQUIRE_NOTHROW(harness.workspace.record_step_for_testing("Import Objects: m\xE3" "e.stl"));
+    REQUIRE(harness.last_of_type("change_added") != nullptr);
+    CHECK((*harness.last_of_type("change_added"))["payload"]["change"]["label"] == "Import Objects: m\xEF\xBF\xBD" "e.stl");
+    REQUIRE_NOTHROW(harness.deliver("state_request"));
+    CHECK((*harness.last_of_type("state"))["payload"]["changes"].size() == 1);
 }
 
 TEST_CASE("an Agent edit is logged as the Agent's, after its tool activity", "[agent][changes][tools]")

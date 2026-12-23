@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <system_error>
 
 namespace Slic3r::GUI::JusPrin {
 
@@ -15,6 +16,10 @@ void write_file(const std::filesystem::path& path, const std::string& content);
 // it, happen: no permission, a read-only volume or a full disk. The person
 // can change that. Any other file system error is ours.
 bool system_refused(const std::filesystem::filesystem_error& error, const std::filesystem::path& folder);
+
+// The system's own words for `error`, in UTF-8. std::error_code::message()
+// gives them in the system's code page on Windows.
+std::string system_message(const std::error_code& error);
 
 // Why `path` is not a file that can be read, as a sentence that calls it
 // `name`: nothing is there, it is a folder, or the system's own words. Nothing

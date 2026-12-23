@@ -392,7 +392,7 @@ CommandResult OrcaWorkspaceAdapter::export_file(const ExportRequest& request, Ex
         // In English, as the model reads every tool result; said_by is the
         // person's language.
         return CommandResult::failure(WorkspaceError::Refused, std::string(kSystemName) + " refused writing to " + folder.u8string() + ": " +
-                                                                   error.code().message());
+                                                                   system_message(error.code()));
     }
     PartPlateList& plates = m_plater.get_partplate_list();
     const int      index  = plate_index_of(plates, request.plate, m_session);

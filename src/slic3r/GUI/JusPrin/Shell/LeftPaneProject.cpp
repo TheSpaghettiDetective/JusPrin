@@ -177,7 +177,7 @@ void LeftPane::export_project()
         if (!system_refused(error, destination.parent_path()))
             throw;
         show_project_error(_L("Export failed"),
-                           wxString::FromUTF8(said_by(kSystemName, error.path1().parent_path().u8string() + ": " + error.code().message())),
+                           wxString::FromUTF8(said_by(kSystemName, error.path1().parent_path().u8string() + ": " + system_message(error.code()))),
                            error.what());
     }
 }

@@ -73,6 +73,9 @@ list(APPEND SLIC3R_GUI_SOURCES
     GUI/JusPrin/Support/SentryEvent.hpp
     GUI/JusPrin/Support/Files.cpp
     GUI/JusPrin/Support/Files.hpp
+    GUI/JusPrin/Support/JsonText.hpp
+    GUI/JusPrin/Support/OutsideText.hpp
+    GUI/JusPrin/Support/Utf8.hpp
     GUI/JusPrin/Support/PageFiles.cpp
     GUI/JusPrin/Support/PageFiles.hpp
     GUI/JusPrin/Support/PageLanguage.cpp
