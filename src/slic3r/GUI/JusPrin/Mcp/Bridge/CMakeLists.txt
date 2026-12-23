@@ -18,7 +18,7 @@ if(WIN32)
     target_link_libraries(jusprin_mcp_bridge_core PUBLIC ws2_32)
 endif()
 
-add_executable(jusprin-mcp main.cpp)
+add_executable(jusprin-mcp main.cpp ../../Support/AppFolders.cpp)
 set_target_properties(jusprin-mcp PROPERTIES MACOSX_BUNDLE FALSE
     RUNTIME_OUTPUT_DIRECTORY "$<TARGET_FILE_DIR:OrcaSlicer>")
 target_link_libraries(jusprin-mcp PRIVATE jusprin_mcp_bridge_core)

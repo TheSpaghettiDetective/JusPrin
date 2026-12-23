@@ -1,5 +1,6 @@
 #include "Bridge.hpp"
 #include "libslic3r_version.h"
+#include "slic3r/GUI/JusPrin/Support/AppFolders.hpp"
 #include <atomic>
 #include <condition_variable>
 #include <cstdio>
@@ -27,6 +28,7 @@
 
 namespace fs = std::filesystem;
 namespace Mcp = Slic3r::GUI::JusPrin::Mcp;
+using Slic3r::GUI::JusPrin::environment_path;
 namespace {
 std::string environment(const char* key)
 {
@@ -34,10 +36,10 @@ std::string environment(const char* key)
     return value ? value : "";
 }
 
-// Windows hands main() its arguments and getenv() its values in the active code
-// page, which cannot spell every path a user's data directory may contain.
-// Anything that becomes a path therefore comes from the wide APIs; on POSIX the
-// same bytes already are the native encoding.
+// Windows hands main() its arguments in the active code page, which cannot
+// spell every path a user's data directory may contain. A path given as an
+// argument therefore comes from the wide APIs, as environment_path() reads the
+// environment; on POSIX the same bytes already are the native encoding.
 #ifdef _WIN32
 using NativeString = std::wstring;
 #else
@@ -52,23 +54,6 @@ fs::path native_path(const NativeString& value)
     return fs::path(value); // already UTF-16; u8path does not accept it
 #else
     return fs::u8path(value);
-#endif
-}
-
-NativeString environment_path(const char* key)
-{
-#ifdef _WIN32
-    const auto name = native(key);
-    std::wstring value(MAX_PATH, L'\0');
-    auto size = GetEnvironmentVariableW(name.c_str(), value.data(), DWORD(value.size()));
-    if (size > value.size()) {
-        value.resize(size);
-        size = GetEnvironmentVariableW(name.c_str(), value.data(), DWORD(value.size()));
-    }
-    value.resize(size);
-    return value;
-#else
-    return environment(key);
 #endif
 }
 
@@ -116,17 +101,17 @@ fs::path default_discovery_path()
 #endif
     if (fs::is_directory(root / "data_dir")) return root / "data_dir" / "jusprin" / "mcp.json";
 #ifdef _WIN32
-    const auto base = environment_path("APPDATA");
+    const fs::path base = environment_path("APPDATA");
 #elif defined(__APPLE__)
-    const auto home = environment_path("HOME");
-    const auto base = home.empty() ? "" : home + "/Library/Application Support";
+    const fs::path home = environment_path("HOME");
+    const fs::path base = home.empty() ? fs::path() : home / "Library" / "Application Support";
 #else
-    const auto home = environment_path("HOME");
-    const auto xdg = environment_path("XDG_CONFIG_HOME");
-    const auto base = !xdg.empty() ? xdg : home.empty() ? "" : home + "/.config";
+    const fs::path home = environment_path("HOME");
+    const fs::path xdg = environment_path("XDG_CONFIG_HOME");
+    const fs::path base = !xdg.empty() ? xdg : home.empty() ? fs::path() : home / ".config";
 #endif
     if (base.empty()) throw std::runtime_error("Cannot locate application data; pass --discovery with the JusPrin discovery-file path");
-    return native_path(base) / SLIC3R_APP_KEY / "jusprin" / "mcp.json";
+    return base / SLIC3R_APP_KEY / "jusprin" / "mcp.json";
 }
 
 // Decouple pipe backpressure from network cancellation and shutdown. The queue
@@ -233,8 +218,7 @@ int main(int argc, char** argv)
     try {
         Mcp::Bridge::Config config;
         config.url_override = environment("JUSPRIN_MCP_URL");
-        const auto configured = environment_path("JUSPRIN_MCP_DISCOVERY");
-        if (!configured.empty()) config.discovery_path = native_path(configured);
+        config.discovery_path = environment_path("JUSPRIN_MCP_DISCOVERY");
         const auto arguments = command_arguments(argc, argv);
         for (std::size_t i = 0; i < arguments.size(); ++i) {
             const auto& option = arguments[i];

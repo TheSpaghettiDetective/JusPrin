@@ -3,6 +3,7 @@
 // platform's default, or a variable's.
 
 #include <catch2/catch_all.hpp>
+#include <catch2/catch_message.hpp>
 
 #include "slic3r/GUI/JusPrin/Support/AppFolders.hpp"
 #include "slic3r/GUI/JusPrin/V1Import/V1Import.hpp"
@@ -19,6 +20,7 @@
 #include <iterator>
 #include <optional>
 #include <regex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -182,6 +184,30 @@ TEST_CASE("v1's folder is v1's default whatever folder JusPrin 2 runs on", "[v1_
     CHECK(V1Import::v1_folder() == default_app_folder("JusPrin"));
 }
 
+// The two checks below read JusPrin's own source for ways of handling text that
+// go wrong on Windows (AGENTS.md, Text from outside). A third, for
+// wxString::ToStdString(), runs in the build: CheckWxStringConversions.cmake.
+template<class Check> void for_each_source_file(Check check)
+{
+    const fs::path root = fs::u8path(JUSPRIN_SOURCE_DIR) / "src" / "slic3r" / "GUI" / "JusPrin";
+    for (const auto& entry : fs::recursive_directory_iterator(root)) {
+        const std::string ext = entry.path().extension().u8string();
+        if (!entry.is_regular_file() || (ext != ".cpp" && ext != ".hpp" && ext != ".h"))
+            continue;
+        std::ifstream file(entry.path());
+        const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        check(entry.path().lexically_relative(root).generic_u8string(), text);
+    }
+}
+
+std::string listed(const std::vector<std::string>& lines)
+{
+    std::string all;
+    for (const std::string& line : lines)
+        all += line + "\n";
+    return all;
+}
+
 // JUSPRIN-APP-2E/2G: on Windows a std::filesystem::path made from narrow text
 // reads it in the system code page, but JusPrin's text is UTF-8, so a data
 // folder under C:\Users\Usuário became C:\Users\UsuÃ¡rio and every project save
@@ -202,19 +228,12 @@ TEST_CASE("JusPrin's code makes std::filesystem paths from text with u8path", "[
         {"Support/AppFolders.cpp", "return fs::path(value);"},
         {"Support/SentryClient.cpp", "std::filesystem::path(boost::dll::program_location().native())"},
     };
-    const fs::path root = fs::u8path(JUSPRIN_SOURCE_DIR) / "src" / "slic3r" / "GUI" / "JusPrin";
     const std::regex std_path(R"(std::filesystem::path\()");
     const std::regex fs_path(R"((^|[^\w:])fs::path\()");
     const std::regex harmless(R"(^\s*(\)|L"|"|const\b))");
     std::vector<std::string> found;
-    for (const auto& entry : fs::recursive_directory_iterator(root)) {
-        const std::string ext = entry.path().extension().u8string();
-        if (!entry.is_regular_file() || (ext != ".cpp" && ext != ".hpp" && ext != ".h"))
-            continue;
-        std::ifstream file(entry.path());
-        const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    for_each_source_file([&](const std::string& relative, const std::string& text) {
         const bool fs_is_std = text.find("namespace fs = std::filesystem") != std::string::npos;
-        const std::string relative = entry.path().lexically_relative(root).generic_u8string();
         std::istringstream lines(text);
         std::string line;
         for (int number = 1; std::getline(lines, line); ++number) {
@@ -235,8 +254,46 @@ TEST_CASE("JusPrin's code makes std::filesystem paths from text with u8path", "[
                     found.push_back(relative + ":" + std::to_string(number) + ": " + line);
             }
         }
-    }
-    INFO("Use std::filesystem::u8path for UTF-8 text, or the platform's own string type:\n" +
-         [&] { std::string all; for (const auto& f : found) all += f + "\n"; return all; }());
+    });
+    INFO("Use std::filesystem::u8path for UTF-8 text, or the platform's own string type:\n" + listed(found));
+    CHECK(found.empty());
+}
+
+// On Windows std::error_code::message() is in the system's code page, so an
+// accented letter in it cannot go into JSON, and wxString::FromUTF8() makes the
+// whole message empty. system_message() gives the same words in UTF-8. Boost's
+// error codes already do, so only the standard library's are looked for: a
+// variable declared as one in the same file, or the code() of an exception.
+TEST_CASE("JusPrin's code reads the system's error messages with system_message", "[app_folders][utf8]")
+{
+    const auto undecoded = [](const std::string& text) {
+        std::set<std::string> names;
+        const std::regex declared(R"(std::error_code&?\s+(\w+))");
+        for (auto it = std::sregex_iterator(text.begin(), text.end(), declared); it != std::sregex_iterator(); ++it)
+            names.insert((*it)[1].str());
+        const std::regex message(R"((\w+|code\(\))\.message\(\))");
+        std::vector<std::string> lines;
+        std::istringstream all(text);
+        std::string line;
+        for (int number = 1; std::getline(all, line); ++number)
+            for (auto it = std::sregex_iterator(line.begin(), line.end(), message); it != std::sregex_iterator(); ++it)
+                if ((*it)[1] == "code()" || names.count((*it)[1].str()) != 0)
+                    lines.push_back(std::to_string(number) + ": " + line);
+        return lines;
+    };
+    // What it looks for, and what it leaves alone.
+    CHECK(undecoded("std::error_code ec;\nfail(ec.message());").size() == 1);
+    CHECK(undecoded("fail(error.code().message());").size() == 1);
+    CHECK(undecoded("boost::system::error_code ec;\nfail(ec.message());").empty());
+    CHECK(undecoded("std::error_code ec;\nfail(system_message(ec));").empty());
+
+    std::vector<std::string> found;
+    for_each_source_file([&](const std::string& relative, const std::string& text) {
+        if (relative == "Support/Files.cpp") // system_message() itself
+            return;
+        for (const std::string& line : undecoded(text))
+            found.push_back(relative + ":" + line);
+    });
+    INFO("Use system_message() (Support/Files.hpp):\n" + listed(found));
     CHECK(found.empty());
 }

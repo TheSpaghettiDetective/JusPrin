@@ -1,6 +1,7 @@
 #include "V1Import.hpp"
 
 #include "../Support/AppFolders.hpp"
+#include "slic3r/GUI/JusPrin/Support/Files.hpp"
 
 #include <boost/log/trivial.hpp>
 
@@ -27,7 +28,7 @@ bool copy_network_settings(const fs::path& v1, const fs::path& data_dir)
     // The printers and presets came over without it; the plug-in starts
     // with no saved settings, as on a fresh install.
     if (error)
-        BOOST_LOG_TRIVIAL(error) << "Copying " << kNetworkFile << " from JusPrin 1 failed: " << error.message();
+        BOOST_LOG_TRIVIAL(error) << "Copying " << kNetworkFile << " from JusPrin 1 failed: " << system_message(error);
     return !error;
 }
 

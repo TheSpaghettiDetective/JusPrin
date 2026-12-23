@@ -85,6 +85,22 @@ Take his answer as he gives it. When he picks an option, that is the decision. W
 - An agent reads the changed code against this section. Of each failure the code decides on, with what the other side really says, it asks: whose is it, and does it reach them in a form they can use?
 - To audit a commit range, use the `error-handling` skill (`.claude/skills/error-handling/`). To check production for a period, use the `jusprin-production-check` skill in the tsd-enterprise repository.
 
+## Text from outside
+
+Someone on Windows adds a file named `mãe.stl`. OrcaSlicer names the undo step after it in Windows' own code page, not in UTF-8. JusPrin puts that name into the project it saves as JSON, JSON refuses it, and from then on nothing saves. Between 2026-11-19 and 2026-12-24 this kind of failure was fixed seven times, each time for one source of text.
+
+JusPrin's strings are UTF-8. Text that JusPrin did not make is turned into UTF-8 where it comes in:
+
+- OrcaSlicer's strings that may be in the code page, such as undo step names, and an exception's `what()`: `outside_text()` (`Support/OutsideText.hpp`).
+- The system's error messages: `system_message()` (`Support/Files.hpp`), never `std::error_code::message()`.
+- A path from the environment: `environment_path()` (`Support/AppFolders.hpp`), never `std::getenv`.
+- A path from text: `std::filesystem::u8path`, and back with `u8string()`.
+- A `wxString`: `ToUTF8()` and `FromUTF8()`, never `ToStdString()`.
+
+JSON that is saved or sent and can hold such text is written with `json_text()` (`Support/JsonText.hpp`), as OrcaSlicer does for its own. It writes `U+FFFD` for what is not UTF-8 instead of failing, and logs it. That log line means a source above was missed: decode the text there.
+
+macOS and Linux do not show these mistakes. Test on Windows, with an accented letter in the file, folder or message. The build and `tests/agent/test_app_folders.cpp` check the source for three of them.
+
 ## Build Commands
 
 Build the Release configuration unless asked otherwise.
