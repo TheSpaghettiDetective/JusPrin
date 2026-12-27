@@ -7,9 +7,16 @@
 #include "slic3r/GUI/JusPrin/Workspace/GcodeFile.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
+#include "libslic3r/BoundingBox.hpp"
 #include "libslic3r/Config.hpp"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
+#include "libslic3r/Model.hpp"
+#include "libslic3r/Point.hpp"
+#include "libslic3r/Preset.hpp"
+#include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/Print.hpp"
 #include "libslic3r/PrintConfig.hpp"
+#include "libslic3r/TriangleMesh.hpp"
 #include "libslic3r_version.h"
 
 #include <catch2/catch_all.hpp>
@@ -23,6 +30,7 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <optional>
 #include <random>
 #include <sstream>
 #include <stdexcept>
@@ -70,7 +78,102 @@ DynamicPrintConfig project_settings()
     return settings;
 }
 
+// A cube sliced with the project's presets and the plate's own settings the way
+// the app slices it, and written to `path`. The plate then keeps the nozzle the
+// slice gave each filament.
+void slice_cube(PresetBundle& bundle, DynamicPrintConfig& plate, const std::string& path)
+{
+    DynamicPrintConfig config = bundle.get_printer_extruder_count() > 1 ?
+                                          bundle.full_config(false, std::vector<int>(bundle.filament_presets.size(), 1),
+                                                             std::vector<int>(bundle.filament_presets.size(), 0)) :
+                                          bundle.full_config(false);
+    config.apply(plate);
+    Model        model;
+    ModelObject* cube = model.add_object();
+    cube->name        = "cube";
+    cube->add_volume(make_cube(20, 20, 4));
+    const BoundingBoxf bed(config.option<ConfigOptionPoints>("printable_area")->values);
+    cube->add_instance()->set_offset(Vec3d(bed.center().x() - 10, bed.center().y() - 10, 0));
+    cube->ensure_on_bed();
+    Print print;
+    print.is_BBL_printer() = bundle.is_bbl_vendor();
+    print.auto_assign_extruders(cube);
+    print.apply(model, config);
+    print.set_status_silent();
+    print.process();
+    print.export_gcode(path, nullptr, nullptr);
+    plate.option<ConfigOptionInts>("filament_map", true)->values        = print.get_filament_maps();
+    plate.option<ConfigOptionInts>("filament_volume_map", true)->values = print.get_filament_volume_maps();
+    plate.option<ConfigOptionInts>("filament_nozzle_map", true)->values = print.get_filament_nozzle_maps();
+}
+
+std::vector<std::string> keys_of(const std::vector<SettingDifference>& settings)
+{
+    std::vector<std::string> keys;
+    for (const SettingDifference& setting : settings)
+        keys.push_back(setting.key);
+    return keys;
+}
+
 } // namespace
+
+TEST_CASE("a project compared with its own G-code differs only by what was changed since", "[gcode-file]")
+{
+    struct Machine
+    {
+        const char *vendor, *printer, *process, *filament, *other_filament;
+    };
+    const Machine machine = GENERATE(
+        // Its filaments give several values of a setting for one slot, such as the drying temperatures.
+        Machine{"BBL", "Bambu Lab A1 mini 0.4 nozzle", "0.20mm Standard @BBL A1M", "Bambu PLA Basic @BBL A1M", "Bambu PETG HF @BBL A1M"},
+        // Two nozzles, and filaments with values of their own for each kind of nozzle.
+        Machine{"BBL", "Bambu Lab H2D 0.4 nozzle", "0.20mm Standard @BBL H2D", "Bambu PLA Basic @BBL H2D", "Bambu PETG HF @BBL H2D 0.4 nozzle"},
+        Machine{"Anker", "Anker M5 0.4 nozzle", "0.20mm Standard @Anker", "Generic PLA @Anker", "Generic PETG @Anker"});
+    const int slots = GENERATE(1, 3);
+    CAPTURE(machine.printer, slots);
+
+    PresetBundle bundle;
+    bundle.load_system_vendor_from_dir(std::string(JUSPRIN_SOURCE_DIR) + "/resources/profiles", machine.vendor,
+                                       ForwardCompatibilitySubstitutionRule::EnableSilent);
+    REQUIRE(bundle.printers.select_preset_by_name(machine.printer, true));
+    REQUIRE(bundle.prints.select_preset_by_name(machine.process, true));
+    REQUIRE(bundle.filaments.select_preset_by_name(machine.filament, true));
+    REQUIRE(bundle.filaments.find_preset(machine.other_filament, false) != nullptr);
+    bundle.filament_presets = {machine.filament};
+    bundle.set_num_filaments(slots, "#FF0000");
+    if (slots > 1)
+        bundle.filament_presets[1] = machine.other_filament;
+    bundle.update_multi_material_filament_presets();
+
+    const GcodeOnDisk file("");
+    // Another plate type and print order than the project's.
+    DynamicPrintConfig plate;
+    plate.set_key_value("curr_bed_type", new ConfigOptionEnum<BedType>(btPTE));
+    plate.set_key_value("print_sequence", new ConfigOptionEnum<PrintSequence>(PrintSequence::ByObject));
+    slice_cube(bundle, plate, file.name());
+    const auto compared = [&] {
+        std::optional<std::vector<int>> maps, volumes;
+        if (bundle.get_printer_extruder_count() > 1) {
+            maps    = plate.option<ConfigOptionInts>("filament_map")->values;
+            volumes = plate.option<ConfigOptionInts>("filament_volume_map")->values;
+        }
+        SliceInspection inspection;
+        compare_gcode_settings(file.name(), settings_as_sliced(bundle, plate, maps, volumes, 1, 1), inspection);
+        CHECK(inspection.reason.empty());
+        return inspection;
+    };
+    const SliceInspection same = compared();
+    CHECK(keys_of(same.settings) == std::vector<std::string>{});
+    CHECK(same.long_settings == std::vector<std::string>{});
+
+    bundle.prints.get_edited_preset().config.set_deserialize_strict("layer_height", "0.16");
+    bundle.prints.get_edited_preset().config.set_deserialize_strict("wall_loops", "5");
+    // On the second slot when there is one.
+    Preset& filament = *bundle.filaments.find_preset(bundle.filament_presets[slots > 1 ? 1 : 0], false);
+    auto&   density  = filament.config.option<ConfigOptionFloats>("filament_density")->values;
+    std::fill(density.begin(), density.end(), 9.5);
+    CHECK(keys_of(compared().settings) == std::vector<std::string>{"filament_density", "layer_height", "wall_loops"});
+}
 
 TEST_CASE("a G-code file's settings are compared with the project's", "[gcode-file]")
 {

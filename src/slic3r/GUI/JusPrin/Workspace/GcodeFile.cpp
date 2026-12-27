@@ -4,6 +4,9 @@
 #include "libslic3r/Exception.hpp"
 #include "libslic3r/ExtrusionEntity.hpp"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
+#include "libslic3r/Model.hpp"
+#include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/Print.hpp"
 #include "libslic3r/PrintConfig.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
@@ -13,6 +16,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <ios>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -159,6 +163,32 @@ void read_gcode_lines(const std::string& path, std::size_t first, SliceInspectio
         inspection.gcode += '\n';
         ++number;
     }
+}
+
+DynamicPrintConfig settings_as_sliced(const PresetBundle&                    bundle,
+                                      const DynamicPrintConfig&              plate,
+                                      const std::optional<std::vector<int>>& filament_maps,
+                                      const std::optional<std::vector<int>>& filament_volume_maps,
+                                      int                                    objects,
+                                      int                                    filaments)
+{
+    // false, as Plater::priv::update_background_process asks for them: with
+    // true, full_config keeps one value per filament of settings that have
+    // more, and does not number the filament slots.
+    DynamicPrintConfig       settings = bundle.full_config(false, filament_maps, filament_volume_maps);
+    const DynamicPrintConfig secure   = bundle.full_config_secure();
+    for (const std::string& key : settings.keys())
+        if (!secure.has(key))
+            settings.erase(key);
+    // As BackgroundSlicingProcess::apply does.
+    settings.apply(plate);
+    // Print::apply counts these in the model, which the settings do not need
+    // otherwise, so the print below has none.
+    settings.normalize_fdm_1();
+    settings.normalize_fdm_2(objects, filaments);
+    Print print;
+    print.apply(Model(), std::move(settings));
+    return print.full_print_config();
 }
 
 void compare_gcode_settings(const std::string& path, const DynamicPrintConfig& project, SliceInspection& inspection)

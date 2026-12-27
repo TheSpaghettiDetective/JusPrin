@@ -76,30 +76,18 @@ int plate_index_of(PartPlateList& plates, std::optional<PlateId> plate, ProjectS
     return -1;
 }
 
-// The project's settings as OrcaSlicer would slice this plate with them now,
-// the steps of Plater::priv::update_background_process and Print::apply: the
-// values for the printer's own nozzles, then what it switches off for a print
-// like this one, such as the prime tower of a single filament.
-DynamicPrintConfig settings_as_sliced(PartPlate& plate)
+// The project's settings as OrcaSlicer would slice this plate with them now.
+DynamicPrintConfig plate_settings_as_sliced(PartPlate& plate)
 {
-    PresetBundle&      bundle = *wxGetApp().preset_bundle;
-    DynamicPrintConfig settings;
+    PresetBundle&                   bundle = *wxGetApp().preset_bundle;
+    std::optional<std::vector<int>> maps, volumes;
     if (bundle.get_printer_extruder_count() > 1) {
-        std::vector<int> maps    = plate.get_real_filament_maps(bundle.project_config);
-        std::vector<int> volumes = plate.get_filament_volume_maps();
-        if (volumes.empty())
-            volumes = bundle.get_default_nozzle_volume_types_for_filaments(maps);
-        settings = bundle.full_config(true, maps, volumes);
-    } else
-        settings = bundle.full_config(true);
-    // The print host's address and key stay out, as in full_config_secure.
-    const DynamicPrintConfig secure = bundle.full_config_secure();
-    for (const std::string& key : settings.keys())
-        if (!secure.has(key))
-            settings.erase(key);
-    settings.normalize_fdm_1();
-    settings.normalize_fdm_2(int(plate.get_objects_on_this_plate().size()), int(plate.get_extruders(true).size()));
-    return settings;
+        maps    = plate.get_real_filament_maps(bundle.project_config);
+        volumes = plate.get_filament_volume_maps();
+        if (volumes->empty())
+            volumes = bundle.get_default_nozzle_volume_types_for_filaments(*maps);
+    }
+    return settings_as_sliced(bundle, *plate.config(), maps, volumes, int(plate.get_objects_on_this_plate().size()), int(plate.get_extruders(true).size()));
 }
 
 std::optional<Camera::ViewAngleType> view_angle(const std::string& view)
@@ -304,7 +292,7 @@ SliceInspection OrcaWorkspaceAdapter::inspect_slice(const SliceInspectRequest& r
     if (request.view == SliceInspectRequest::View::Gcode) {
         read_gcode_lines(source, request.first, inspection);
     } else if (request.view == SliceInspectRequest::View::Settings) {
-        compare_gcode_settings(source, settings_as_sliced(*plate), inspection);
+        compare_gcode_settings(source, plate_settings_as_sliced(*plate), inspection);
     } else {
         std::vector<SliceLayer> layers;
         if (sliced != nullptr) {
