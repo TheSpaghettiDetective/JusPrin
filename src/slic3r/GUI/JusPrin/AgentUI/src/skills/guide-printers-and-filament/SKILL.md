@@ -19,7 +19,7 @@ The printer's menu has:
 
 - The printer's name and how it is connected, such as **Ready**, **Printing**, **Offline** or **Not connected**. Click it to open the printer's own window.
 - **Nozzle**, the nozzle size the project is set up for. It cannot be changed here.
-- **Plate**: click it to choose the plate type that is on the printer, such as a textured or a smooth plate.
+- **Plate**: click it to choose the plate type that is on the printer, such as a textured or a smooth plate. It is greyed out for a printer whose profile has only one plate type.
 - **OTHER PRINTERS**: click one to slice the project for that printer instead.
 - **Printer settings…**, **Ask AI about printer settings…**, **Calibrate…** and **Add a printer…**.
 
