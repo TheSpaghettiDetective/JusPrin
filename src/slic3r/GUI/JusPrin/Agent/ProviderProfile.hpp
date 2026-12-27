@@ -148,12 +148,16 @@ inline std::string normalized_local_address(std::string address)
     return address;
 }
 
-// Whether a normalized_local_address() is one: http or https, a host, an
-// optional port and an optional plain path, nothing else. A Markdown link
-// pasted whole, "http://127.0.0.1:5001/v1](http://127.0.0.1:5001", is not.
+// Whether a normalized_local_address() is one: http or https, an optional
+// sign-in, a host, an optional port and an optional plain path, nothing else.
+// The host is whatever the person's network calls it, such as "my_pc" or
+// "büro-pc"; only what cannot be in one is refused. A Markdown link pasted
+// whole, "http://127.0.0.1:5001/v1](http://127.0.0.1:5001", is not an address.
 inline bool usable_local_address(const std::string& normalized)
 {
-    static const std::regex address(R"(https?://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?(/[A-Za-z0-9._~%-]*)*)",
+    static const std::regex address(R"re(https?://([^\s/?#@\[\]()<>"'`\\]+@)?)re"
+                                    R"re(([^\s/?#@:\[\]()<>"'`\\]+|\[[0-9A-Fa-f:.]+(%[A-Za-z0-9._~%-]+)?\]))re"
+                                    R"re((:[0-9]{1,5})?(/[A-Za-z0-9._~%-]*)*)re",
                                     std::regex::icase);
     return std::regex_match(normalized, address);
 }

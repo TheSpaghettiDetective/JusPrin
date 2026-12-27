@@ -1,7 +1,12 @@
 #include "AppFolders.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -51,6 +56,30 @@ UserFolders user_folders()
     folders.app_data = xdg.empty() ? folders.home / ".config" : xdg;
 #endif
     return folders;
+}
+
+std::string without_home_folder(std::string text, const fs::path& home)
+{
+    const std::string named = home.u8string();
+    // Not a folder of the person's own, as a service's home can be.
+    if (home == home.root_path())
+        return text;
+    // As the system writes it, with "/" on Windows, and inside JSON.
+    std::string slashes = named, escaped;
+    std::replace(slashes.begin(), slashes.end(), '\\', '/');
+    for (const char c : named)
+        escaped.append(c == '\\' ? 2 : 1, c);
+    const auto in_a_name = [](char c) {
+        return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '-' || c == '_' ||
+               static_cast<unsigned char>(c) >= 0x80;
+    };
+    for (const std::string& folder : {escaped, named, slashes})
+        for (std::size_t at = text.find(folder); at != std::string::npos; at = text.find(folder, at + 1)) {
+            const std::size_t after = at + folder.size();
+            if (after == text.size() || !in_a_name(text[after]))
+                text.replace(at, folder.size(), "~");
+        }
+    return text;
 }
 
 fs::path default_app_folder(const std::string& name) { return user_folders().app_data / fs::u8path(name); }

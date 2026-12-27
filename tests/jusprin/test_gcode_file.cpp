@@ -5,16 +5,27 @@
 #include "nanosvg/nanosvgrast.h"
 
 #include "slic3r/GUI/JusPrin/Workspace/GcodeFile.hpp"
+#include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
+#include "libslic3r/Config.hpp"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
 #include "libslic3r/PrintConfig.hpp"
+#include "libslic3r_version.h"
 
 #include <catch2/catch_all.hpp>
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_adapters.hpp>
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <ios>
+#include <random>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -44,7 +55,9 @@ std::string gcode_text(const std::string& made_by, const DynamicPrintConfig* set
 
 struct GcodeOnDisk
 {
-    std::filesystem::path path = std::filesystem::temp_directory_path() / std::filesystem::u8path("jusprin-gcode-file-test-\xC3\xA9.gcode");
+    // A name of its own: ctest runs these cases at the same time.
+    std::filesystem::path path = std::filesystem::temp_directory_path() /
+                                 std::filesystem::u8path("jusprin-gcode-file-test-\xC3\xA9-" + std::to_string(std::random_device{}()) + ".gcode");
     explicit GcodeOnDisk(const std::string& text) { std::ofstream(path, std::ios::binary) << text; }
     ~GcodeOnDisk() { std::filesystem::remove(path); }
     std::string name() const { return path.u8string(); }
@@ -100,6 +113,29 @@ TEST_CASE("a G-code file the app cannot compare says why", "[gcode-file]")
     // It says where to look: how long the file is.
     const std::string lines = "it has " + std::to_string(std::count(text.begin(), text.end(), '\n')) + ",";
     CHECK(inspection.reason.find(lines) != std::string::npos);
+}
+
+TEST_CASE("what the AI is told about a G-code file never holds the file's folder", "[gcode-file]")
+{
+    // OrcaSlicer's reader names the file, with its folder, when it finds
+    // fewer settings than a slice has.
+    DynamicPrintConfig few;
+    few.set_key_value("wall_loops", new ConfigOptionInt(2));
+    const GcodeOnDisk file(gcode_text("OrcaSlicer 2.3.1", &few));
+    SliceInspection   inspection;
+    compare_gcode_settings(file.name(), project_settings(), inspection);
+    REQUIRE(inspection.reason.find("could not read this file's settings") != std::string::npos);
+    CHECK(inspection.reason.find(file.path.parent_path().u8string()) == std::string::npos);
+    CHECK(inspection.reason.find("jusprin-gcode-file-test") == std::string::npos);
+
+    // A file that is gone is the app's own failure, which can be reported.
+    const std::string gone = (file.path.parent_path() / "jusprin-no-such-file.gcode").u8string();
+    try {
+        read_gcode_lines(gone, 0, inspection);
+        FAIL("a file that is not there was read");
+    } catch (const std::logic_error& error) {
+        CHECK(std::string(error.what()).find("jusprin-no-such-file") == std::string::npos);
+    }
 }
 
 TEST_CASE("a G-code file's layers are found by its own markers, whatever printer is selected", "[gcode-file]")

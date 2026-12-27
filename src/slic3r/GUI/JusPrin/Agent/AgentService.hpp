@@ -9,6 +9,7 @@
 #include "AgentProtocol.hpp"
 #include "ProjectStateDocument.hpp"
 #include "ToolExecution.hpp"
+#include "slic3r/GUI/JusPrin/Agent/ManufacturingHistory.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
 #include <cstdint>

@@ -112,8 +112,9 @@ const std::vector<std::string>& connect_form_fields()
     return fields;
 }
 
-// An id the workspace gave out: digits, never 0.
-json ref_schema() { return json{{"type", "string"}, {"pattern", "^0*[1-9][0-9]*$"}}; }
+// An id the workspace gave out: digits, never 0, and at most 19 of them, so
+// that it fits the 64-bit number the app reads it into.
+json ref_schema() { return json{{"type", "string"}, {"pattern", "^0*[1-9]\\d{0,18}$"}}; }
 // Text with a lower and an upper length, in characters.
 json text_between(std::size_t least, std::size_t most)
 {

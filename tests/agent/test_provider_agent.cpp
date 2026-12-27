@@ -4,12 +4,14 @@
 // API makes of that transcript is test_openai_responses_agent.cpp's.
 
 #include <catch2/catch_all.hpp>
+#include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "kept_turn.hpp"
+#include "slic3r/GUI/JusPrin/Agent/AgentService.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ProviderAgent.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ProviderFactory.hpp"
 #include "slic3r/GUI/JusPrin/Agent/ProviderProfile.hpp"
@@ -483,6 +485,45 @@ TEST_CASE("an own key's reply whose connection breaks partway is still the netwo
     REQUIRE(event);
     REQUIRE(event->error);
     CHECK(event->error->code == "network_error");
+}
+
+TEST_CASE("a connection that breaks after the whole reply came in changes nothing", "[agent][loop][errors]")
+{
+    // The service sent everything, so the person has the reply whatever
+    // happens to the connection before it closes.
+    ProviderAgentConfig config;
+    config.profile                 = test_profile();
+    config.profile.account_sign_in = GENERATE(true, false);
+    CAPTURE(config.profile.account_sign_in);
+    Harness h(config);
+    REQUIRE(h.agent->start(request_fixture()));
+
+    SECTION("a reply, before all its words are drawn")
+    {
+        h.fake->data(frame(json{{"text", "Hello "}}) + frame(json{{"text", "world"}}) + frame(json{{"turn", "t1"}}));
+        const auto first = h.agent->poll();
+        REQUIRE(first);
+        CHECK(first->text == "Hello ");
+        h.fake->error(0, "Failure when receiving data from the peer");
+        const auto second = h.agent->poll();
+        REQUIRE(second);
+        CHECK(second->text == "world");
+        const auto last = h.agent->poll();
+        REQUIRE(last);
+        CHECK(last->kind == AgentEventKind::Completed);
+        CHECK_FALSE(h.agent->poll());
+    }
+    SECTION("a reply that waits for a tool")
+    {
+        h.fake->data(frame(json{{"turn", "t1"}, {"calls", json::array({call("call-1", "workspace_inspect")})}}));
+        REQUIRE(h.poll_until(AgentEventKind::ToolCall));
+        h.fake->error(0, "Failure when receiving data from the peer");
+        CHECK_FALSE(h.agent->poll());
+        CHECK(h.agent->busy());
+        REQUIRE(h.agent->continue_after_tool(AgentToolResult{"call-1", "succeeded", R"({"state":"succeeded"})"}));
+        h.fake->data(frame(json{{"turn", "t2"}}));
+        CHECK(h.poll_until(AgentEventKind::Completed));
+    }
 }
 
 TEST_CASE("every call of a response runs in order and their results go back together, after the opaque turn",

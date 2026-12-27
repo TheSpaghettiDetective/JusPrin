@@ -4,6 +4,7 @@
 
 #include <catch2/catch_all.hpp>
 #include <catch2/catch_message.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "slic3r/GUI/JusPrin/Support/AppFolders.hpp"
 #include "slic3r/GUI/JusPrin/V1Import/V1Import.hpp"
@@ -61,6 +62,23 @@ private:
 };
 
 } // namespace
+
+TEST_CASE("a report's text does not name the person's home folder", "[app_folders]")
+{
+    const fs::path home = fs::u8path("/Users/Jos\xC3\xA9");
+    CHECK(without_home_folder("The file /Users/Jos\xC3\xA9/a b/c.stl could not be read: /Users/Jos\xC3\xA9 is locked", home) ==
+          "The file ~/a b/c.stl could not be read: ~ is locked");
+    CHECK(without_home_folder("nothing to hide", home) == "nothing to hide");
+    // Another folder whose name only starts the same.
+    CHECK(without_home_folder("/Users/Jos\xC3\xA9-old/c.stl", home) == "/Users/Jos\xC3\xA9-old/c.stl");
+    // No home folder, or the root of the disk, as a service's can be.
+    CHECK(without_home_folder("/etc/hosts", fs::path()) == "/etc/hosts");
+    CHECK(without_home_folder("/etc/hosts", fs::path("/")) == "/etc/hosts");
+    // Both ways a path is written on Windows, and as JSON writes one.
+    const fs::path profile = fs::u8path("C:\\Users\\Jos\xC3\xA9");
+    CHECK(without_home_folder("C:\\Users\\Jos\xC3\xA9\\c.stl and C:/Users/Jos\xC3\xA9/c.stl", profile) == "~\\c.stl and ~/c.stl");
+    CHECK(without_home_folder(R"({"path":"C:\\Users\\Ann\\c.stl"})", fs::u8path("C:\\Users\\Ann")) == R"({"path":"~\\c.stl"})");
+}
 
 TEST_CASE("apps keep their data where the platform puts per-user app data", "[app_folders]")
 {

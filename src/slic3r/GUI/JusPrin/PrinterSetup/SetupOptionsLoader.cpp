@@ -4,6 +4,7 @@
 #include "libslic3r/Preset.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/PrintConfig.hpp"
+#include "slic3r/GUI/JusPrin/PrinterSetup/PrinterBackend.hpp"
 #include "slic3r/GUI/JusPrin/Printers/PlateChoice.hpp"
 
 #include <boost/algorithm/string/case_conv.hpp>
@@ -11,6 +12,7 @@
 #include <algorithm>
 #include <set>
 #include <stdexcept>
+#include <vector>
 
 namespace Slic3r::GUI::JusPrin::PrinterSetup {
 

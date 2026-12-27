@@ -20,6 +20,7 @@
 #include "libslic3r/GCode/Thumbnails.hpp"
 #include "libslic3r/Model.hpp"
 #include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/PrintConfig.hpp"
 #include "libslic3r/Utils.hpp"
 #include "slic3r/GUI/Camera.hpp"
 #include "slic3r/GUI/GLCanvas3D.hpp"
@@ -37,6 +38,7 @@
 #include <wx/defs.h>
 #include <wx/dirdlg.h>
 #include <wx/filedlg.h>
+#include <wx/gdicmn.h>
 #include <wx/image.h>
 #include <wx/mstream.h>
 #include <wx/thread.h>
@@ -49,6 +51,8 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace Slic3r::GUI::JusPrin::Workspace {
 namespace {

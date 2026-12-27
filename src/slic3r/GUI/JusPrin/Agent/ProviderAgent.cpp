@@ -7,6 +7,7 @@
 #include "ToolRegistry.hpp"
 #include "ToolResults.hpp"
 
+#include <boost/log/trivial.hpp>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -733,6 +734,10 @@ void ProviderAgent::parse_available()
                 m_sse_buffer.erase(0, pos + (crlf_first ? 4 : 2));
                 parse_sse_frame(frame);
             }
+        } else if (event.kind == AgentHttpEvent::Kind::Error && m_terminal_seen) {
+            // The whole reply came in before the connection broke: the person
+            // has it, and a tool it waits for goes on.
+            BOOST_LOG_TRIVIAL(warning) << m_config.profile.display_name << "'s connection broke after its whole reply came in: " << event.error;
         } else if (event.kind == AgentHttpEvent::Kind::Error) {
             fail(http_error(event));
         } else if (!m_terminal_seen) {

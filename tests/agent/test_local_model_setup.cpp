@@ -583,11 +583,15 @@ TEST_CASE("an address pasted as a whole Markdown link is refused with the person
 TEST_CASE("an address is usable only as a scheme, a host, a port and a plain path", "[LocalModelSetup]")
 {
     for (const char* usable : {"http://127.0.0.1:11434", "https://ollama.example.com", "http://localhost:1234/ollama",
-                               "http://[::1]:11434", "http://my-pc.local:8080/api_proxy/v2"})
+                               "http://[::1]:11434", "http://my-pc.local:8080/api_proxy/v2",
+                               // Names a home network gives, and a server behind a sign-in.
+                               "http://my_pc:11434", "my_pc:11434/v1", "http://b\xC3\xBCro-pc:11434", "http://[fe80::1%25en0]:11434",
+                               "http://[fe80::1%en0]:11434", "http://me:secret@192.168.1.20:11434"})
         CHECK(usable_local_address(normalized_local_address(usable)));
     for (const char* unusable : {"http://127.0.0.1:5001/v1](http://127.0.0.1:5001", "[http://127.0.0.1:5001](http://127.0.0.1:5001)",
                                  "http://127.0.0.1 11434", "ftp://127.0.0.1:21", "http://127.0.0.1:11434?x=1",
-                                 "Ollama runs at http://127.0.0.1:11434", "http://127.0.0.1:port"})
+                                 "Ollama runs at http://127.0.0.1:11434", "http://127.0.0.1:port",
+                                 "http://\"127.0.0.1\":11434", "<http://127.0.0.1:11434>", "http://"})
         CHECK_FALSE(usable_local_address(normalized_local_address(unusable)));
 }
 

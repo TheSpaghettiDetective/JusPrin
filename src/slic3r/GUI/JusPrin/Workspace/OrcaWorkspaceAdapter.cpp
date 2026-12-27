@@ -28,6 +28,7 @@
 #include "libslic3r/Orient.hpp"
 #include "libslic3r/Model.hpp"
 #include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/PrintConfig.hpp"
 #include "libslic3r/format.hpp"
 #include "libslic3r/miniz_extension.hpp"
 #include "slic3r/GUI/BackgroundSlicingProcess.hpp"
@@ -3001,7 +3002,7 @@ CommandResult OrcaWorkspaceAdapter::import_objects(const ImportRequest& request,
     boost::system::error_code error;
     const std::uintmax_t      size = boost::filesystem::file_size(path, error);
     if (error)
-        return CommandResult::failure(WorkspaceError::Failed, "The app could not read the size of " + request.path + ": " + error.message() + ".");
+        return CommandResult::failure(WorkspaceError::Failed, "The app could not read the file's size: " + error.message() + ".");
     if (size == 0)
         return CommandResult::failure(WorkspaceError::InvalidArgument, request.path + " is empty.");
     static const std::set<std::string> importable{".3mf", ".stl", ".obj", ".step", ".stp", ".amf", ".drc"};

@@ -234,7 +234,7 @@
           "type": "integer"
         },
         "expectedSessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "persistAs": {
@@ -258,7 +258,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -314,7 +314,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -375,7 +375,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -432,7 +432,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -482,7 +482,7 @@
           "type": "string"
         },
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "view": {

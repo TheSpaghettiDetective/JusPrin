@@ -98,7 +98,7 @@
         },
         "objectIds": {
           "items": {
-            "pattern": "^0*[1-9][0-9]*$",
+            "pattern": "^0*[1-9]\\d{0,18}$",
             "type": "string"
           },
           "maxItems": 64,
@@ -114,11 +114,11 @@
           "type": "string"
         },
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         }
       },
@@ -166,11 +166,11 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "shapes": {
@@ -317,11 +317,11 @@
           "type": "object"
         },
         "objectId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         }
       },
@@ -342,7 +342,7 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "plane": {
@@ -383,7 +383,7 @@
           "type": "object"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "shells": {
@@ -410,7 +410,7 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "plane": {
@@ -451,7 +451,7 @@
           "type": "object"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "shells": {
@@ -483,11 +483,11 @@
           "type": "string"
         },
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "unitConversion": {
@@ -609,7 +609,7 @@
                 "type": "string"
               },
               "objectId": {
-                "pattern": "^0*[1-9][0-9]*$",
+                "pattern": "^0*[1-9]\\d{0,18}$",
                 "type": "string"
               },
               "regionId": {
@@ -638,7 +638,7 @@
           "type": "array"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         }
       },
@@ -659,7 +659,7 @@
       "properties": {
         "objectIds": {
           "items": {
-            "pattern": "^0*[1-9][0-9]*$",
+            "pattern": "^0*[1-9]\\d{0,18}$",
             "type": "string"
           },
           "maxItems": 16,
@@ -668,7 +668,7 @@
           "uniqueItems": true
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         }
       },
@@ -717,7 +717,7 @@
           "type": "string"
         },
         "objectId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "position": {
@@ -768,7 +768,7 @@
           "type": "object"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "unitsFix": {
@@ -795,11 +795,11 @@
       "additionalProperties": false,
       "properties": {
         "objectId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         }
       },
@@ -825,7 +825,7 @@
               "type": "boolean"
             },
             "plateId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "spacingMm": {
@@ -856,11 +856,11 @@
                 "type": "string"
               },
               "objectId": {
-                "pattern": "^0*[1-9][0-9]*$",
+                "pattern": "^0*[1-9]\\d{0,18}$",
                 "type": "string"
               },
               "plateId": {
-                "pattern": "^0*[1-9][0-9]*$",
+                "pattern": "^0*[1-9]\\d{0,18}$",
                 "type": "string"
               },
               "quantity": {
@@ -893,7 +893,7 @@
                 "type": "string"
               },
               "plateId": {
-                "pattern": "^0*[1-9][0-9]*$",
+                "pattern": "^0*[1-9]\\d{0,18}$",
                 "type": "string"
               }
             },
@@ -905,7 +905,7 @@
           "type": "array"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "userConfirmed": {
@@ -968,7 +968,7 @@
           "type": "string"
         },
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         }
       },
@@ -1155,15 +1155,15 @@
                 "type": "integer"
               },
               "objectId": {
-                "pattern": "^0*[1-9][0-9]*$",
+                "pattern": "^0*[1-9]\\d{0,18}$",
                 "type": "string"
               },
               "partId": {
-                "pattern": "^0*[1-9][0-9]*$",
+                "pattern": "^0*[1-9]\\d{0,18}$",
                 "type": "string"
               },
               "plateId": {
-                "pattern": "^0*[1-9][0-9]*$",
+                "pattern": "^0*[1-9]\\d{0,18}$",
                 "type": "string"
               },
               "regionId": {
@@ -1180,7 +1180,7 @@
           "type": "array"
         },
         "sessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         }
       },
@@ -1261,7 +1261,7 @@
           "type": "integer"
         },
         "expectedSessionId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "persistAs": {
@@ -1285,7 +1285,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -1341,7 +1341,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -1402,7 +1402,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -1459,7 +1459,7 @@
           "description": "Leave out for process. object: objectId, from workspace_inspect. filament and printer: preset, the preset's exact name as workspace_inspect or the conversation gives it.",
           "properties": {
             "objectId": {
-              "pattern": "^0*[1-9][0-9]*$",
+              "pattern": "^0*[1-9]\\d{0,18}$",
               "type": "string"
             },
             "preset": {
@@ -1600,7 +1600,7 @@
           "type": "string"
         },
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "view": {
@@ -1627,7 +1627,7 @@
       "additionalProperties": false,
       "properties": {
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "sections": {
@@ -1662,7 +1662,7 @@
       "additionalProperties": false,
       "properties": {
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "preempt": {
@@ -1687,7 +1687,7 @@
           "type": "integer"
         },
         "plateId": {
-          "pattern": "^0*[1-9][0-9]*$",
+          "pattern": "^0*[1-9]\\d{0,18}$",
           "type": "string"
         },
         "view": {

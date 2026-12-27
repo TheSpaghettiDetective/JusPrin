@@ -5,7 +5,9 @@
 #include "libslic3r/ExtrusionEntity.hpp"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
 #include "libslic3r/PrintConfig.hpp"
+#include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
+#include <boost/log/trivial.hpp>
 #include <boost/nowide/fstream.hpp>
 
 #include <algorithm>
@@ -26,9 +28,23 @@ constexpr std::size_t kSettingBytes = 300;
 boost::nowide::ifstream open_gcode(const std::string& path)
 {
     boost::nowide::ifstream file(path, std::ios::binary);
-    if (!file)
-        throw std::logic_error("The G-code file " + path + " could not be opened");
+    if (!file) {
+        BOOST_LOG_TRIVIAL(error) << "Could not open the G-code file " << path;
+        throw std::logic_error("The G-code file could not be opened");
+    }
     return file;
+}
+
+// What OrcaSlicer's reader said about the file, for the AI, which knows the
+// file by its id: some of its errors name the file by its whole path, which
+// holds the person's own folder names.
+std::string reader_said(const RuntimeError& error, const std::string& path)
+{
+    BOOST_LOG_TRIVIAL(warning) << "OrcaSlicer's reader refused the G-code file " << path << ": " << error.what();
+    std::string said = error.what();
+    for (std::size_t at = said.find(path); at != std::string::npos; at = said.find(path, at))
+        said.replace(at, path.size(), "the file");
+    return said;
 }
 
 // How the file marks its layers: the way Bambu Lab printers' G-code does, the
@@ -119,7 +135,7 @@ GcodeFileLayers gcode_file_layers(const std::string& path)
     } catch (const RuntimeError& error) {
         // The file opened, so what the reader refuses is in its contents, such
         // as a file cut off before its settings.
-        read.reason = std::string("The app could not read this file's layers (") + error.what() + "). View gcode still reads its lines.";
+        read.reason = std::string("The app could not read this file's layers (") + reader_said(error, path) + "). View gcode still reads its lines.";
         return read;
     }
     read.layers = slice_layers(processor.extract_result());
@@ -158,7 +174,7 @@ void compare_gcode_settings(const std::string& path, const DynamicPrintConfig& p
         std::size_t lines = 0;
         for (std::string line; std::getline(text, line);)
             ++lines;
-        inspection.reason = std::string("The app could not read this file's settings (") + error.what() +
+        inspection.reason = std::string("The app could not read this file's settings (") + reader_said(error, path) +
                             "). View gcode still reads its lines: it has " + std::to_string(lines) +
                             ", and slicers usually write their settings in the last few hundred, as comments.";
         return;

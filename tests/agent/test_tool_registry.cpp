@@ -337,6 +337,9 @@ TEST_CASE("a refused call is told which rule it broke", "[tools][registry][valid
         {"export_file", R"({"sessionId":"5","kind":"project_3mf","plateId":"1"})", "plateId"},
         {"calibration_generate", R"({"test":"temperature","start":230})", "end"},
         {"settings_get", R"({"scope":"process","keys":[]})", "keys"},
+        // An id past what the app can count to.
+        {"object_repair", R"({"sessionId":"5","objectId":"99999999999999999999"})", "objectId"},
+        {"object_repair", R"({"sessionId":"123456789012345678901234567890","objectId":"1"})", "sessionId"},
     };
     const ToolRegistry& registry = ToolRegistry::instance();
     for (const Case& c : cases) {

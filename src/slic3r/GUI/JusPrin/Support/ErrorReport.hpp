@@ -34,7 +34,7 @@ struct ErrorReport
     std::string app;   // "JusPrin 2.0.0 (OrcaSlicer 2.5.0)"
     std::string os;    // "macOS 26.3"
     std::string doing; // what the app was doing, said by the top handler
-    std::string error; // the error as it reached the top, unchanged
+    std::string error; // the error as it reached the top, its home folder written "~"
     std::string where; // the stack, where one exists (the pages' for now)
     // A page's own Sentry event, as JSON, when a page reported; empty for
     // the app's own.

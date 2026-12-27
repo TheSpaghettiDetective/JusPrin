@@ -34,6 +34,10 @@ std::filesystem::path environment_path(const char* name);
 // XDG_CONFIG_HOME.
 UserFolders user_folders();
 
+// `text` with the home folder in every path it holds written as "~", for text
+// that leaves the computer: the folder is named after the person.
+std::string without_home_folder(std::string text, const std::filesystem::path& home);
+
 // Where the app called `name` keeps its data when it runs on its default
 // folder, whatever folder this app was started with.
 std::filesystem::path default_app_folder(const std::string& name);

@@ -3,6 +3,7 @@
 #include "libslic3r/AppConfig.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ErrorReportDialog.hpp"
+#include "slic3r/GUI/JusPrin/Support/AppFolders.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
 #include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
 #include "slic3r/GUI/JusPrin/Support/SentryClient.hpp"
@@ -89,7 +90,11 @@ void show_next()
 
 ErrorReport make_error_report(std::string doing, std::string error, std::string where, std::string page_event)
 {
-    return ErrorReport{Updates::version_label(), os_label(), std::move(doing), std::move(error), std::move(where), std::move(page_event)};
+    // An error's words can name a file by its whole path, and the home folder
+    // in it is named after the person, whom a report never names.
+    const std::filesystem::path home = user_folders().home;
+    return ErrorReport{Updates::version_label(), os_label(), without_home_folder(std::move(doing), home), without_home_folder(std::move(error), home),
+                       without_home_folder(std::move(where), home), without_home_folder(std::move(page_event), home)};
 }
 
 namespace {
