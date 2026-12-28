@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:09+0800\n"
+"POT-Creation-Date: 2026-12-28 17:07+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -556,6 +556,13 @@ msgstr "JusPrin ใช้ข้อความนี้เป็นที่อ�
 # AI Translated
 msgid "This model can't run the app's tools. Pick a model with tool support and a context of at least 32k."
 msgstr "โมเดลนี้ใช้เครื่องมือของแอปไม่ได้ โปรดเลือกโมเดลที่รองรับเครื่องมือและมีบริบทอย่างน้อย 32k"
+
+# AI Translated
+#. TRN %1% is the name of an AI model the person runs on their own computer, such as qwen3-8b.
+#. The app's tools are the actions the AI can take in the app.
+#, boost-format
+msgid "Your AI model, %1%, kept making mistakes with the app's tools, so this reply stopped. Try again, or pick a larger model."
+msgstr "โมเดล AI ของคุณ %1% ใช้เครื่องมือของแอปผิดพลาดซ้ำหลายครั้ง คำตอบนี้จึงหยุดลง โปรดลองอีกครั้ง หรือเลือกโมเดลที่ใหญ่กว่า"
 
 # AI Translated
 #. TRN %1% is an AI provider, such as OpenAI.

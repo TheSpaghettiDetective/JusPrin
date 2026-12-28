@@ -63,6 +63,9 @@ AgentError local_output_limit(const std::string& address_or_endpoint, std::optio
 // The app that runs a model on this computer refusing in its own words, after
 // its name (local_profile()). Not reported: the person can act on it.
 AgentError local_refused(const std::string& name, const std::string& words);
+// A model on this computer that called the app's tools wrongly more often than
+// a turn allows: the person tries again or picks another model. Not reported.
+AgentError local_tool_mistakes(const std::string& model);
 // The words an AI service's error answer gives, wherever it puts them; empty
 // when it gives none or the answer is not JSON.
 std::string service_message(const std::string& body);
