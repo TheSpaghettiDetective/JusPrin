@@ -24,15 +24,15 @@ name: JusPrin nightly
 # - The macOS app is signed and notarised; Windows builds are unsigned.
 # - The app's update check never offers a nightly: it reads only tags named
 #   vX.Y.Z and jusprin/vX.Y.Z (ReleaseFeed.cpp).
-# - GitHub's hosted Apple-silicon macOS runners are often all taken in US
-#   daytime, and GitHub cancels a job that gets none within 15 minutes. The
-#   scheduled run lands in those hours, because this repo's schedules start
-#   hours late. A run whose only failures are such jobs starts the nightly
-#   again, up to 8 runs a day for one commit.
-# - The Mac jobs go to the self-hosted Mac only when someone starting the
-#   nightly by hand ticks "Build the Mac jobs on the self-hosted Mac", as on
-#   the release's form (jusprin_release.yml). The scheduled nightly always
-#   uses GitHub's Macs.
+# - The Mac jobs run on the self-hosted Mac that the repo variable
+#   JUSPRIN_MAC_RUNNER names (jusprin_release_build.yml), because GitHub often
+#   has no free Apple-silicon Mac and cancels a job that gets none within 15
+#   minutes. The scheduled run gets this from self_hosted_mac's default below,
+#   read from jusprin-dev. While that Mac is off or busy, the nightly waits, up
+#   to the day GitHub keeps a job queued.
+# - Untick "Build the Mac jobs on the self-hosted Mac" to use GitHub's Macs. A
+#   run whose only failures are Mac jobs that got no machine starts the nightly
+#   again the same way, up to 8 runs a day for one commit.
 #
 # Run it by hand from Actions > JusPrin nightly > Run workflow, with the
 # branch set to jusprin-dev.
@@ -51,9 +51,9 @@ on:
         type: boolean
         default: false
       self_hosted_mac:
-        description: 'Build the Mac jobs on the self-hosted Mac (when GitHub had no Mac machine)'
+        description: "Build the Mac jobs on the self-hosted Mac (untick for GitHub's Macs)"
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write   # move the tag and replace the pre-release's files
@@ -122,7 +122,7 @@ jobs:
     with:
       version: ${{ needs.prepare.outputs.version }}
       sign_macos: ${{ inputs.sign_macos }}
-      # GitHub's Macs unless the box was ticked.
+      # The self-hosted Mac unless the box was unticked.
       mac_runner: ${{ inputs.self_hosted_mac }}
     secrets: inherit
 
