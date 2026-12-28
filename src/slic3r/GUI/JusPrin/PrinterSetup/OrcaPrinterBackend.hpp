@@ -11,6 +11,7 @@
 #include "libslic3r/PrintConfig.hpp"
 #include "slic3r/GUI/GUI_Utils.hpp"
 #include <chrono>
+#include <future>
 #include <memory>
 
 namespace Slic3r::GUI { class Plater; class BoostThreadWorker; }
@@ -62,6 +63,7 @@ public:
                                const std::string& access_code) override;
     std::string connect_host(const std::string& name, const std::string& host_type, const std::string& address,
                              const HostLogin& typed, std::function<void(const HostTestOutcome&)> tested) override;
+    std::future<std::string> find_serial_number(const std::string& address) override;
     void cancel_connection(const std::string& name) override;
 
 private:

@@ -4,6 +4,7 @@
 #include "slic3r/GUI/JusPrin/Support/Base64.hpp"
 #include "slic3r/GUI/JusPrin/Support/IssueReport.hpp"
 
+#include <boost/algorithm/string/trim.hpp>
 #include <boost/log/trivial.hpp>
 
 #include <algorithm>
@@ -451,6 +452,8 @@ json PrinterConversation::state_json() const
                                            {"target", m_credential_arguments.at("target")},
                                            {"provider", m_credential_arguments.at("provider")},
                                            {"fields", m_credential_arguments.at("ask")}};
+    if (m_credential_arguments.contains("serialNumber"))
+        state["credentialRequest"]["serialNumber"] = m_credential_arguments["serialNumber"];
     return state;
 }
 
@@ -896,13 +899,14 @@ void PrinterConversation::host_tested(const std::string& action_id, const json& 
     ask_credential(asking);
 }
 
-void PrinterConversation::form_tested(const HostTestOutcome& outcome)
+void PrinterConversation::form_tested(const HostTestOutcome& outcome, bool found_serial)
 {
     m_host_testing.clear();
     // What the host refused is the person's failed attempt.
     end_connect_call(outcome.state == "verified" ? "verified" : "failed",
-                     m_connect_said.empty() ? "The person filled in the form, and the app tested with it: " + outcome.message :
-                                              m_connect_said + " The person filled in the form, and the app tested again: " + outcome.message);
+                     (m_connect_said.empty() ? "The person filled in the form, and the app tested with it: " :
+                                               m_connect_said + " The person filled in the form, and the app tested again: ") +
+                         outcome.message + (found_serial ? " The serial number in the form was the one the app got from the printer over the network." : ""));
 }
 
 void PrinterConversation::connect(const json& arguments, const json& values)
@@ -914,6 +918,10 @@ void PrinterConversation::connect(const json& arguments, const json& values)
         if (value != values.end() && value->is_string())
             typed[form_field(id).setting] = value->get<std::string>();
     }
+    // The printer compares it whole, and a pasted one can bring spaces along.
+    if (const auto serial = typed.find("flashforge_serial_number"); serial != typed.end())
+        boost::trim(serial->second);
+    const bool found_serial = arguments.contains("serialNumber") && typed["flashforge_serial_number"] == arguments["serialNumber"];
     const std::string credential = typed.count("printhost_apikey") ? typed["printhost_apikey"] : std::string();
     const std::string name   = arguments.at("printerName");
     const std::string target = arguments.at("target");
@@ -923,7 +931,7 @@ void PrinterConversation::connect(const json& arguments, const json& values)
     m_host.update_tool(m_connect_call, Agent::title_of(L("Checking %1%"), target), true);
     const std::string problem =
         host ? m_backend.connect_host(name, arguments.at("hostType"), arguments.at("address"), typed,
-                                      [this](const HostTestOutcome& outcome) { form_tested(outcome); }) :
+                                      [this, found_serial](const HostTestOutcome& outcome) { form_tested(outcome, found_serial); }) :
                m_backend.connect_printer(name, arguments.at("deviceId"), credential);
     if (!problem.empty()) {
         end_connect_call("failed", "The app could not start connecting to " + target + ": " + problem);
@@ -950,7 +958,11 @@ void PrinterConversation::close_credential(bool help)
                                           (m_credential_arguments.at("ask").size() == 1 ? "it." : "them.") :
                                       "The person closed the form for " + asked + " without connecting.";
     end_connect_call(help ? "help_requested" : "dismissed",
-                     (m_connect_said.empty() ? std::string() : m_connect_said + " ") + what + " Nothing was sent.");
+                     (m_connect_said.empty() ? std::string() : m_connect_said + " ") + what +
+                         (m_credential_arguments.contains("serialNumber") ?
+                              " The app had already filled in the serial number, which it got from the printer over the network." :
+                              "") +
+                         " Nothing was sent.");
 }
 
 void PrinterConversation::open_connect_call(const ToolActivity& activity)
@@ -965,6 +977,12 @@ void PrinterConversation::ask_credential(const json& arguments)
 {
     m_credential_action    = m_connect_call;
     m_credential_arguments = arguments;
+    // The form opens at once, and tick() fills its box in when the search ends.
+    // A form that asks for none drops an earlier form's search.
+    const json& ask = arguments.at("ask");
+    m_serial_search = arguments.value("hostType", std::string()) == "flashforge" && std::find(ask.begin(), ask.end(), "serialNumber") != ask.end() ?
+                          m_backend.find_serial_number(arguments.at("address")) :
+                          std::future<std::string>();
     m_host.session_changed();
 }
 
@@ -1066,6 +1084,13 @@ void PrinterConversation::tick(std::chrono::steady_clock::time_point now)
     if (m_form && m_form->reading.valid() && m_form->reading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         m_form->options = m_form->reading.get();
         m_host.session_changed();
+    }
+    if (m_serial_search.valid() && m_serial_search.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const std::string serial = m_serial_search.get();
+        if (!serial.empty() && !m_credential_action.empty()) {
+            m_credential_arguments["serialNumber"] = serial;
+            m_host.session_changed();
+        }
     }
     watch_search(now);
     if (m_connecting.empty() || now - m_last_look < kConnectionLook)

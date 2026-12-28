@@ -135,6 +135,30 @@ describe('the local credential form', () => {
     expect(connect).toHaveBeenLastCalledWith('t1', { serialNumber: 'SNMQRB9400123', accessCode: 'ab12cd34' });
   });
 
+  it('fills in the serial number once the app has it, but never over what the person typed or cleared', async () => {
+    const connect = vi.fn();
+    const form = (serialNumber?: string) => (
+      <PrinterCredentialForm
+        request={{ actionId: 't1', target: '192.168.1.42', provider: 'host', fields: ['serialNumber', 'accessCode'], serialNumber }}
+        title="Connect to the printer at 192.168.1.42" onConnect={connect} onClose={vi.fn()} />
+    );
+    const { rerender, unmount } = render(form());
+    await userEvent.type(screen.getByLabelText('Access code'), 'ab12cd34');
+    rerender(form('SNMQRB9400123'));
+    expect(screen.getByLabelText('Serial number')).toHaveValue('SNMQRB9400123');
+    expect(screen.getByLabelText('Access code')).toHaveValue('ab12cd34');
+    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    expect(connect).toHaveBeenLastCalledWith('t1', { serialNumber: 'SNMQRB9400123', accessCode: 'ab12cd34' });
+    await userEvent.clear(screen.getByLabelText('Serial number'));
+    expect(screen.getByLabelText('Serial number')).toHaveValue('');
+    unmount();
+
+    const typing = render(form());
+    await userEvent.type(screen.getByLabelText('Serial number'), 'SNTYPED');
+    typing.rerender(form('SNMQRB9400123'));
+    expect(screen.getByLabelText('Serial number')).toHaveValue('SNTYPED');
+  });
+
   it('hides a password and shows a user name', () => {
     render(<PrinterCredentialForm
       request={{ actionId: 't1', target: '192.168.1.37', provider: 'host', fields: ['userName', 'password'] }}
