@@ -674,14 +674,22 @@ void ProviderAgent::next_call()
             m_failed_call = request.tool + " (" + call_id + ")";
             continue;
         }
-        if (call_id.empty() || !available || !validation.valid())
-            unexpected("sent a call to " + request.tool + " that cannot run (" +
-                           (call_id.empty() ? "no call id" : available ? validation.error->code : "unknown_tool") + ")",
-                       (call_id.empty() ? "" :
-                        available       ? validation.error->message + " " :
-                        m_kind != RequestKind::Reply ? "This request offers no tools. " :
-                                                       "The tool is not one this request offered. ") +
-                           "Arguments: " + request.arguments_json);
+        if (call_id.empty() || !available || !validation.valid()) {
+            const std::string answered = "sent a call to " + request.tool + " that cannot run (" +
+                                         (call_id.empty() ? "no call id" : available ? validation.error->code : "unknown_tool") + ")";
+            const std::string words    = (call_id.empty() ? "" :
+                                          available       ? validation.error->message + " " :
+                                          m_kind != RequestKind::Reply ? "This request offers no tools. " :
+                                                                         "The tool is not one this request offered. ") +
+                                         "Arguments: " + request.arguments_json;
+            // A model on this computer that has used up its corrections: the
+            // person chose it, and only they can pick another.
+            if (m_config.profile.on_this_computer && m_kind == RequestKind::Reply && !call_id.empty()) {
+                fail(expected(local_tool_mistakes(m_config.profile.model), answered, words));
+                return;
+            }
+            unexpected(answered, words);
+        }
         request.arguments_json = std::move(validation.arguments_json);
         m_pending_call_id = call_id;
         m_pending_tool    = request.tool;
@@ -778,6 +786,8 @@ std::optional<AgentEvent> ProviderAgent::poll()
 //   that service, which nobody here can fix.
 //   A model on this computer, by the words of the app that runs it, or, when
 //   the answer is not that app talking at all, the address.
+//   A model on this computer that keeps calling the app's tools wrongly: the
+//   model, which the person chose.
 //   A chat more than the model takes is ours: the app sizes what it sends.
 namespace {
 
@@ -910,6 +920,17 @@ AgentError local_cant_run()
     return {"local_cant_run",
             translated(L("This model can't run the app's tools. Pick a model with tool support and a context of at least 32k.")),
             false};
+}
+
+AgentError local_tool_mistakes(const std::string& model)
+{
+    // Approved by Kenneth on 2026-12-28.
+    return {"local_tool_mistakes",
+            // TRN %1% is the name of an AI model the person runs on their own computer, such as qwen3-8b.
+            // The app's tools are the actions the AI can take in the app.
+            Slic3r::format(translated(L("Your AI model, %1%, kept making mistakes with the app's tools, so this reply stopped. Try again, or pick a larger model.")),
+                           model),
+            true};
 }
 
 AgentError ProviderAgent::http_error(const AgentHttpEvent& event)

@@ -860,6 +860,62 @@ TEST_CASE("malformed tool arguments go back to the model twice, then end the tur
     CHECK_FALSE(h.poll_until(AgentEventKind::ToolCall));
 }
 
+// JUSPRIN-APP-3V: a model in LM Studio kept calling calibration_generate
+// wrongly, and the person was told that JusPrin was at fault.
+TEST_CASE("a model on this computer that keeps calling tools wrongly ends the turn as the model's mistake", "[agent][loop][tools][local]")
+{
+    ProviderAgentConfig config;
+    config.profile          = local_profile("LM Studio", "http://127.0.0.1:1234");
+    config.profile.endpoint = local_endpoint("http://127.0.0.1:1234");
+    config.profile.model    = "qwen3-8b";
+    Harness h(std::move(config));
+    REQUIRE(h.agent->start(request_fixture()));
+
+    // Wrong arguments, or a tool that does not exist; the third such call is
+    // alone in its response, or follows a call that ran.
+    const auto [bad, code] = GENERATE(
+        std::pair<json, std::string>{call("call-bad", "calibration_generate", json{{"test", "temperature"}}), "invalid_arguments"},
+        std::pair<json, std::string>{call("call-bad", "support_enable"), "unknown_tool"});
+    const bool after_a_result = GENERATE(false, true);
+    CAPTURE(code, after_a_result);
+
+    for (std::size_t attempt = 1; attempt <= 2; ++attempt) {
+        h.fake->data(frame(json{{"turn", "t"}, {"calls", json::array({bad})}}));
+        CHECK_FALSE(h.poll_until(AgentEventKind::Failed));
+        REQUIRE(h.fake->requests.size() == attempt + 1);
+        CHECK(h.last_results().back()["output"]["error"]["code"] == code);
+    }
+    json calls = json::array({bad});
+    if (after_a_result)
+        calls.insert(calls.begin(), call("call-good", "workspace_inspect"));
+    h.fake->data(frame(json{{"turn", "t"}, {"calls", calls}}));
+    h.fake->complete();
+    if (after_a_result) {
+        REQUIRE(h.poll_until(AgentEventKind::ToolCall));
+        // Taken: the reply ends through its event, not as a refused result.
+        REQUIRE(h.agent->continue_after_tool({"call-good", "succeeded", R"({"state":"succeeded"})"}));
+    }
+
+    const auto event = h.poll_until(AgentEventKind::Failed);
+    REQUIRE(event);
+    REQUIRE(event->error);
+    CHECK(event->error->code == "local_tool_mistakes");
+    CHECK(event->error->message == "Your AI model, qwen3-8b, kept making mistakes with the app's tools, so this reply stopped. "
+                                   "Try again, or pick a larger model.");
+    CHECK(event->error->retryable);
+    // What it did wrong is for the log.
+    CHECK_THAT(event->error->said, ContainsSubstring(bad["name"].get<std::string>()) && ContainsSubstring(code) &&
+                                       ContainsSubstring("qwen3-8b"));
+    CHECK_FALSE(h.agent->busy());
+    CHECK(h.fake->requests.size() == 3);
+
+    // The chat goes on, with the same count of tries.
+    REQUIRE(h.agent->start(request_fixture()));
+    h.fake->data(frame(json{{"turn", "t"}, {"calls", json::array({bad})}}));
+    CHECK_FALSE(h.poll_until(AgentEventKind::Failed));
+    CHECK(h.agent->busy());
+}
+
 TEST_CASE("a call to a tool that is not offered is refused back to the model", "[agent][loop][tools]")
 {
     std::vector<std::string> refused;
