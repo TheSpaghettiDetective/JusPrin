@@ -665,18 +665,13 @@ TEST_CASE("the purpose and plan are recorded without moving the revision", "[too
     // The plan is the agent's own words, recorded under the purpose it
     // serves, and one pump takes it to a result.
     const std::string plan_action = call("setup_record", json{{"purpose", "A display bracket"},
-                                                              {"headline", "Protect the visible face"},
-                                                              {"decisions", json::array({json{{"topic", "orientation"},
-                                                                                              {"statement", "Front face down."},
-                                                                                              {"alternative", "Flat: faster, visible seam."}}})},
-                                                              {"unverified", json::array({"PLA on a smooth plate"})}})
+                                                              {"headline", "Protect the visible face"}})
                                         .action_id;
     h.coordinator.pump();
     REQUIRE(h.coordinator.find(plan_action)->state == ToolState::Succeeded);
     const auto writes_after_plan = store.writes;
     const auto plan_result = json::parse(h.coordinator.find(plan_action)->result_json);
     CHECK(plan_result["plan"]["headline"] == "Protect the visible face");
-    CHECK(plan_result["plan"]["decisions"][0]["alternative"] == "Flat: faster, visible seam.");
     CHECK(plan_result["projectUndo"] == false);
     CHECK(registry.validate_output(*registry.find("setup_record"), plan_result));
 
@@ -700,7 +695,7 @@ TEST_CASE("the purpose and plan are recorded without moving the revision", "[too
     h.coordinator.pump();
     const auto sections = json::parse(h.coordinator.find(read)->result_json);
     CHECK(registry.validate_output(*registry.find("workspace_inspect"), sections));
-    CHECK(sections["plan"]["unverified"] == json::array({"PLA on a smooth plate"}));
+    CHECK(sections["plan"]["headline"] == "Protect the visible face");
     CHECK_FALSE(sections.contains("projectName")); // the summary was not asked for
     CHECK(h.workspace.snapshot().revision == before_revision);
     CHECK(document_boundaries == std::vector<std::string>{plan_action, purpose_action});
@@ -764,11 +759,10 @@ TEST_CASE("setup_record says what it did to the purpose and which setup was in f
 
     // A call that leaves the purpose out keeps the one recorded: the plan
     // changes, the purpose and the setup it was recorded under do not.
-    const json restated = record({{"headline", "Four walls and gyroid infill for strength"},
-                                  {"unverified", json::array({"The hook sees no more than 5 kg"})}});
+    const json restated = record({{"headline", "Four walls and gyroid infill for strength"}});
     CHECK(restated["purposeChange"] == "unchanged");
     CHECK_FALSE(restated.contains("purposeAfter"));
-    CHECK(restated["plan"]["unverified"] == json::array({"The hook sees no more than 5 kg"}));
+    CHECK(restated["plan"]["headline"] == "Four walls and gyroid infill for strength");
     CHECK(store.setup_title("m-1") == "A strong hook");
     CHECK(store.purpose_setup() == json{{"printerPreset", "kept"}});
 
@@ -814,15 +808,16 @@ TEST_CASE("setup_record records a plan before there is a purpose, and infers non
     CHECK(store.purpose_setup().empty());
 }
 
-TEST_CASE("setup_record refuses a call with neither purpose nor headline, a nested plan, or a plan without a headline", "[tools][intent]")
+TEST_CASE("setup_record takes a purpose, a headline or both, and nothing else", "[tools][intent]")
 {
     const auto& registry = ToolRegistry::instance();
     const ToolDefinition& definition = *registry.find("setup_record");
     CHECK(registry.validate_call(definition, json{{"purpose", "A hook"}}.dump()).valid());
     // The purpose is optional: left out, the recorded one is kept.
     CHECK(registry.validate_call(definition, json{{"headline", "Flat"}}.dump()).valid());
-    CHECK_FALSE(registry.validate_call(definition, json::object().dump()).valid());
-    CHECK_FALSE(registry.validate_call(definition, json{{"unverified", json::array({"The spool is PETG"})}}.dump()).valid());
+    const ToolValidationResult empty = registry.validate_call(definition, json::object().dump());
+    REQUIRE_FALSE(empty.valid());
+    CHECK(empty.error->message == "setup_record needs purpose, headline or both.");
     // Requirement fields were removed on 2026-10-25: nothing confirmed them,
     // and they came back to the model as the person's facts.
     CHECK_FALSE(registry.validate_call(definition, json{{"purpose", "A hook"},
@@ -830,20 +825,20 @@ TEST_CASE("setup_record refuses a call with neither purpose nor headline, a nest
                                                                                      {"value", "PETG"}}})}}.dump()).valid());
     CHECK_FALSE(registry.validate_call(definition, json{{"purpose", ""}}.dump()).valid());
     CHECK(registry.validate_call(definition, json{{"purpose", "A hook"}, {"headline", "Flat"}}.dump()).valid());
-    // The plan is flat beside the purpose; a nested plan, or a plan's parts
-    // without its headline, is no plan.
+    // The headline is flat beside the purpose, never a nested plan.
     CHECK_FALSE(registry.validate_call(definition, json{{"purpose", "A hook"}, {"plan", {{"headline", "Flat"}}}}.dump()).valid());
     CHECK_FALSE(registry.validate_call(definition, json{{"purpose", "A hook"}, {"plan", "{\"headline\":\"Flat\"}"}}.dump()).valid());
-    CHECK_FALSE(registry.validate_call(definition, json{{"purpose", "A hook"}, {"risks", json::array({"Warping"})}}.dump()).valid());
-    // What the plan takes as true without checking is plain sentences, never
-    // objects, and has its own name: "assumptions" is gone.
-    CHECK(registry.validate_call(definition, json{{"purpose", "A hook"}, {"headline", "Flat"},
-                                                  {"unverified", json::array({"The spool is PETG"})}}.dump()).valid());
-    CHECK_FALSE(registry.validate_call(definition, json{{"purpose", "A hook"}, {"headline", "Flat"},
-                                                        {"unverified", json::array({json{{"field", "material"}, {"value", "PETG"},
-                                                                                         {"assumed", true}}})}}.dump()).valid());
-    CHECK_FALSE(registry.validate_call(definition, json{{"purpose", "A hook"}, {"headline", "Flat"},
-                                                        {"assumptions", json::array({"The spool is PETG"})}}.dump()).valid());
+    // Decisions, unverified and risks were removed on 2026-12-27: the setup
+    // card never showed them, and a plan that came whole with its headline
+    // left a one-setting change nothing to record them under. A call from a
+    // chat that began before then is told which field the tool does not take.
+    for (const char* removed : {"decisions", "unverified", "risks"}) {
+        const ToolValidationResult result = registry.validate_call(
+            definition, json{{"headline", "Flat"}, {removed, json::array({"The spool is PETG"})}}.dump());
+        CHECK_FALSE(result.valid());
+        REQUIRE(result.error.has_value());
+        CHECK_THAT(result.error->message, Catch::Matchers::ContainsSubstring(removed));
+    }
     CHECK_FALSE(registry.validate_call(definition, json{{"purpose", "A hook"}, {"headline", ""}}.dump()).valid());
 }
 

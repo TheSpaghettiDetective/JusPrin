@@ -1691,30 +1691,55 @@ TEST_CASE("the plan is replaced whole and survives a round trip", "[project-stat
 
     PlanRecord plan;
     plan.headline    = "Protect the visible face, accept a longer print";
-    plan.decisions   = {{"orientation", "Front face down, seam at the rear.", "high", "Flat on the bed: faster, visible seam."}};
-    plan.assumptions = {"PLA on a smooth plate"};
-    plan.risks       = {"Supports may mark the underside"};
     const auto stored = document.set_plan(plan, kT);
     CHECK(stored.seq > 0);
     CHECK(stored.updated_at == kT);
 
     ProjectStateDocument reloaded;
     REQUIRE(reloaded.load(document.dump()) == ProjectStateDocument::LoadResult::Loaded);
-    const PlanRecord read = reloaded.plan();
-    CHECK(read.headline == plan.headline);
-    REQUIRE(read.decisions.size() == 1);
-    CHECK(read.decisions[0].topic == "orientation");
-    CHECK(read.decisions[0].alternative == "Flat on the bed: faster, visible seam.");
-    CHECK(read.assumptions == plan.assumptions);
-    CHECK(read.risks == plan.risks);
+    CHECK(reloaded.plan().headline == plan.headline);
 
     // A second statement replaces the first; it is one plan, not a log.
     PlanRecord replacement;
     replacement.headline = "Strength first";
     const auto after = reloaded.set_plan(replacement, kT);
     CHECK(after.seq > stored.seq);
-    CHECK(reloaded.plan().decisions.empty());
-    CHECK(reloaded.plan().assumptions.empty());
+    CHECK(reloaded.plan().headline == "Strength first");
+}
+
+TEST_CASE("a plan an earlier build saved with decisions, assumptions and risks still opens", "[project-state][plan]")
+{
+    ProjectStateDocument document;
+    document.initialize_identity("p-1", "l-1", kT);
+    PlanRecord plan;
+    plan.headline = "Protect the visible face, accept a longer print";
+    document.set_plan(plan, kT);
+    // What a build up to 2.1.5 wrote for the same plan.
+    nlohmann::json raw = nlohmann::json::parse(document.dump());
+    nlohmann::json& stored = raw["conversations"][0]["plan"];
+    stored["decisions"]   = nlohmann::json::array({{{"topic", "orientation"}, {"statement", "Front face down."},
+                                                    {"confidence", "high"}, {"alternative", "Flat on the bed."}}});
+    stored["assumptions"] = nlohmann::json::array({"PLA on a smooth plate"});
+    stored["risks"]       = nlohmann::json::array({"Supports may mark the underside"});
+
+    ProjectStateDocument reloaded;
+    REQUIRE(reloaded.load(raw.dump()) == ProjectStateDocument::LoadResult::Loaded);
+    CHECK(reloaded.plan().headline == plan.headline);
+    CHECK(reloaded.plan().validity == "current");
+    // The card's mark still works on it.
+    CHECK(reloaded.mark_plan_needs_reassessment("Sparse infill density"));
+    CHECK(reloaded.plan().validity == "needs_reassessment");
+
+    // Recording a new plan drops what belonged to the old one, so an earlier
+    // build that opens the project does not take them for the new plan's.
+    PlanRecord replacement;
+    replacement.headline = "Strength first";
+    reloaded.set_plan(replacement, kT);
+    const nlohmann::json saved = nlohmann::json::parse(reloaded.dump())["conversations"][0]["plan"];
+    CHECK(saved["headline"] == "Strength first");
+    CHECK_FALSE(saved.contains("decisions"));
+    CHECK_FALSE(saved.contains("assumptions"));
+    CHECK_FALSE(saved.contains("risks"));
 }
 
 TEST_CASE("intent and plan writes need an active chat to hold them", "[project-state][intent][plan]")

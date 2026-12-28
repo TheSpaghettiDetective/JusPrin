@@ -60,8 +60,8 @@ Two kinds of change are ever answered, each only in a case that says so
 maps what the run has done so far to the point recorded right after it, by a
 conversation that starts like the case's and does the same. The answer is the
 result the app gave there, not a stand-in. Of a plan's result only the plan is the
-model's own: its headline, decisions, unverified and risks take the place of the
-scripted ones, as the app would echo them. Reads written before the call are
+model's own: its headline takes the place of the scripted one, as the app
+would echo it. Reads written before the call are
 answered from the point the run is at; the call's result and every read after it
 from the later point, whose reads were taken with the change in place. If the
 response holds a second change, the case fails and nothing is answered. A plan that
@@ -428,6 +428,17 @@ before, only that quote in the print-issues skill and the
 recordings of `print-hook-no-purpose` came out one revision lower than the
 other `print-hook` points, which `test_the_hook_points_are_one_project`
 catches; it was recorded again.
+
+Recorded again, whole, on macOS on 2026-12-27, when `setup_record` lost
+`decisions`, `unverified` and `risks`: the plan is its headline alone, in
+the scripted calls, their results, `workspace_inspect`'s plan section and
+each turn's `<workspace>` plan block. The file had last been recorded on
+2026-12-07, so the recording also takes in what other commits changed in
+between: `printerConnection` in each turn's `<workspace>` block, the guide
+and skill texts, the order of setting keys, and the revision, generation,
+session and handle numbers. The same day the setup skill's line about
+recording a headline first was reworded in place, in its five copies, with
+no new recording.
 
 The app streams its requests and this script does not.
 

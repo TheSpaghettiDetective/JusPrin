@@ -102,8 +102,7 @@ json workspace_json(const AgentRequest& request)
     if (!intent.empty())
         result["intent"] = std::move(intent);
     const json full_plan = plan_section_result(request.plan);
-    json plan{{"headline", full_plan["headline"]}, {"decisions", full_plan["decisions"]},
-              {"unverified", full_plan["unverified"]}, {"truncated", full_plan["truncated"]}};
+    json plan{{"headline", full_plan["headline"]}, {"truncated", full_plan["truncated"]}};
     drop_empty(plan);
     // Whether the plan still holds, and the edit that put it in doubt.
     if (!plan.empty()) {

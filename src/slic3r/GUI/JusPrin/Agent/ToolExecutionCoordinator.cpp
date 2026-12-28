@@ -2777,17 +2777,8 @@ void ToolExecutionCoordinator::execute(ToolActivity& activity)
         }
         result["setupInForce"] = setup_in_force(snapshot);
         if (arguments.contains("headline")) {
-            const json& stated = arguments;
             PlanRecord plan;
-            plan.headline = stated.at("headline").get<std::string>();
-            for (const auto& decision : stated.value("decisions", json::array()))
-                plan.decisions.push_back({decision.at("topic").get<std::string>(),
-                                          decision.at("statement").get<std::string>(),
-                                          decision.value("confidence", ""), decision.value("alternative", "")});
-            for (const auto& line : stated.value("unverified", json::array()))
-                plan.assumptions.push_back(line.get<std::string>());
-            for (const auto& line : stated.value("risks", json::array()))
-                plan.risks.push_back(line.get<std::string>());
+            plan.headline = arguments.at("headline").get<std::string>();
             result["plan"] = plan_section_result(m_product_state->set_plan(std::move(plan)));
         } else {
             result["plan"] = plan_section_result(m_product_state->plan());

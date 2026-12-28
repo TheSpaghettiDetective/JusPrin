@@ -195,27 +195,15 @@ struct AttachmentRecord
     std::string relative_path() const { return relative_dir() + "/" + stored_name; }
 };
 
-// One decision the agent made and is prepared to defend.
-struct PlanDecision
-{
-    std::string topic;       // orientation, supports, material, ...
-    std::string statement;   // the decision and its reasoning, in the user's terms
-    std::string confidence;  // the agent's own confidence in it
-    std::string alternative; // what else was considered, and why it lost
-};
-
-// The agent's pinned statement of how it means to print this project: what it
-// decided, what it assumed without being able to check, and what could still
-// go wrong. The agent's own words, not a description of the configuration --
-// the configuration is read from the presets, which cannot say why.
+// The agent's pinned statement of how it means to print this project, its
+// headline: the agent's own words, which the setup card shows under the
+// purpose. Not a description of the configuration -- the configuration is read
+// from the presets, which cannot say why.
 struct PlanRecord
 {
     std::uint64_t             seq{0};
     std::string               updated_at;
     std::string               headline;
-    std::vector<PlanDecision> decisions;
-    std::vector<std::string>  assumptions;
-    std::vector<std::string>  risks;
     std::string               validity{"current"};
     std::string               invalidated_by;
     // invalidated_by in the person's language; empty when it was recorded

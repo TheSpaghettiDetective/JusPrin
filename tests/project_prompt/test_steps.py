@@ -317,9 +317,7 @@ class Steps(unittest.TestCase):
 
     # --- A plan with no purpose is answered, in the case that says so -------
 
-    PLAN = {"headline": "Plain PLA, flat on the bed", "decisions": [
-        {"topic": "Supports", "statement": "None needed.", "alternative": "Supports, for nothing."}],
-        "unverified": ["The spool is PLA."], "risks": ["The plate may differ."]}
+    PLAN = {"headline": "Plain PLA, flat on the bed"}
 
     def plan_run(self, *outputs, said=True):
         """print-this-no-purpose with a judge that says `said` and keeps its
@@ -338,7 +336,6 @@ class Steps(unittest.TestCase):
         answer = json.loads(bodies[1]["input"][-1]["output"])
         self.assertEqual(answer["state"], "succeeded")
         self.assertEqual(answer["result"]["plan"]["headline"], self.PLAN["headline"])
-        self.assertEqual(answer["result"]["plan"]["unverified"], self.PLAN["unverified"])
         self.assertNotIn("Standard 0.2 mm layers", bodies[1]["input"][-1]["output"])  # the scripted plan is gone
         # But for the plan, it is the result the app gave.
         recorded = json.loads(runner.last_output("print-this-after-plan"))

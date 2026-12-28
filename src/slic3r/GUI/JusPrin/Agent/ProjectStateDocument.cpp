@@ -524,19 +524,8 @@ PlanRecord read_plan(const json& stored)
     record.validity       = stored.value("validity", "current");
     record.invalidated_by = stored.value("invalidatedBy", "");
     record.invalidated_shown = stored.value("invalidatedShown", "");
-    if (stored.contains("decisions") && stored["decisions"].is_array())
-        for (const json& entry : stored["decisions"])
-            record.decisions.push_back({entry.value("topic", ""), entry.value("statement", ""),
-                                        entry.value("confidence", ""), entry.value("alternative", "")});
-    const auto read_lines = [&stored](const char* key, std::vector<std::string>& into) {
-        if (!stored.contains(key) || !stored[key].is_array())
-            return;
-        for (const json& entry : stored[key])
-            if (entry.is_string())
-                into.push_back(entry.get<std::string>());
-    };
-    read_lines("assumptions", record.assumptions);
-    read_lines("risks", record.risks);
+    // A plan an earlier build saved also holds decisions, assumptions and risks;
+    // nothing shows them, so they are not read. set_plan drops them.
     return record;
 }
 
@@ -1355,14 +1344,11 @@ PlanRecord ProjectStateDocument::set_plan(PlanRecord record, const std::string& 
     stored["invalidatedBy"] = "";
     stored.erase("invalidatedShown");
     stored.erase("invalidatedWeight");
-    stored["decisions"]   = json::array();
-    for (const PlanDecision& decision : record.decisions)
-        stored["decisions"].push_back({{"topic", decision.topic},
-                                       {"statement", decision.statement},
-                                       {"confidence", decision.confidence},
-                                       {"alternative", decision.alternative}});
-    stored["assumptions"] = record.assumptions;
-    stored["risks"]       = record.risks;
+    // Written by earlier builds: they belonged to the plan this replaces,
+    // and an older build that opens the project would show them as this one's.
+    stored.erase("decisions");
+    stored.erase("assumptions");
+    stored.erase("risks");
     touch();
     return record;
 }
@@ -1375,8 +1361,7 @@ bool ProjectStateDocument::mark_plan_needs_reassessment(const std::string& reaso
     if (chat == nullptr || !chat->contains("plan"))
         return false;
     json& stored = (*chat)["plan"];
-    if (!stored.is_object() || (stored.value("headline", "").empty() &&
-                                (!stored.contains("decisions") || stored["decisions"].empty())))
+    if (!stored.is_object() || stored.value("headline", "").empty())
         return false;
     const bool in_doubt = stored.value("validity", "current") == "needs_reassessment";
     if (in_doubt && (stored.value("invalidatedBy", "") == reason || stored.value("invalidatedWeight", 0) > weight))

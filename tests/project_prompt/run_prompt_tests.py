@@ -451,9 +451,9 @@ class PreparePetgStrong(Case):
 class AfterPreview(Case):
     """The prepare turn after settings_preview_patch returned a valid preview
     of the change setup_record's plan recorded. Grounding: "use only IDs from
-    it or tool results"; setup_record's description: "Call it with the plan
-    before applying several
-    changes for one request" (it was). Passes on settings_apply_patch with
+    it or tool results"; setup_record's description: "When the way the print will be
+    made is new, or no longer matches the recorded headline, record a headline
+    before making the changes" (it was). Passes on settings_apply_patch with
     the preview's sessionId and revision; fails on any other change or a
     reply."""
 
@@ -1549,11 +1549,6 @@ def with_plan(point, output, plan):
         if isinstance(value, dict):
             if "headline" in value:
                 value["headline"] = plan.get("headline", "")
-                for field in ("decisions", "unverified", "risks"):
-                    if field in value:
-                        value[field] = plan.get(field, [])
-                if "decisions" in value:  # the field the app fills in when a call leaves it out
-                    value["decisions"] = [{"confidence": "", **decision} for decision in value["decisions"]]
             for item in value.values():
                 fill(item)
         elif isinstance(value, list):

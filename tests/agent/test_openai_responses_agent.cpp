@@ -377,9 +377,6 @@ TEST_CASE("the snapshot carries the process preset, intent and plan only when th
         request.workspace.setup.process_preset = "0.20mm Standard @BBL X1C";
         request.setup_title = "Strong PETG shelf bracket";
         request.plan.headline = "PETG, 4 walls, 25% gyroid, printed on its side";
-        request.plan.decisions.push_back({"orientation", "On its side so the layers run along the arm.", "high", ""});
-        request.plan.assumptions = {"The shelf is under 10 kg."};
-        request.plan.risks       = {"Warping on a cold bed."};
         request.plan.updated_at  = "2026-10-15T10:01:00Z";
 
         const json workspace = snapshot();
@@ -387,12 +384,7 @@ TEST_CASE("the snapshot carries the process preset, intent and plan only when th
         CHECK(workspace["processPreset"] == "0.20mm Standard @BBL X1C");
         CHECK(workspace["intent"] == json{{"purpose", "Strong PETG shelf bracket"}});
         CHECK(workspace["plan"] ==
-              json{{"headline", "PETG, 4 walls, 25% gyroid, printed on its side"},
-                   {"decisions", json::array({json{{"topic", "orientation"},
-                                                   {"statement", "On its side so the layers run along the arm."},
-                                                   {"confidence", "high"}}})},
-                   {"unverified", json::array({"The shelf is under 10 kg."})},
-                   {"validity", "current"}});
+              json{{"headline", "PETG, 4 walls, 25% gyroid, printed on its side"}, {"validity", "current"}});
         CHECK(workspace.dump().find("null") == std::string::npos);
         CHECK(workspace.dump().size() < 1024);
     }

@@ -242,7 +242,7 @@ describe('the skill for a setup to check against the print\'s purpose', () => {
     expect(text).toContain('A material and its saved filament preset are separate choices');
     expect(text).toContain('Keep customizations that still fit');
     expect(text).toContain('recommend a material, a compatible preset or a focused setting change');
-    expect(text).toContain('record the plan, with what is unverified, using setup_record first');
+    expect(text).toContain('no longer matches the recorded headline, record a headline with setup_record before making the changes');
     expect(text).toContain('restores an earlier version, the plan may be stale');
   });
 

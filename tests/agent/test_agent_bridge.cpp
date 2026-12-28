@@ -5207,7 +5207,6 @@ TEST_CASE("a turn carries the chat's intent and plan when the project has them",
     REQUIRE(document.set_setup_intent(document.active_conversation_id(), "Strong PETG shelf bracket"));
     PlanRecord plan;
     plan.headline    = "PETG, 4 walls, printed on its side";
-    plan.assumptions = {"The shelf is under 10 kg."};
     document.set_plan(plan, "2026-10-15T10:01:00Z");
 
     harness.send_user_message("go ahead", "c-2");
@@ -5215,7 +5214,6 @@ TEST_CASE("a turn carries the chat's intent and plan when the project has them",
     const AgentRequest& request = last_reply();
     CHECK(request.setup_title == "Strong PETG shelf bracket");
     CHECK(request.plan.headline == "PETG, 4 walls, printed on its side");
-    CHECK(request.plan.assumptions == std::vector<std::string>{"The shelf is under 10 kg."});
 }
 
 // -- Work the application runs outside the chat ------------------------------

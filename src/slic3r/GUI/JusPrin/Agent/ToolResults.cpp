@@ -162,25 +162,7 @@ json settings_apply_result(const Workspace::SettingsPreview& applied, Workspace:
 json plan_section_result(const PlanRecord& plan)
 {
     bool truncated = false;
-    json decisions = json::array();
-    for (const PlanDecision& decision : plan.decisions) {
-        if (decisions.size() == 16) { truncated = true; break; }
-        decisions.push_back({{"topic", label(decision.topic, truncated)},
-                             {"statement", text(decision.statement, truncated)},
-                             {"confidence", label(decision.confidence, truncated)},
-                             {"alternative", text(decision.alternative, truncated)}});
-    }
-    const auto lines = [&truncated](const std::vector<std::string>& values) {
-        json items = json::array();
-        for (const std::string& value : values) {
-            if (items.size() == 16) { truncated = true; break; }
-            items.push_back(text(value, truncated));
-        }
-        return items;
-    };
-    return {{"headline", text(plan.headline, truncated)}, {"decisions", std::move(decisions)},
-            {"unverified", lines(plan.assumptions)}, {"risks", lines(plan.risks)},
-            {"updatedAt", plan.updated_at}, {"validity", plan.validity},
+    return {{"headline", text(plan.headline, truncated)}, {"updatedAt", plan.updated_at}, {"validity", plan.validity},
             {"invalidatedBy", plan.invalidated_by}, {"truncated", truncated}};
 }
 

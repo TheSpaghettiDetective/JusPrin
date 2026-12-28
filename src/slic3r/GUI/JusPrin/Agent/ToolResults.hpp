@@ -9,7 +9,7 @@ namespace Slic3r::GUI::JusPrin::Agent {
 // Bounded canonical read results, shared by all adapters.
 inline constexpr std::size_t kToolListLimit = 64;
 inline constexpr std::size_t kToolLabelLimit = 256;
-// Prose the agent writes for a person to read -- one plan decision -- rather than a label projected from Orca state.
+// Prose the agent writes for a person to read -- a plan headline -- rather than a label projected from Orca state.
 inline constexpr std::size_t kToolTextLimit = 2048;
 // Which sections of workspace_inspect a call asked for. Summary is what every
 // caller got before sections existed, and what a caller that names none gets.

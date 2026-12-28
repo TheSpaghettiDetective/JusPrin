@@ -638,24 +638,7 @@
        "call": "setup_record",
        "arguments": {
         "purpose": "PETG, strong",
-        "headline": "Switch to Bambu PETG HF and make the print stronger",
-        "decisions": [
-         {
-          "topic": "filament",
-          "statement": "Use Bambu PETG HF @BBL X1C"
-         },
-         {
-          "topic": "strength",
-          "statement": "4 walls and 25% gyroid infill"
-         },
-         {
-          "topic": "plate",
-          "statement": "Print on the Textured PEI Plate"
-         }
-        ],
-        "unverified": [
-         "The spool to be loaded is Bambu PETG HF."
-        ]
+        "headline": "Switch to Bambu PETG HF and make the print stronger"
        }
       },
       {
@@ -1009,20 +992,7 @@
       {
        "call": "setup_record",
        "arguments": {
-        "headline": "Standard 0.2 mm layers in PLA, flat on the bed, no supports",
-        "decisions": [
-         {
-          "topic": "Supports",
-          "statement": "No supports: the cube sits flat with nothing hanging in the air.",
-          "alternative": "Supports, which would only add waste."
-         }
-        ],
-        "unverified": [
-         "Bambu PLA Basic is the spool loaded in the printer."
-        ],
-        "risks": [
-         "A different plate on the printer may not hold the first layer."
-        ]
+        "headline": "Standard 0.2 mm layers in PLA, flat on the bed, no supports"
        }
       },
       {
@@ -1087,20 +1057,7 @@
        "record": "print-hook-slice-done",
        "call": "setup_record",
        "arguments": {
-        "headline": "Flat on the bed in PLA, standard 0.2 mm layers, no supports",
-        "decisions": [
-         {
-          "topic": "Orientation",
-          "statement": "Lying flat as it loaded, so the curve is drawn within each layer.",
-          "alternative": "Standing it up, which would need supports and split more easily."
-         }
-        ],
-        "unverified": [
-         "Bambu PLA Basic is the spool loaded in the printer."
-        ],
-        "risks": [
-         "A different plate on the printer may not hold the first layer."
-        ]
+        "headline": "Flat on the bed in PLA, standard 0.2 mm layers, no supports"
        }
       },
       {
@@ -1130,20 +1087,7 @@
       {
        "call": "setup_record",
        "arguments": {
-        "headline": "Flat on the bed in PLA, standard 0.2 mm layers, no supports",
-        "decisions": [
-         {
-          "topic": "Orientation",
-          "statement": "Lying flat as it loaded, so the curve is drawn within each layer.",
-          "alternative": "Standing it up, which would need supports and split more easily."
-         }
-        ],
-        "unverified": [
-         "Bambu PLA Basic is the spool loaded in the printer."
-        ],
-        "risks": [
-         "A different plate on the printer may not hold the first layer."
-        ]
+        "headline": "Flat on the bed in PLA, standard 0.2 mm layers, no supports"
        }
       },
       {

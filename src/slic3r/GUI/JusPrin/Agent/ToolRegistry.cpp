@@ -316,9 +316,6 @@ std::string tool_rule(const ToolDefinition& definition, const json& arguments)
             if (characters > 120)
                 return "purpose is " + std::to_string(characters) + " characters; it takes at most 60.";
         }
-        // Decisions, unverified or risks without a headline are no plan to pin.
-        if (!arguments.contains("headline") && present(arguments, {"decisions", "unverified", "risks"}) > 0)
-            return "decisions, unverified and risks belong to a plan, which needs its headline.";
         return {};
     default: return {};
     }
@@ -545,15 +542,9 @@ std::vector<ToolDefinition> make_definitions()
     // Product state: what the user wants from this print, and the plan the
     // agent means to follow.
     const json text{{"type", "string"}, {"maxLength", kToolTextLimit}};
-    const json plan_decision = object_schema({{"topic", id}, {"statement", text}, {"confidence", id},
-                                              {"alternative", text}},
-                                             {"topic", "statement", "confidence", "alternative"});
-    const json plan_section = object_schema({{"headline", text}, {"decisions", array_schema(plan_decision, 16)},
-                                             {"unverified", array_schema(text, 16)}, {"risks", array_schema(text, 16)},
-                                             {"updatedAt", id}, {"validity", id},
+    const json plan_section = object_schema({{"headline", text}, {"updatedAt", id}, {"validity", id},
                                              {"invalidatedBy", string_schema()}, {"truncated", boolean_schema()}},
-                                            {"headline", "decisions", "unverified", "risks", "updatedAt",
-                                             "validity", "invalidatedBy", "truncated"});
+                                            {"headline", "updatedAt", "validity", "invalidatedBy", "truncated"});
     // The purpose is the chat's title: what the call did to it, and the
     // presets and plate type in force when it did.
     const json purpose = object_schema({{"purpose", text}});
@@ -644,14 +635,9 @@ std::vector<ToolDefinition> make_definitions()
          // In-app only: the records are the chat's own, the title and plan of
          // its setup card. An external agent keeps what its user said, and its
          // plan, in its own conversation.
-         "Record this chat's setup: what the person wants and how you will print it. purpose is what the person wants the print to be or do, in a few words and in their terms, such as \"Wall hook for a 5 kg backpack\" or \"Vase for fresh flowers in water\". Record only a purpose the person stated, never one they have not: leave purpose out until they state one, and leave it out to keep the one recorded. It is not how to print it: leave out settings, material, printer and print mode unless the person made one of them the goal (\"PETG, strong\" is a purpose; \"Vase, spiral vase mode, PLA\" is not). The setup card shows it above the plan's headline. headline, decisions, unverified and risks are the plan: how you will print it, which can be recorded before there is a purpose. With a headline they replace the whole plan and clear the app's mark that the plan needs another look; with none the current plan is kept, as when the purpose is known before there is a strategy. headline is the printing strategy in a short phrase, about 8 to 12 words in English: the most important choices or the tradeoff. It says how the print will be made, never what it is for. Do not repeat the model's file name, the selected printer or routine preparation steps, and do not name settings you have not chosen; explanations go in decisions, unverified and risks. Give one decision per entry with the alternative you rejected; in unverified, one sentence each for what you took as true without being able to check; in risks, what could still go wrong. Call it with a headline before applying several changes for one request, so the person sees the plan and what is unverified first, and again whenever the purpose or the strategy changes, so the purpose and headline stay true. Runs immediately, including when no setting changes; project Undo does not undo this.",
+         "Record this chat's setup: what the person wants and how you will print it. purpose is what the person wants the print to be or do, in a few words and in their terms, such as \"Wall hook for a 5 kg backpack\" or \"Vase for fresh flowers in water\". Record only a purpose the person stated, never one they have not: leave purpose out until they state one, and leave it out to keep the one recorded. It is not how to print it: leave out settings, material, printer and print mode unless the person made one of them the goal (\"PETG, strong\" is a purpose; \"Vase, spiral vase mode, PLA\" is not). headline is how you will print it, in a short phrase, about 8 to 12 words in English: the most important choices or the tradeoff. It says how the print will be made, never what it is for. Do not repeat the model's file name, the selected printer or routine preparation steps, and do not name settings you have not chosen. The setup card shows the person the purpose above the headline: what this print is for and how it will be made. Keep both true: each one you give replaces the recorded one, and one you leave out is kept. When the way the print will be made is new, or no longer matches the recorded headline, record a headline before making the changes, so the person sees the strategy first. Runs immediately, including when no setting changes; project Undo does not undo this.",
          object_schema({{"purpose", json{{"type", "string"}, {"minLength", 1}, {"maxLength", 60}}},
-                        {"headline", text_between(1, kToolTextLimit)},
-                        {"decisions", array_schema(object_schema({{"topic", text_between(1, kToolTextLimit)},
-                                                                  {"statement", text_between(1, kToolTextLimit)},
-                                                                  {"confidence", text}, {"alternative", text}},
-                                                                 {"topic", "statement"}), 16)},
-                        {"unverified", array_schema(text, 16)}, {"risks", array_schema(text, 16)}}),
+                        {"headline", text_between(1, kToolTextLimit)}}),
          setup_record_output,
          ActionClass::Mutation, ToolExposure::InApp, ToolAvailability::Always, ToolHandler::SetupRecord},
         {"printer_list", L("List the printers this app knows"),
