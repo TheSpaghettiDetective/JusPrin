@@ -12,6 +12,7 @@
 
 #include <chrono>
 #include <functional>
+#include <future>
 #include <map>
 #include <optional>
 #include <string>
@@ -306,6 +307,10 @@ public:
     {
         return "Connection is unavailable.";
     }
+    // Looks for a Flashforge printer at `address` on this network, off the GUI
+    // thread, and gives the serial number it answers with: empty when none
+    // answered there. The future is not valid when there is no search to run.
+    virtual std::future<std::string> find_serial_number(const std::string& address) { return {}; }
     // Abandons this printer's attempt if it is still waiting: whatever the
     // printer answers afterwards is dropped.
     virtual void cancel_connection(const std::string& name) {}

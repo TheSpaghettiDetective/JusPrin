@@ -2,6 +2,7 @@
 // undefined, so it has to precede any header that brings one in.
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
+#include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
 
 #include "OrcaPrinterBackend.hpp"
 
@@ -30,6 +31,7 @@
 #include "slic3r/GUI/DeviceCore/DevManager.h"
 #include "slic3r/GUI/DeviceCore/DevExtruderSystem.h"
 #include "slic3r/GUI/JusPrin/Testing/FakeBambuAgent.hpp"
+#include "slic3r/Utils/Flashforge.hpp"
 #include "slic3r/Utils/PrintHost.hpp"
 #include "slic3r/Utils/Http.hpp"
 #include "slic3r/Utils/Moonraker.hpp"
@@ -38,6 +40,7 @@
 #include "slic3r/Utils/NetworkAgentFactory.hpp"
 
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/log/trivial.hpp>
 #include <boost/property_tree/json_parser.hpp>
 #include <boost/property_tree/ptree.hpp>
 
@@ -50,6 +53,8 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
+#include <vector>
 #include <wx/event.h>
 #include <wx/string.h>
 #include <wx/utils.h>
@@ -954,6 +959,33 @@ HostTestOutcome OrcaPrinterBackend::settle(const HostAnswer& answer, const std::
     attempt.state   = outcome.state == "verified" ? "verified" : "failed";
     attempt.message = outcome.message;
     return outcome;
+}
+
+// OrcaSlicer's own search, the one its Physical Printer dialog's Browse button
+// runs, unchanged. It cannot be stopped and takes up to 30 seconds when nothing
+// answers, so, like upstream_answer's test, it runs on a thread that is left to
+// finish. The printers it gives carry their IP address.
+std::future<std::string> OrcaPrinterBackend::find_serial_number(const std::string& address)
+{
+    const auto  scheme = address.find("://");
+    std::string host   = scheme == std::string::npos ? address : address.substr(scheme + 3);
+    host               = host.substr(0, host.find_first_of(":/"));
+    std::packaged_task<std::string()> search([host]() -> std::string {
+        std::vector<FlashforgeDiscoveredPrinter> printers;
+        wxString                                 why;
+        if (!Flashforge::discover_printers(printers, why)) {
+            BOOST_LOG_TRIVIAL(info) << "JusPrin Flashforge search found no printer: " << why.ToUTF8().data();
+            return {};
+        }
+        for (const FlashforgeDiscoveredPrinter& printer : printers)
+            if (printer.ip_address == host)
+                return outside_text(printer.serial_number);
+        BOOST_LOG_TRIVIAL(info) << "JusPrin Flashforge search found " << printers.size() << " printer(s), none at " << host;
+        return {};
+    });
+    auto serial = search.get_future();
+    std::thread(std::move(search)).detach();
+    return serial;
 }
 
 void OrcaPrinterBackend::cancel_connection(const std::string& name)

@@ -1107,6 +1107,8 @@ export interface PrinterCredentialRequest {
   target: string;
   provider: 'bambu' | 'host';
   fields: PrinterFormField[];
+  // The serial number the app got from the printer, once its search ends.
+  serialNumber?: string;
 }
 
 export interface PrinterContext {

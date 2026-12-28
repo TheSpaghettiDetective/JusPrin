@@ -162,7 +162,7 @@ private:
     Result host_connect(const nlohmann::json& arguments, const Agent::ToolActivity& activity);
     void   host_tested(const std::string& action_id, const nlohmann::json& arguments, const HostTestOutcome& outcome);
     // The test with what was typed in the form.
-    void   form_tested(const HostTestOutcome& outcome);
+    void   form_tested(const HostTestOutcome& outcome, bool found_serial);
     Result open_issue(const nlohmann::json& arguments);
     // What an issue from this chat carries of the app's own facts.
     IssueContext issue_context() const;
@@ -272,6 +272,10 @@ private:
     // passed directly to connect and is never stored here.
     std::string    m_credential_action;
     nlohmann::json m_credential_arguments = nlohmann::json::object();
+    // The search for the serial number the open form asks for, and the address
+    // it is for.
+    std::future<std::string> m_serial_search;
+    std::string              m_serial_address;
     // The Bambu Lab connection waiting for the printer to answer.
     std::string                           m_connecting;
     std::chrono::steady_clock::time_point m_last_look{};

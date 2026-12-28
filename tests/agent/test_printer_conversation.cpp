@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <deque>
 #include <fstream>
+#include <future>
 #include <map>
 #include <set>
 #include <thread>
@@ -201,6 +202,15 @@ public:
         if (connection_error.empty())
             tested = std::move(end);
         return connection_error;
+    }
+    // The serial number searches asked for, and the last one's end.
+    std::vector<std::string>  serial_searches;
+    std::promise<std::string> serial;
+    std::future<std::string> find_serial_number(const std::string& address) override
+    {
+        serial_searches.push_back(address);
+        serial = {};
+        return serial.get_future();
     }
     std::vector<std::string> cancelled;
     void cancel_connection(const std::string& name) override { cancelled.push_back(name); }
@@ -1916,6 +1926,97 @@ TEST_CASE("printer_host_connect given boxes opens the form first and tests with 
                       "The person closed the form for the serial number and access code of the printer at 192.168.1.42 without "
                       "connecting. Nothing was sent."));
         CHECK(backend.connects.empty());
+    }
+}
+
+TEST_CASE("the connect form gets a Flashforge's serial number from the network", "[printer-conversation]")
+{
+    FakeBackend    backend;
+    RecordingPanel panel;
+    backend.saved           = {lab_printer()};
+    backend.connection_info = PrinterConnectionInfo{"host", "not_configured"};
+    PrinterConversation conversation(backend, panel);
+    conversation.start(ConversationMode::Connect, "Lab Printer");
+    const auto open_form = [&](const std::string& type, const json& ask, const std::string& id) {
+        Agent::ToolActivity activity = call("printer_host_connect", json{{"hostType", type}, {"address", "192.168.1.42"}, {"ask", ask}}, "m-1");
+        activity.action_id           = id;
+        REQUIRE_FALSE(conversation.preflight_tool(Agent::ToolHandler::PrinterHostConnect, activity));
+        CHECK(conversation.execute_tool(Agent::ToolHandler::PrinterHostConnect, activity).pending);
+    };
+    const auto filled_in = [&] {
+        conversation.tick(std::chrono::steady_clock::now());
+        const json state = conversation.state_json();
+        return state.contains("credentialRequest") ? state["credentialRequest"].value("serialNumber", std::string()) : std::string();
+    };
+    const auto connect = [&](const std::string& serial) {
+        conversation.handle_page_message("printer_action", json{{"action", "connect"}, {"actionId", "a-1"},
+                                                                {"values", {{"serialNumber", serial}, {"accessCode", "ab12cd34"}}}});
+    };
+    const std::string said = "The serial number in the form was the one the app got from the printer over the network.";
+
+    SECTION("only a Flashforge form that asks for one searches")
+    {
+        open_form("flashforge", json{"accessCode"}, "a-1");
+        open_form("repetier", json{"serialNumber"}, "a-2");
+        CHECK(backend.serial_searches.empty());
+    }
+    SECTION("the form opens at once, the box fills in when the search ends, and the model never reads the number")
+    {
+        open_form("flashforge", json{"serialNumber", "accessCode"}, "a-1");
+        CHECK(backend.serial_searches == std::vector<std::string>{"192.168.1.42"});
+        CHECK(filled_in().empty());
+        backend.serial.set_value("SNMQRB9400123");
+        CHECK(filled_in() == "SNMQRB9400123");
+        connect("SNMQRB9400123");
+        CHECK(backend.logins.back().at("flashforge_serial_number") == "SNMQRB9400123");
+        backend.tested(HostTestOutcome{"failed", "The print host test failed.", "typed"});
+        const std::string output = finished_output(panel, "a-1").dump();
+        CHECK_THAT(output, ContainsSubstring(said));
+        CHECK_THAT(output, !ContainsSubstring("SNMQRB9400123"));
+    }
+    SECTION("a number the person typed instead is sent without the spaces around it, and is not called the printer's")
+    {
+        open_form("flashforge", json{"serialNumber", "accessCode"}, "a-1");
+        backend.serial.set_value("SNMQRB9400123");
+        CHECK(filled_in() == "SNMQRB9400123");
+        connect(" SNMQRB9400999\t");
+        CHECK(backend.logins.back().at("flashforge_serial_number") == "SNMQRB9400999");
+        backend.tested(HostTestOutcome{"failed", "The print host test failed.", "typed"});
+        CHECK_THAT(finished_output(panel, "a-1").dump(), !ContainsSubstring(said));
+    }
+    SECTION("no printer found leaves the box empty")
+    {
+        open_form("flashforge", json{"serialNumber", "accessCode"}, "a-1");
+        backend.serial.set_value("");
+        CHECK(filled_in().empty());
+        CHECK(conversation.state_json().contains("credentialRequest"));
+    }
+    SECTION("a search that ends after its form closed fills in nothing, in this form or the next")
+    {
+        open_form("flashforge", json{"serialNumber", "accessCode"}, "a-1");
+        backend.serial.set_value("SNMQRB9400123");
+        form_answer(conversation, "a-1", "credential_dismissed");
+        open_form("repetier", json{"serialNumber"}, "a-2");
+        CHECK(filled_in().empty());
+    }
+    SECTION("a form opened again during the search keeps that search, and gets its number")
+    {
+        open_form("flashforge", json{"serialNumber", "accessCode"}, "a-1");
+        form_answer(conversation, "a-1", "credential_dismissed");
+        open_form("flashforge", json{"serialNumber", "accessCode"}, "a-2");
+        CHECK(backend.serial_searches.size() == 1);
+        backend.serial.set_value("SNMQRB9400123");
+        CHECK(filled_in() == "SNMQRB9400123");
+    }
+    SECTION("asked for help, the model hears that the serial number is already there")
+    {
+        open_form("flashforge", json{"serialNumber", "accessCode"}, "a-1");
+        backend.serial.set_value("SNMQRB9400123");
+        CHECK(filled_in() == "SNMQRB9400123");
+        form_answer(conversation, "a-1", "credential_help");
+        const std::string output = finished_output(panel, "a-1").dump();
+        CHECK_THAT(output, ContainsSubstring("The app had already filled in the serial number"));
+        CHECK_THAT(output, !ContainsSubstring("SNMQRB9400123"));
     }
 }
 

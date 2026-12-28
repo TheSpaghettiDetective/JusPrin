@@ -169,6 +169,8 @@ export function PrinterCredentialForm({
   onClose: (actionId: string, help: boolean) => void;
 }) {
   const [values, setValues] = useState<Partial<Record<PrinterFormField, string>>>({});
+  // What the person typed, or cleared, stays: the app's search can end later.
+  const shown = (id: PrinterFormField) => values[id] ?? (id === 'serialNumber' ? request.serialNumber : undefined) ?? '';
   const one = request.fields.length === 1 ? request.fields[0] : undefined;
   return (
     <form
@@ -176,7 +178,7 @@ export function PrinterCredentialForm({
       data-testid={`credential-${request.actionId}`}
       onSubmit={(event) => {
         event.preventDefault();
-        onConnect(request.actionId, Object.fromEntries(request.fields.map((id) => [id, values[id] ?? ''])));
+        onConnect(request.actionId, Object.fromEntries(request.fields.map((id) => [id, shown(id)])));
       }}
     >
       <div className="printer-notice-heading">
@@ -193,7 +195,7 @@ export function PrinterCredentialForm({
               className="printer-credential-input"
               autoComplete="off"
               spellCheck={false}
-              value={values[id] ?? ''}
+              value={shown(id)}
               onChange={(event) => setValues({ ...values, [id]: event.target.value })}
             />
           </label>
