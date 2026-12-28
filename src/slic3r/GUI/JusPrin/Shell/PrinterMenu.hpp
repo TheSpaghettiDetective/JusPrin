@@ -39,6 +39,7 @@ private:
 
     static void show_root(const Ptr& self);
     static void show_plates(const Ptr& self);
+    static void show_nozzle_flows(const Ptr& self);
     // A sub-list: a back row carrying the step's name, then the choices.
     static void show_sublist(const Ptr& self, const wxString& title, std::vector<HeaderMenuItem> choices);
 
