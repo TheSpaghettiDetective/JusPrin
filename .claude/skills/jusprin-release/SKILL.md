@@ -154,6 +154,13 @@ is billed. Also run `npm test` in `src/slic3r/GUI/JusPrin/AgentUI` and
   changed) on the free `claude-cli` backend. Its README also asks for a small
   paid run on the app's default model before a release; propose it with its
   cost.
+- **The tool list, against the real services,** in every release that changed
+  a tool or how a request is built, with Kenneth's yes to the cost (cents):
+  the `agent_live_tests` cases that offer the project tools to Anthropic and
+  to OpenAI's models. A service can refuse the whole request over one word in
+  one tool's schema, and no unit test sees that: 2.1.5 broke every Expert
+  project chat this way. A skipped case, such as one with no key set, is not
+  a pass.
 
 To tell whether the range caused a failure, run the same test on a build of
 the last release's tag. A failure there too is older: report it and let
@@ -271,7 +278,10 @@ approves.
 Test the draft's own files: the Mac disk image on this computer, the Windows
 installer and the AppImage on their VMs. Install over the previous release,
 check that Preferences shows the new version, have one chat and slice, and
-check each fix in the notes on the platform where it mattered. Kenneth signs
+check each fix in the notes on the platform where it mattered. On one
+platform, also have three chats with a project open, each answered by the
+real service: on Expert, on Standard, and with a personal Anthropic key. A
+chat outside a project does not count: it offers other tools. Kenneth signs
 in, or you use a test account he names; never type a password. A chat spends
 that account's credits.
 
