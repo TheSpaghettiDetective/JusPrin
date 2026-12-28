@@ -2,6 +2,7 @@
 // undefined, so it has to precede any header that brings one in.
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
+#include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
 
 #include "OrcaPrinterBackend.hpp"
 
@@ -51,6 +52,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <vector>
 #include <wx/event.h>
 #include <wx/string.h>
 #include <wx/utils.h>
@@ -975,7 +977,7 @@ std::future<std::string> OrcaPrinterBackend::find_serial_number(const std::strin
         }
         for (const FlashforgeDiscoveredPrinter& printer : printers)
             if (printer.ip_address == host)
-                return printer.serial_number;
+                return outside_text(printer.serial_number);
         BOOST_LOG_TRIVIAL(info) << "JusPrin Flashforge search found " << printers.size() << " printer(s), none at " << host;
         return {};
     });
