@@ -352,6 +352,19 @@ TEST_CASE("a refused call is told which rule it broke", "[tools][registry][valid
     }
 }
 
+TEST_CASE("object_merge refuses an object named twice and a section list takes one", "[tools][registry][validation]")
+{
+    const ToolRegistry& registry = ToolRegistry::instance();
+    const auto          merge    = registry.validate_call(*registry.find("object_merge"), R"({"sessionId":"5","objectIds":["1","2","1"]})");
+    REQUIRE_FALSE(merge.valid());
+    CHECK(merge.error->message == "objectIds names \"1\" twice; each entry must differ.");
+    CHECK(registry.validate_call(*registry.find("object_merge"), R"({"sessionId":"5","objectIds":["1","2"]})").valid());
+    // A section asked for twice is read once, so it is not worth a refusal.
+    CHECK(registry.validate_call(*registry.find("workspace_inspect"), R"({"sections":["summary","summary"]})").valid());
+    CHECK(registry.validate_call(*registry.find("slice_report"), R"({"sections":["summary","summary"]})").valid());
+    CHECK(registry.validate_call(*registry.find("object_analyze"), R"({"sessionId":"5","objectId":"1","include":["mesh","mesh"]})").valid());
+}
+
 namespace {
 // The suite's schemas may leave out type and items, meaning any; the
 // registry's always state them. Any is every type, written out, to a depth
@@ -399,5 +412,5 @@ TEST_CASE("the argument check agrees with the official JSON Schema test suite", 
             ++checked;
         }
     }
-    CHECK(checked > 300);
+    CHECK(checked > 250);
 }

@@ -22,6 +22,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <set>
 
 using namespace Slic3r::GUI::JusPrin::Agent;
 namespace Workspace = Slic3r::GUI::JusPrin::Workspace;
@@ -232,6 +233,29 @@ std::size_t count_keyword(const json& schema, const std::string& keyword,
     return found;
 }
 
+// Every keyword of a schema is one Anthropic's strict mode is documented to
+// take, at every depth.
+void check_strict_keywords(const json& schema)
+{
+    static const std::set<std::string> taken{"type",  "properties", "required", "additionalProperties", "items",   "enum",
+                                             "const", "anyOf",      "allOf",    "description",          "default", "title",
+                                             "$ref",  "$defs",      "definitions", "format",            "pattern", "minItems"};
+    for (const auto& [keyword, value] : schema.items()) {
+        CAPTURE(keyword, value);
+        CHECK(taken.count(keyword) == 1);
+        if (keyword == "minItems")
+            CHECK((value == 0 || value == 1));
+        if (keyword == "properties" || keyword == "$defs" || keyword == "definitions")
+            for (const auto& [name, child] : value.items())
+                check_strict_keywords(child);
+        else if (keyword == "anyOf" || keyword == "allOf")
+            for (const json& child : value)
+                check_strict_keywords(child);
+        else if ((keyword == "items" || keyword == "additionalProperties") && value.is_object())
+            check_strict_keywords(value);
+    }
+}
+
 } // namespace
 
 // A chat's chosen thinking level: effort, with thinking left adaptive. A
@@ -315,13 +339,14 @@ TEST_CASE("strict mode gets every registry schema without the keywords it reject
     const json schema = json::parse(R"({
         "type": "object",
         "additionalProperties": false,
-        "required": ["count", "name", "ids", "pair", "factor", "options"],
+        "required": ["count", "name", "ids", "pair", "factor", "size", "options"],
         "properties": {
             "count":  {"type": "integer", "minimum": 1, "maximum": 100, "description": "How many."},
             "name":   {"type": "string", "minLength": 1, "maxLength": 64, "format": "uuid"},
             "ids":    {"type": "array", "minItems": 1, "maxItems": 55, "items": {"type": "string", "enum": ["a", "b"], "maxLength": 1}},
             "pair":   {"type": "array", "minItems": 2, "items": {"type": "number", "multipleOf": 0.5}},
             "factor": {"type": "number", "multipleOf": 0.25, "description": "Scale"},
+            "size":   {"type": "number", "exclusiveMinimum": 0, "maximum": 90},
             "options": {"type": "object", "additionalProperties": false, "required": [], "properties": {}, "minProperties": 0, "maxProperties": 3}
         }
     })");
@@ -338,20 +363,22 @@ TEST_CASE("strict mode gets every registry schema without the keywords it reject
     CHECK(p["pair"]["description"] == "(minItems 2)");
     CHECK(p["pair"]["items"]["description"] == "(multipleOf 0.5)");
     CHECK(p["factor"]["description"] == "Scale (multipleOf 0.25)");
+    CHECK(p["size"] == json{{"type", "number"}, {"description", "(maximum 90, exclusiveMinimum 0)"}});
     CHECK(p["options"]["description"] == "(minProperties 0, maxProperties 3)");
     // Everything else is the registry's, and the registry is unchanged.
     CHECK(projected["required"] == schema["required"]);
     CHECK(projected["additionalProperties"] == false);
     CHECK(schema["properties"]["count"]["minimum"] == 1);
 
-    // No tool the app can offer reaches Anthropic with a rejected keyword.
+    // No tool the app can offer reaches Anthropic with a keyword its strict
+    // mode is not documented to take. This lists what is allowed, not what is
+    // refused: 2.1.5 added uniqueItems, no list of refused keywords had it,
+    // and Anthropic refused every project chat. Before adding a keyword here,
+    // find it under "Supported features" at
+    // platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules
     for (const ToolDefinition& definition : ToolRegistry::instance().definitions()) {
         CAPTURE(definition.name);
-        const json tool = anthropic_strict_schema(definition.input_schema);
-        for (const char* keyword : {"minimum", "maximum", "multipleOf", "minLength", "maxLength", "maxItems", "minProperties", "maxProperties"})
-            CHECK(count_keyword(tool, keyword) == 0);
-        // minItems 0 or 1 is the one array constraint strict mode accepts.
-        CHECK(count_keyword(tool, "minItems", [](const json& value) { return !value.is_number() || value.get<double>() > 1; }) == 0);
+        check_strict_keywords(anthropic_strict_schema(definition.input_schema));
     }
 }
 

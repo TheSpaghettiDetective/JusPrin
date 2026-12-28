@@ -55,8 +55,8 @@ void project(json& node)
     }
     if (!node.is_object())
         return;
-    static const std::array<const char*, 9> kMoved{"minimum", "maximum",  "multipleOf",    "minLength",    "maxLength",
-                                                   "minItems", "maxItems", "minProperties", "maxProperties"};
+    static const std::array<const char*, 10> kMoved{"minimum",   "maximum",  "exclusiveMinimum", "multipleOf",    "minLength",
+                                                    "maxLength", "minItems", "maxItems",         "minProperties", "maxProperties"};
     std::string moved;
     for (const char* keyword : kMoved) {
         if (!node.contains(keyword))

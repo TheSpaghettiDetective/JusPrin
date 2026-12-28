@@ -13,11 +13,12 @@
 namespace Slic3r::GUI::JusPrin::Agent {
 
 // A registry schema as Anthropic's strict mode accepts it: the keywords that
-// mode rejects (minimum, maximum, multipleOf, minLength, maxLength, maxItems,
-// minItems above 1, minProperties, maxProperties) move out of every node and
-// into that node's description, as "(minimum 1, maximum 100)". Everything
-// else is kept. The registry keeps the full schema, and native validation
-// still enforces every keyword before a call runs.
+// mode rejects (minimum, maximum, exclusiveMinimum, multipleOf, maxItems,
+// minItems above 1, minProperties, maxProperties) or does not enforce
+// (minLength, maxLength) move out of every node and into that node's
+// description, as "(minimum 1, maximum 100)". Everything else is kept. The
+// registry keeps the full schema, and native validation still enforces every
+// keyword before a call runs.
 nlohmann::json anthropic_strict_schema(const nlohmann::json& schema);
 
 class AnthropicCodec final : public IProviderCodec

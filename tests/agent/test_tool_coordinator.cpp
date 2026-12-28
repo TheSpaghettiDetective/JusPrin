@@ -1736,7 +1736,10 @@ TEST_CASE("object analysis reports geometry, and a measure fails once its handle
     CHECK_FALSE(registry.validate_call(definition, json{{"sessionId", session}, {"objectId", cube}, {"include", {"measure"}}}.dump()).valid());
     CHECK_FALSE(registry.validate_call(definition, json{{"sessionId", session}, {"objectId", cube}, {"include", {"mesh"}},
                                                         {"measure", {{"from", "a"}, {"to", "b"}}}}.dump()).valid());
-    CHECK_FALSE(registry.validate_call(definition, json{{"sessionId", session}, {"objectId", cube}, {"include", {"regions", "regions"}}}.dump()).valid());
+    // A section asked for twice answers as if asked for once.
+    const auto twice = run(json{{"sessionId", session}, {"objectId", cube}, {"include", {"mesh", "mesh"}}});
+    CHECK(twice.state == ToolState::Succeeded);
+    CHECK(twice.result_json == run(json{{"sessionId", session}, {"objectId", cube}, {"include", {"mesh"}}}).result_json);
 
     const std::string inspect = h.coordinator.submit({"workspace_inspect", R"({"sections":["objects"]})"}, "m-2").action_id;
     h.coordinator.pump();
@@ -2570,7 +2573,7 @@ TEST_CASE("the slice report checks supports, seams, the first layer and islands 
     CHECK_FALSE(plain.contains("supports"));
     CHECK_FALSE(h.workspace.last_slice_request.supports);
     CHECK(h.workspace.last_slice_request.regions.empty());
-    CHECK_FALSE(registry.validate_call(*registry.find("slice_report"), R"({"sections":["supports","supports"]})").valid());
+    CHECK(read(json{{"sections", {"supports", "supports"}}}) == read(json{{"sections", {"supports"}}}));
 }
 
 TEST_CASE("a settings patch survives model edits after its preview, but not a settings edit", "[tools][settings]")

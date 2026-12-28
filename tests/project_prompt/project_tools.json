@@ -293,8 +293,7 @@
           },
           "maxItems": 6,
           "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
+          "type": "array"
         },
         "measure": {
           "additionalProperties": false,
@@ -664,8 +663,7 @@
           },
           "maxItems": 16,
           "minItems": 2,
-          "type": "array",
-          "uniqueItems": true
+          "type": "array"
         },
         "sessionId": {
           "pattern": "^0*[1-9]\\d{0,18}$",
@@ -1597,8 +1595,7 @@
           },
           "maxItems": 7,
           "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
+          "type": "array"
         }
       },
       "required": [],
@@ -1689,8 +1686,7 @@
           },
           "maxItems": 7,
           "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
+          "type": "array"
         }
       },
       "required": [],

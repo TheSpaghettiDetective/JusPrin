@@ -194,6 +194,15 @@ std::string tool_rule(const ToolDefinition& definition, const json& arguments)
                 return "A plates row with plateId needs name or bedType to change; a row without plateId adds a plate.";
         return {};
     }
+    case ToolHandler::ObjectMerge: {
+        // Not uniqueItems in the schema: Anthropic, and by report OpenAI,
+        // refuse a whole request whose strict tool carries that keyword.
+        std::set<std::string> seen;
+        for (const json& id : arguments["objectIds"])
+            if (!seen.insert(id.get<std::string>()).second)
+                return "objectIds names " + id.dump() + " twice; each entry must differ.";
+        return {};
+    }
     case ToolHandler::ObjectPlace:
         // Facets that decide the same thing twice are refused rather than ordered.
         if (present(arguments, {"faceDown", "rotateDegrees", "autoOrient"}) > 1)
@@ -913,7 +922,7 @@ std::vector<ToolDefinition> make_definitions()
         {"object_merge", L("Merge objects"),
          "Merge 2 to 16 objects into one object with each as a part, in one undo step, keeping where each is; the result is the new object's id, and region annotations on the merged objects are unbound.",
          object_schema({{"sessionId", ref},
-                        {"objectIds", {{"type", "array"}, {"items", ref}, {"minItems", 2}, {"maxItems", 16}, {"uniqueItems", true}}}},
+                        {"objectIds", {{"type", "array"}, {"items", ref}, {"minItems", 2}, {"maxItems", 16}}}},
                        {"sessionId", "objectIds"}),
          object_schema({{"objectId", id}, {"regionsUnbound", {{"type", "array"}, {"items", id}, {"maxItems", 32}}},
                         {"sessionId", id}, {"revision", revision}},
@@ -971,7 +980,7 @@ std::vector<ToolDefinition> make_definitions()
         {"object_analyze", L("Analyze an object"),
          "Geometry facts for one object, by include: mesh (size, volume, facet and part counts, each part with its id and kind, open and repaired edges, and whether the app thinks it was modelled in inches or metres), features (the largest flat faces, each with a handle, area, sizeMm -- its two side lengths, longest first, which is how to find \"the 25 by 6 mm face\" -- centre and outward normal (0,0,-1 is the face on the bed), and hole mouths with a handle, diameter, centre and axis; millimetres in the world frame), fit (which plate holds each instance and whether it is inside it, objects whose footprint overlaps it, likely duplicates), orientations (the app's auto-orient cost for each of up to 8 candidates -- an up direction or a face handle to put down -- or for its own best candidates when none are given, with overhang and bed-contact area and the face handles that would rest on the bed; lower unprintability is better), measure (distance and angle between two feature handles, given as measure.from and measure.to), regions (the region annotations on this object, what each generated, and whether its geometry is still there -- bindingLost -- or project Undo or an edit removed what it generated -- artifactsMissing; object_mark_region with the regionId regenerates it). Handles are valid until the project changes; afterwards a measure fails with feature_expired and the features must be read again.",
          object_schema({{"sessionId", ref}, {"objectId", ref},
-                        {"include", {{"type", "array"}, {"minItems", 1}, {"maxItems", 6}, {"uniqueItems", true},
+                        {"include", {{"type", "array"}, {"minItems", 1}, {"maxItems", 6},
                                      {"items", {{"type", "string"}, {"enum", json::array({"mesh", "features", "fit", "orientations", "measure", "regions"})}}}}},
                         {"measure", object_schema({{"from", handle}, {"to", handle}}, {"from", "to"})},
                         {"candidates", {{"type", "array"}, {"minItems", 1}, {"maxItems", 8},
@@ -1048,7 +1057,7 @@ std::vector<ToolDefinition> make_definitions()
          object_schema({{"plateId", ref}, {"sections", {{"type", "array"},
                                                         {"items", {{"type", "string"},
                                                                    {"enum", json::array({"summary", "findings", "material", "supports", "seams", "firstLayer", "islands"})}}},
-                                                        {"minItems", 1}, {"maxItems", 7}, {"uniqueItems", true}}}}),
+                                                        {"minItems", 1}, {"maxItems", 7}}}}),
          object_schema({{"valid", boolean_schema()}, {"plateId", id},
                         {"summary", object_schema({{"printTimeSeconds", integer_schema()},
                                                    {"prepareTimeSeconds", integer_schema()},
@@ -1129,7 +1138,7 @@ std::vector<ToolDefinition> make_definitions()
          object_schema({{"sections", {{"type", "array"},
                                       {"items", {{"type", "string"},
                                                  {"enum", json::array({"summary", "project", "objects", "plan", "slicing", "printer", "activities"})}}},
-                                      {"minItems", 1}, {"maxItems", 7}, {"uniqueItems", true}}}}),
+                                      {"minItems", 1}, {"maxItems", 7}}}}),
          object_schema({{"plan", plan_section}, {"slicing", slicing_section},
                         {"printer", printer_section}, {"project", project_section}, {"objects", objects_section}, {"sessionId", id}, {"revision", revision}, {"projectName", string_schema()},
                          {"projectDirty", boolean_schema()}, {"printerPreset", string_schema()},
@@ -1360,7 +1369,7 @@ std::string schema_problem(const json& value, const json& schema, const std::str
 {
     static const std::set<std::string> supported{"type",          "properties", "required",  "additionalProperties",
                                                  "items",         "minimum",    "maximum",   "exclusiveMinimum",
-                                                 "minItems",      "maxItems",   "uniqueItems", "minProperties",
+                                                 "minItems",      "maxItems",   "minProperties",
                                                  "maxProperties", "minLength",  "maxLength", "pattern",
                                                  "enum",          "description"};
     for (const auto& item : schema.items())
@@ -1424,10 +1433,6 @@ std::string schema_problem(const json& value, const json& schema, const std::str
         const std::size_t most = schema.value("maxItems", kToolListLimit);
         if (count > most)
             return name + " has " + std::to_string(count) + " entries; it takes at most " + std::to_string(most) + ".";
-        if (schema.value("uniqueItems", false))
-            for (std::size_t i = 1; i < count; ++i)
-                if (std::find(value.begin(), value.begin() + i, value[i]) != value.begin() + i)
-                    return name + " names " + value[i].dump() + " twice; each entry must differ.";
         for (std::size_t i = 0; i < count; ++i)
             if (std::string problem = schema_problem(value[i], schema.at("items"), path + "[" + std::to_string(i) + "]", length);
                 !problem.empty())
