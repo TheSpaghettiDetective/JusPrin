@@ -33,6 +33,13 @@ on:
         required: false
         type: boolean
         default: false
+      # Give Sentry the debug files and the pages' source maps, without which it
+      # cannot name the code in this build's crash and error reports. The
+      # nightly turns it off: Sentry never deletes them.
+      sentry_uploads:
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   cache:
@@ -326,7 +333,7 @@ jobs:
       # symbol file, about a quarter of its size, with the same build id and
       # each function's file and line; Sentry shows no inlined frames from it.
       - name: Convert the app's PDB to Breakpad for Sentry
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && inputs.sentry_uploads
         shell: pwsh
         run: |
           $zip = "$env:RUNNER_TEMP\dump_syms.zip"
@@ -348,6 +355,7 @@ jobs:
       # file and line (Packaging/sentry_debug_files.sh). Sentry's address and
       # the token that may upload stay in the repository's secrets.
       - name: Upload debug files to Sentry
+        if: inputs.sentry_uploads
         shell: bash
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -368,6 +376,7 @@ jobs:
       # stack: each page and its source map, filed under this commit. Every
       # platform builds the same pages; the step fails if one differs.
       - name: Upload page source maps to Sentry
+        if: inputs.sentry_uploads
         shell: bash
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}

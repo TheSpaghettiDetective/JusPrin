@@ -28,6 +28,11 @@ on:
         required: false
         type: boolean
         default: false
+      # As jusprin_release_build.yml's sentry_uploads describes.
+      sentry_uploads:
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   build:
@@ -54,6 +59,7 @@ jobs:
       arch: ${{ matrix.arch }}
       version: ${{ inputs.version }}
       mac_runner: ${{ inputs.mac_runner }}
+      sentry_uploads: ${{ inputs.sentry_uploads }}
     secrets: inherit
 
   macos:
