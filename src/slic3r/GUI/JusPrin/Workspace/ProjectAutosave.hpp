@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ProjectVersionStore.hpp"
-#include "slic3r/GUI/JusPrin/Agent/ManufacturingHistory.hpp"
+#include "SavedProjects.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
 #include <chrono>
@@ -40,17 +40,7 @@ class ProjectAutosave
 {
 public:
     enum class State { Saving, Saved, Failed };
-    struct ManagedProject {
-        std::string id;
-        std::string name;
-        std::string updated_at;
-        std::string source_path;
-        std::string store_path;
-        std::string thumbnail_url;
-        // The G-code that left the project, for a status that does not open
-        // it. Nothing when the document is one this build does not read.
-        std::optional<std::vector<Agent::GcodeRecord>> gcodes;
-    };
+    using ManagedProject = SavedProject;
 
     ProjectAutosave(Plater& plater, Agent::ProjectPersistence& persistence, IWorkspace& workspace,
                     std::filesystem::path root);
@@ -84,8 +74,20 @@ public:
     bool restore_chat(const std::string& version_id, const std::string& conversation_id);
     // The saved projects, newest first, leaving out any that cannot be read;
     // nothing when the projects folder itself cannot be read, and then
-    // `unreadable`, when given, says why.
+    // `unreadable`, when given, says why. This is the list as it was last
+    // read, with the open project as it is now: it never waits for the disk
+    // to give the others (SavedProjects.hpp). Until projects_read(), only the
+    // open project is known.
     std::optional<std::vector<ManagedProject>> projects(std::optional<std::filesystem::filesystem_error>* unreadable = nullptr);
+    bool projects_read() const { return m_saved_projects.contents().has_value(); }
+    // Reads what changed since in the background; the listener is told when
+    // that made the list different.
+    void refresh_projects() { m_saved_projects.refresh(); }
+    void set_projects_listener(std::function<void()> changed) { m_projects_changed = std::move(changed); }
+    // For the tests, which change the folder and look at the list next.
+    void read_projects_now() { m_saved_projects.read_now(); }
+    // Whether a project was ever saved here.
+    bool any_project_saved() const { return any_saved_project(m_root); }
     // A saved project made from `source`, matched by the file's path: the open
     // project first when it came from that file, then the most recently
     // updated. `changed` says whether the file now differs from the one the
@@ -119,6 +121,8 @@ public:
     bool export_copy(const std::filesystem::path& destination);
 
 private:
+    // The open project as projects() lists it; nothing while it has no card.
+    std::optional<SavedProject> open_project_card();
     // OrcaSlicer's empty project, never saved: it stays in memory. A project
     // is saved once it holds a model, and stays saved from then on.
     bool blank() const;
@@ -145,6 +149,8 @@ private:
     Agent::ProjectPersistence& m_persistence;
     IWorkspace& m_workspace;
     std::filesystem::path m_root;
+    std::function<void()> m_projects_changed;
+    SavedProjectList m_saved_projects;
     std::unique_ptr<ProjectVersionStore> m_store;
     WorkspaceSubscription m_subscription;
     std::future<void> m_worker;

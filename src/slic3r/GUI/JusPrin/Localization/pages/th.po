@@ -2635,6 +2635,11 @@ msgid "Loading print history…"
 msgstr "กำลังโหลดประวัติการพิมพ์…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "กำลังโหลดโปรเจกต์…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "โมเดลในเครื่อง"

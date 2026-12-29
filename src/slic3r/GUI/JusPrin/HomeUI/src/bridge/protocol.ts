@@ -329,6 +329,9 @@ export interface StatePayload {
   // Host-formatted and already translated; non-empty when the saved projects
   // could not be read, which the gallery says instead of its empty-gallery line.
   projectsProblem?: string;
+  // The host is still reading the saved projects after startup: `projects`
+  // holds only the open one, and the rest follow in the next state.
+  projectsLoading?: boolean;
   printers: PrinterInfo[];
   // A printer the conversation just added; empty for any other push.
   highlightPrinter?: string;

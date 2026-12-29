@@ -201,6 +201,9 @@ struct ProjectList
     // Already translated; set when the projects folder could not be read, and
     // shown instead of the empty gallery.
     std::string               problem;
+    // The saved projects are still being read for the first time: `projects`
+    // holds only the open one.
+    bool                      loading{false};
 };
 
 // Home's new-version card (board update-07): the release JusPrin's update
@@ -221,6 +224,7 @@ struct Snapshot
     std::optional<UpdateNotice> update;
     std::vector<ProjectEntry> projects;
     std::string               projects_problem; // ProjectList::problem
+    bool                      projects_loading{false}; // ProjectList::loading
     std::vector<PrinterEntry> printers;
     // A printer the conversation just added: the page leads with it and
     // draws attention to its card once. Empty for any other push.
@@ -294,7 +298,7 @@ struct Snapshot
 
 };
 
-// The `state` payload: { appearance, projects, projectsProblem, printers, highlightPrinter, onboarding, update? }.
+// The `state` payload: { appearance, projects, projectsProblem, projectsLoading, printers, highlightPrinter, onboarding, update? }.
 nlohmann::json state_payload(const Snapshot& snapshot);
 
 }}}} // namespace Slic3r::GUI::JusPrin::Home

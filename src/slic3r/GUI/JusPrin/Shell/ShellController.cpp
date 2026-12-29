@@ -476,9 +476,20 @@ void ShellController::install(MainFrame& frame, Notebook& tabpanel, wxSizer& mai
         m_autosave = std::make_unique<Workspace::ProjectAutosave>(
             *plater, *m_persistence, *m_workspace,
             std::filesystem::u8path(data_dir()) / "jusprin" / "projects");
+        // They are read in the background; what shows them follows.
+        m_autosave->set_projects_listener([this] {
+            if (m_home != nullptr && m_home_shown)
+                m_home->refresh();
+            if (m_app_menus)
+                m_app_menus->fill_open_recent();
+        });
         m_gcode_history = std::make_unique<GcodeHistoryRecorder>(
             *plater, *m_persistence, *m_workspace, std::filesystem::u8path(data_dir()) / "jusprin" / "projects",
-            [this] { return gcode_records_by_project(); });
+            [this]() -> std::optional<std::vector<std::pair<std::string, std::vector<Agent::GcodeRecord>>>> {
+                if (!m_autosave->projects_read())
+                    return std::nullopt;
+                return gcode_records_by_project();
+            });
         // A print that starts or finishes while Home is up changes its cards
         // and, when it is open, the Print history screen.
         m_gcode_history->set_changed_listener([this] {
@@ -1255,8 +1266,12 @@ void ShellController::on_frame_activate(wxActivateEvent& event)
 {
     event.Skip();
     // Back from another app, Preferences or the purchase page.
-    if (m_installed && event.GetActive())
-        read_account_on_screen();
+    if (!m_installed || !event.GetActive())
+        return;
+    read_account_on_screen();
+    // Another JusPrin window or the file manager may have changed them.
+    if (m_autosave)
+        m_autosave->refresh_projects();
 }
 
 void ShellController::read_account_on_screen()

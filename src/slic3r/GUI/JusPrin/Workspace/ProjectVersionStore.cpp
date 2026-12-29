@@ -18,6 +18,7 @@
 #include <iomanip>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <set>
 #include <sstream>
@@ -25,6 +26,8 @@
 #include <string>
 #include <system_error>
 #include <tuple>
+#include <utility>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -111,8 +114,18 @@ std::string signature_of(const ModelObject& object, int backup_id)
     return out.str();
 }
 
+// Windows refuses to replace a file another thread is reading. The list of
+// saved projects reads the store's files on its own thread (read_summary), so
+// no file is replaced while one is read.
+std::mutex& store_files()
+{
+    static std::mutex files;
+    return files;
+}
+
 std::string read_file(const fs::path& path)
 {
+    const std::lock_guard<std::mutex> lock(store_files());
     std::ifstream in(path, std::ios::binary);
     require(in.is_open(), "cannot open " + path.u8string());
     std::ostringstream out;
@@ -206,6 +219,7 @@ void checked_write(const fs::path& path, const std::string& content)
 
 void replace_file(const fs::path& from, const fs::path& to)
 {
+    const std::lock_guard<std::mutex> lock(store_files());
 #ifdef _WIN32
     require(MoveFileExW(from.wstring().c_str(), to.wstring().c_str(),
                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0,
@@ -348,9 +362,10 @@ void validate_resource(const fs::path& path, const std::string& entry, std::size
             " actual=" + std::to_string(shape.triangles));
 }
 
-void validate_attachments(const fs::path& project_root, const std::string& state)
+// The stored attachments the document names, each there and whole.
+std::vector<fs::path> attachment_files(const fs::path& project_root, const json& document)
 {
-    const json document = json::parse(state);
+    std::vector<fs::path> files;
     require(document.is_object() && document.contains("project") && document["project"].is_object() &&
                 document.contains("attachments") && document["attachments"].is_array(),
             "project semantic state is incomplete");
@@ -364,6 +379,14 @@ void validate_attachments(const fs::path& project_root, const std::string& state
         const fs::path file = project_root / "attachments" / fs::u8path(id) / fs::u8path(name);
         require(fs::is_regular_file(file) && fs::file_size(file) == item.value("sizeBytes", std::uint64_t{0}),
                 "project attachment is missing or incomplete: " + id);
+        files.push_back(file);
+    }
+    return files;
+}
+
+void validate_attachments(const fs::path& project_root, const std::string& state)
+{
+    for (const fs::path& file : attachment_files(project_root, json::parse(state))) {
         sync_file(file);
         sync_directory(file.parent_path());
     }
@@ -398,6 +421,19 @@ json version_json(const ProjectVersionStore::Version& version)
             {"createdAt", version.created_at}, {"sourcePath", version.source_path},
             {"projectName", version.project_name}, {"openedFrom", version.opened_from},
             {"openedDigest", version.opened_digest}, {"regions", version.regions}, {"objects", std::move(objects)}};
+}
+
+// The project document of a current-state.json, in this build's format.
+json read_current_state(const fs::path& file, const std::string& project_id)
+{
+    json current = json::parse(read_file(file));
+    read_format(kCurrentStateFormat, current, "current project document index");
+    require(current.contains("state") &&
+            current["state"].is_object() && current["state"].contains("project") &&
+            current["state"]["project"].is_object(), "current project document index is invalid");
+    require(current["state"]["project"].value("projectId", std::string()) == project_id,
+            "current project document does not match the project");
+    return std::move(current["state"]);
 }
 
 ProjectVersionStore::Version parse_version(const std::string& text)
@@ -458,6 +494,42 @@ void copy_or_relabel(const fs::path& source, const std::string& old_entry, const
 }
 
 } // namespace
+
+bool ProjectVersionStore::held_model(const fs::path& project)
+{
+    if (!fs::is_directory(project) || !fs::exists(project / "HEAD"))
+        return false;
+    const std::string head = read_file(project / "HEAD");
+    if (head.empty())
+        return false;
+    const auto versions = json::parse(head).at("versions").get<std::vector<std::string>>();
+    return std::any_of(versions.rbegin(), versions.rend(), [&project](const std::string& id) {
+        const fs::path manifest = project / "versions" / fs::u8path(id) / "manifest.json";
+        return fs::exists(manifest) && !json::parse(read_file(manifest)).at("objects").empty();
+    });
+}
+
+std::optional<ProjectVersionStore::Summary> ProjectVersionStore::read_summary(const fs::path& project)
+{
+    if (!held_model(project))
+        return std::nullopt;
+    const std::string id = project.filename().u8string();
+    // Opening it says which it is: another window is restoring a chat now, or
+    // a restore was interrupted and the project cannot be opened.
+    if (fs::exists(project / "chat-restore.pending.json"))
+        ProjectVersionStore(project.parent_path(), id);
+    json head = json::parse(read_file(project / "HEAD"));
+    read_format(kHeadFormat, head, "current-version index");
+    const std::string current = head.at("current").get<std::string>();
+    require(safe_component(current), "invalid current version id");
+    Summary summary;
+    summary.version = parse_version(read_file(project / "versions" / fs::u8path(current) / "manifest.json"));
+    require(summary.version.id == current, "version manifest id does not match directory");
+    const json document = read_current_state(project / "current-state.json", id);
+    attachment_files(project, document);
+    summary.document = json_text(document);
+    return summary;
+}
 
 ProjectVersionStore::ProjectVersionStore(fs::path root, std::string project_id)
     : m_root(std::move(root) / fs::u8path(project_id)), m_project_id(std::move(project_id))
@@ -675,14 +747,7 @@ void ProjectVersionStore::load_head()
             m_last_resources[object.object_id] = object;
     }
     if (fs::exists(m_root / "current-state.json")) {
-        json current = json::parse(read_file(m_root / "current-state.json"));
-        read_format(kCurrentStateFormat, current, "current project document index");
-        require(current.contains("state") &&
-                current["state"].is_object() && current["state"].contains("project") &&
-                current["state"]["project"].is_object(), "current project document index is invalid");
-        require(current["state"]["project"].value("projectId", std::string()) == m_project_id,
-                "current project document does not match the project");
-        m_last_semantic_state = json_text(current["state"], 2);
+        m_last_semantic_state = json_text(read_current_state(m_root / "current-state.json", m_project_id), 2);
         m_document_durable = true;
     }
     if (!m_head_id.empty())

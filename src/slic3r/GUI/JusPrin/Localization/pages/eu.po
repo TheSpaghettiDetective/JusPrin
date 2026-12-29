@@ -2626,6 +2626,11 @@ msgid "Loading print history…"
 msgstr "Inprimaketa-historia kargatzen…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Proiektuak kargatzen…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Modelo lokala"

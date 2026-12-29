@@ -651,8 +651,12 @@ void GcodeHistoryRecorder::on_print_host_ended(wxEvent& base)
 
 void GcodeHistoryRecorder::follow_unfinished_prints()
 {
+    // Until the saved projects have been read, the next poll tries again.
+    const auto projects = m_project_records();
+    if (!projects)
+        return;
     m_followed_saved_prints = true;
-    for (const auto& [project_id, records] : m_project_records())
+    for (const auto& [project_id, records] : *projects)
         for (const Agent::GcodeRecord& record : records)
             for (const Agent::GcodePrint& print : record.prints)
                 if (print.finished_at.empty())

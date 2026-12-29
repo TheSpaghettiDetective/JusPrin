@@ -202,6 +202,7 @@ json state_payload(const Snapshot& snapshot)
         {"appearance", snapshot.dark ? "dark" : "light"},
         {"projects", std::move(projects)},
         {"projectsProblem", snapshot.projects_problem},
+        {"projectsLoading", snapshot.projects_loading},
         {"printers", std::move(printers)},
         {"highlightPrinter", snapshot.highlight_printer},
         {"onboarding",

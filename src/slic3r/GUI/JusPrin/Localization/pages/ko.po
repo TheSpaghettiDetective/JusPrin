@@ -2624,6 +2624,11 @@ msgid "Loading print history…"
 msgstr "출력 기록을 불러오는 중…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "프로젝트를 불러오는 중…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "로컬 모델"

@@ -53,6 +53,7 @@ TEST_CASE("the payload carries the fields the page reads, empty when there is no
     CHECK(payload.at("printers").is_array());
     CHECK(payload.at("projects").empty());
     CHECK(payload.at("projectsProblem") == "");
+    CHECK(payload.at("projectsLoading") == false);
     CHECK(payload.at("highlightPrinter") == "");
     CHECK(payload.at("onboarding").at("visible") == false);
     CHECK(payload.at("onboarding").at("step") == "hidden");

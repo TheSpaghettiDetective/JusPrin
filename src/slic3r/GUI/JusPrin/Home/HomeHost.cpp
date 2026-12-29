@@ -28,15 +28,20 @@ HomeHost::HomeHost(IHomeBackend& backend, Send send) : m_backend(backend), m_sen
 
 void HomeHost::reset_page() { m_connected = false; }
 
-json HomeHost::history_payload()
+void HomeHost::send_history(const std::string& correlation)
 {
+    ProjectList listed = m_backend.recent_projects();
+    // The page says it is loading, and asks again with the state that brings
+    // the projects.
+    if (listed.loading)
+        return;
     // While the projects folder cannot be read, Print history shows the
     // sentence Home's gallery shows, from the state. Sending that state also
     // keeps refresh_if_changed reading the folder, so the list comes back by
     // itself once it can be read.
-    if (m_backend.recent_projects().problem != m_sent_projects_problem)
+    if (listed.problem != m_sent_projects_problem)
         send_state(collect());
-    return json{{"entries", m_backend.print_history()}, {"reportsOffered", m_backend.reports_offered()}};
+    send("history", json{{"entries", m_backend.print_history()}, {"reportsOffered", m_backend.reports_offered()}}, correlation);
 }
 
 void HomeHost::told(const std::string& type, const std::string& problem, const std::string& said) const
@@ -67,6 +72,7 @@ Snapshot HomeHost::collect()
     ProjectList listed = m_backend.recent_projects();
     snapshot.projects = std::move(listed.projects);
     snapshot.projects_problem = std::move(listed.problem);
+    snapshot.projects_loading = listed.loading;
     snapshot.printers = ordered_printers();
     snapshot.onboarding = m_backend.onboarding();
     snapshot.update     = m_backend.update_notice();
@@ -132,6 +138,7 @@ bool HomeHost::refresh_if_changed()
     snapshot.dark     = m_backend.dark();
     snapshot.projects = std::move(listed.projects);
     snapshot.projects_problem = std::move(listed.problem);
+    snapshot.projects_loading = listed.loading;
     // Read again: a printer card's history line counts the projects' records,
     // which the backend reads with the projects.
     snapshot.printers = ordered_printers();
@@ -272,7 +279,7 @@ void HomeHost::on_page_message(const std::string& text)
     else if (type == "update_skip")
         m_backend.skip_update(payload.at("version").get<std::string>());
     else if (type == "history_request")
-        send("history", history_payload(), correlation);
+        send_history(correlation);
     else if (type == "history_back")
         m_backend.leave_print_history();
     else if (type == "open_in_chat")
@@ -285,7 +292,7 @@ void HomeHost::on_page_message(const std::string& text)
                                payload.value("beside", std::string()));
         // The export is a new row, and the file it was beside is checked
         // again with the rest.
-        send("history", history_payload(), correlation);
+        send_history(correlation);
     }
     else if (type == "print_report_choose_photo") {
         json reply = json::object();
@@ -316,7 +323,7 @@ void HomeHost::on_page_message(const std::string& text)
             if (!answer.message.empty())
                 result["message"] = answer.message;
             send("print_report_result", result);
-            send("history", history_payload());
+            send_history({});
         });
     }
     else if (type == "add_printer") {

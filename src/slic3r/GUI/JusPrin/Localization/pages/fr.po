@@ -2625,6 +2625,11 @@ msgid "Loading print history…"
 msgstr "Chargement de l’historique d’impression…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Chargement des projets…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Modèle local"

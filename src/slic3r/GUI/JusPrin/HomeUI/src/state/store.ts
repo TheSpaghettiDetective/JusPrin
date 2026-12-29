@@ -37,6 +37,8 @@ export interface HomeState {
   projects: ProjectInfo[];
   // Why there are no projects to show, when they could not be read.
   projectsProblem?: string;
+  // The host is still reading them.
+  projectsLoading?: boolean;
   printers: PrinterInfo[];
   error?: string;
   // The last printer action the host refused. The host follows a refusal with
@@ -125,6 +127,7 @@ export function reduce(state: HomeState, action: HomeAction): HomeState {
         appearance: next.appearance,
         projects: next.projects ?? [],
         projectsProblem: next.projectsProblem || undefined,
+        projectsLoading: next.projectsLoading || undefined,
         printers: next.printers ?? [],
         error: undefined,
         highlightPrinter: next.highlightPrinter || undefined,

@@ -2129,6 +2129,10 @@ msgstr "Loading models…"
 msgid "Loading print history…"
 msgstr "Loading print history…"
 
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Loading projects…"
+
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Local model"

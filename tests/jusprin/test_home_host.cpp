@@ -31,6 +31,7 @@ public:
     bool                      is_dark{false};
     std::vector<ProjectEntry> projects;
     std::string               projects_problem;
+    bool                      projects_loading{false};
     std::vector<PrinterEntry> machines;
 
     std::vector<std::string> opened;
@@ -45,7 +46,7 @@ public:
     std::vector<json>        form_messages;
     bool                     onboarding_changed{false};
     bool                      dark() const override { return is_dark; }
-    ProjectList               recent_projects() const override { return {projects, projects_problem}; }
+    ProjectList               recent_projects() const override { return {projects, projects_problem, projects_loading}; }
     std::vector<PrinterEntry> printers() const override { return machines; }
     Snapshot::Onboarding onboarding_state;
     Snapshot::Onboarding onboarding() override { return onboarding_state; }
@@ -262,6 +263,28 @@ TEST_CASE("a gallery that could not be read fills in once it can", "[home]")
 
     // Readable again, the projects go back to being read only with a send.
     CHECK_FALSE(host.refresh_if_changed());
+}
+
+// At startup the page connects before the saved projects have been read.
+TEST_CASE("projects still being read are loading, and print history waits for them", "[home]")
+{
+    FakeBackend backend;
+    backend.projects_loading = true;
+    Wire     wire;
+    HomeHost host(backend, wire.sink());
+    host.on_page_message(hello());
+    CHECK(wire.of_type("state").back().at("payload").at("projectsLoading") == true);
+
+    // No answer rather than an empty history, which would say nothing was
+    // ever printed.
+    host.on_page_message(page_message("history_request"));
+    CHECK(wire.of_type("history").empty());
+
+    backend.projects_loading = false;
+    host.push_state();
+    CHECK(wire.of_type("state").back().at("payload").at("projectsLoading") == false);
+    host.on_page_message(page_message("history_request"));
+    CHECK(wire.of_type("history").size() == 1);
 }
 
 // Print history opened while the projects folder cannot be read: the page is

@@ -2626,6 +2626,11 @@ msgid "Loading print history…"
 msgstr "Nyomtatási előzmények betöltése…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Projektek betöltése…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Helyi modell"

@@ -485,8 +485,7 @@ void OrcaHomeBackend::set_autosave(Workspace::ProjectAutosave* autosave)
     // Someone who used JusPrin before first run existed has nothing to be
     // welcomed to. Decided here, before a file opened at launch is saved as
     // a project.
-    const auto managed = m_autosave->projects();
-    if (managed && !managed->empty())
+    if (m_autosave->any_project_saved())
         complete_onboarding();
 }
 
@@ -1014,6 +1013,9 @@ ProjectList OrcaHomeBackend::recent_projects() const
 {
     if (m_autosave == nullptr)
         return {};
+    // Another window may have saved since. When the read finds a difference,
+    // the shell refreshes Home.
+    m_autosave->refresh_projects();
     std::optional<std::filesystem::filesystem_error> unreadable;
     const auto managed = m_autosave->projects(&unreadable);
     // The projects folder itself could not be read; a project in it that
@@ -1043,6 +1045,7 @@ ProjectList OrcaHomeBackend::recent_projects() const
     }
 
     ProjectList listed;
+    listed.loading = !m_autosave->projects_read();
     const std::vector<LivePrint> live = live_prints();
     const bool        offers_reports      = reports_offered();
     const std::string report_offers_since = Workspace::utc_timestamp(std::chrono::system_clock::now() - std::chrono::hours(24 * kReportOfferDays));
@@ -1282,7 +1285,7 @@ std::string OrcaHomeBackend::check_export(const Agent::GcodeDestination& exporte
 
 nlohmann::json OrcaHomeBackend::print_history()
 {
-    // Read now: the screen opens on what the projects hold this moment.
+    // From the same list the gallery shows, with the open project as it is now.
     recent_projects();
     return history_entries(m_history, history_facts(), live_prints());
 }

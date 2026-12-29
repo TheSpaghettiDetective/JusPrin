@@ -3,13 +3,12 @@
 #include "ProjectAutosave.hpp"
 
 #include "slic3r/GUI/JusPrin/Agent/ProjectPersistence.hpp"
-#include "slic3r/GUI/JusPrin/Support/Base64.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
 #include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
+#include "SavedProjects.hpp"
 #include "StoredFormat.hpp"
-#include "libslic3r/Format/bbs_3mf.hpp"
 #include "libslic3r/Model.hpp"
 #include "libslic3r/GCode/Thumbnails.hpp"
 #include "libslic3r/miniz_extension.hpp"
@@ -27,12 +26,14 @@
 #include <boost/filesystem/path.hpp>
 #include <boost/log/trivial.hpp>
 #include <nlohmann/json.hpp>
+#include <wx/app.h>
 
 #include <algorithm>
 #include <chrono>
 #include <cwctype>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iomanip>
 #include <iterator>
 #include <optional>
@@ -50,59 +51,6 @@ constexpr auto kEditQuietPeriod = std::chrono::milliseconds(1500);
 constexpr auto kSemanticMaxDelay = std::chrono::seconds(15);
 constexpr std::size_t kMaxVersions = 200;
 constexpr std::uintmax_t kMaxBytes = std::uintmax_t{4} * 1024 * 1024 * 1024;
-constexpr std::size_t kMaxPreviewBytes = 2 * 1024 * 1024;
-
-std::filesystem::path preview_path(const std::filesystem::path& project)
-{
-    return project / "preview.json";
-}
-
-std::string saved_preview(const std::filesystem::path& project, const std::string& version)
-{
-    std::ifstream file(preview_path(project), std::ios::binary);
-    if (!file) return {};
-    const auto saved = nlohmann::json::parse(file, nullptr, false);
-    if (!saved.is_object() || !saved.contains("version") || !saved["version"].is_string() ||
-        !saved.contains("url") || !saved["url"].is_string() || saved["version"] != version)
-        return {};
-    const std::string url = saved["url"].get<std::string>();
-    return url.size() <= (kMaxPreviewBytes * 4 / 3 + 64) &&
-           url.rfind("data:image/png;base64,", 0) == 0 ? url : std::string();
-}
-
-void write_preview(const std::filesystem::path& project, const std::string& version, const std::string& url)
-{
-    const auto temporary = project / ("preview-" + ProjectVersionStore::new_id() + ".tmp");
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        file << nlohmann::json{{"version", version}, {"url", url}}.dump();
-        file.flush();
-        if (!file) throw std::runtime_error("Could not write local project preview");
-    }
-    std::error_code error;
-#ifdef _WIN32
-    std::filesystem::remove(preview_path(project), error);
-    error.clear();
-#endif
-    std::filesystem::rename(temporary, preview_path(project), error);
-    if (error) {
-        std::filesystem::remove(temporary);
-        throw std::runtime_error("Could not publish local project preview: " + system_message(error));
-    }
-}
-
-std::string source_preview(const std::string& source)
-{
-    const auto path = std::filesystem::u8path(source);
-    std::error_code error;
-    if (path.extension() != ".3mf" || !std::filesystem::is_regular_file(path, error))
-        return {};
-    const std::string png = bbs_3mf_get_thumbnail(source.c_str());
-    if (png.size() < 8 || png.size() > kMaxPreviewBytes ||
-        png.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0)
-        return {};
-    return "data:image/png;base64," + base64_encode(png);
-}
 
 boost::filesystem::path boost_path(const std::filesystem::path& path)
 {
@@ -153,37 +101,6 @@ bool project_edit(WorkspaceChangeReasons reasons)
            has_reason(reasons, WorkspaceChangeReasons::Plates) ||
            has_reason(reasons, WorkspaceChangeReasons::Settings) ||
            has_reason(reasons, WorkspaceChangeReasons::History);
-}
-
-// The folders in the projects folder, or nothing when that folder exists but
-// cannot be listed (its permissions, a storage fault): callers say so rather
-// than treat it as holding no projects. No projects folder yet is a new
-// installation with none.
-std::vector<std::filesystem::path> project_folders(const std::filesystem::path& root, std::error_code& error)
-{
-    std::vector<std::filesystem::path> folders;
-    // exists() clears the error for a path that is not there; is_directory()
-    // reports it as an error.
-    if (!std::filesystem::exists(root, error) && !error)
-        return folders;
-    std::filesystem::directory_iterator it(root, error);
-    for (const std::filesystem::directory_iterator end; !error && it != end; it.increment(error))
-        folders.push_back(it->path());
-    return folders;
-}
-
-// A project has a card once it has held a model, whatever it holds now: a
-// person who deleted every object can still go back to an earlier version.
-bool authored_head(const std::filesystem::path& project)
-{
-    std::ifstream head(project / "HEAD", std::ios::binary);
-    std::string content((std::istreambuf_iterator<char>(head)), std::istreambuf_iterator<char>());
-    if (content.empty()) return false;
-    const auto versions = nlohmann::json::parse(content).at("versions").get<std::vector<std::string>>();
-    return std::any_of(versions.rbegin(), versions.rend(), [&project](const std::string& id) {
-        std::ifstream manifest(project / "versions" / std::filesystem::u8path(id) / "manifest.json", std::ios::binary);
-        return manifest && !nlohmann::json::parse(manifest).at("objects").empty();
-    });
 }
 
 // The MD5 of a file's content; empty when it cannot be read.
@@ -318,6 +235,15 @@ void protect_saved_settings(const std::filesystem::path& metadata)
 ProjectAutosave::ProjectAutosave(Plater& plater, Agent::ProjectPersistence& persistence, IWorkspace& workspace,
                                  std::filesystem::path root)
     : m_plater(plater), m_persistence(persistence), m_workspace(workspace), m_root(std::move(root)),
+      m_saved_projects(m_root,
+                       [](std::function<void()> call) {
+                           if (wxTheApp != nullptr)
+                               wxGetApp().CallAfter(reported("reading the saved projects", std::move(call)));
+                       },
+                       [this] {
+                           if (m_projects_changed)
+                               m_projects_changed();
+                       }),
       m_next_probe(Clock::now()), m_last_edit(Clock::now()), m_last_semantic_edit(Clock::now())
 {
     m_subscription = m_workspace.subscribe([this](const WorkspaceChanged& change) {
@@ -537,6 +463,8 @@ void ProjectAutosave::adopt_project()
     if (id.empty())
         throw std::runtime_error("open project has no identity");
     m_store = std::make_unique<ProjectVersionStore>(m_root, id);
+    // The project left behind is listed from its files from now on.
+    m_saved_projects.refresh();
     m_last_capture_input.clear();
     m_seen_model_input.clear();
     m_inflight_capture_input.clear();
@@ -751,79 +679,63 @@ void ProjectAutosave::tick()
     }
 }
 
-std::optional<std::vector<ProjectAutosave::ManagedProject>> ProjectAutosave::projects(std::optional<std::filesystem::filesystem_error>* unreadable)
+std::optional<SavedProject> ProjectAutosave::open_project_card()
 {
     settle_before_reading();
     // Home can be opened before the first project switch. Render the current
     // project once here; the preview is independent of the frequent backups.
-    ensure_current_preview();
-    std::error_code listing;
-    const std::vector<std::filesystem::path> folders = project_folders(m_root, listing);
-    if (listing) {
-        BOOST_LOG_TRIVIAL(error) << "Local projects could not be listed: " << m_root.u8string() << ": " << system_message(listing);
+    // Not while another project loads: the view is then partly that one's.
+    if (!m_opening && !m_plater.is_loading_project())
+        ensure_current_preview();
+    if (!m_store)
+        return std::nullopt;
+    const auto folder = m_root / std::filesystem::u8path(m_store->project_id());
+    try {
+        // Off Home when its folder cannot be read, like any other project.
+        if (!ProjectVersionStore::held_model(folder))
+            return std::nullopt;
+        const auto versions = m_store->history();
+        if (versions.empty())
+            return std::nullopt;
+        const auto& version = versions.back();
+        const auto  source  = std::filesystem::u8path(version.source_path);
+        SavedProject project;
+        project.id          = m_store->project_id();
+        project.name        = !version.project_name.empty() ? version.project_name : source.stem().u8string();
+        project.updated_at  = version.created_at;
+        project.source_path = version.source_path;
+        project.store_path  = folder.u8string();
+        project.version     = version.id;
+        // The document in memory can be ahead of the file by the last few
+        // seconds of edits.
+        project.gcodes        = m_persistence.document().gcode_records();
+        project.thumbnail_url = saved_preview(folder, version.id);
+        return project;
+    } catch (const std::exception& error) {
+        BOOST_LOG_TRIVIAL(warning) << "Managed project unavailable: " << folder.u8string() << ": " << error.what();
+        return std::nullopt;
+    }
+}
+
+std::optional<std::vector<ProjectAutosave::ManagedProject>> ProjectAutosave::projects(std::optional<std::filesystem::filesystem_error>* unreadable)
+{
+    const auto& saved = m_saved_projects.contents();
+    if (saved && saved->unreadable) {
         if (unreadable != nullptr)
-            unreadable->emplace("The local projects folder could not be read", m_root, listing);
+            *unreadable = saved->unreadable;
         return std::nullopt;
     }
     std::vector<ManagedProject> result;
-    for (const auto& folder : folders) {
-        try {
-            // Inside the try: a project folder that cannot be read is skipped
-            // like any other unavailable project, not the whole list.
-            if (!std::filesystem::is_directory(folder) || !std::filesystem::exists(folder / "HEAD"))
-                continue;
-            if (!authored_head(folder))
-                continue;
-            const std::string id = folder.filename().u8string();
-            const auto add = [&result, &folder, &id](const ProjectVersionStore::Version& version,
-                                                     const Agent::ProjectStateDocument& document, bool readable) {
-                const auto source = std::filesystem::u8path(version.source_path);
-                const std::string name = !version.project_name.empty() ? version.project_name : source.stem().u8string();
-                ManagedProject project{id, name, version.created_at, version.source_path, folder.u8string()};
-                if (readable)
-                    project.gcodes = document.gcode_records();
-                try {
-                    project.thumbnail_url = saved_preview(folder, version.id);
-                    if (project.thumbnail_url.empty()) {
-                        // A project whose latest version was never rendered
-                        // here has no preview sidecar for it. Orca's original
-                        // 3MF thumbnail keeps its Home card useful until the
-                        // project is next opened and rendered locally.
-                        project.thumbnail_url = source_preview(version.source_path);
-                        if (!project.thumbnail_url.empty())
-                            write_preview(folder, version.id, project.thumbnail_url);
-                    }
-                } catch (const std::exception& error) {
-                    // A damaged preview must not hide an otherwise healthy
-                    // local project from Home.
-                    BOOST_LOG_TRIVIAL(warning) << "Local project preview unavailable: " << error.what();
-                }
-                result.push_back(std::move(project));
-            };
-            // The open project's document is the one in memory, which can be
-            // ahead of the file by the last few seconds of edits.
-            if (m_store && id == m_store->project_id()) {
-                const auto versions = m_store->history();
-                if (!versions.empty())
-                    add(versions.back(), m_persistence.document(), true);
-            } else {
-                ProjectVersionStore other(m_root, id);
-                const auto versions = other.history();
-                Agent::ProjectStateDocument document;
-                const bool readable = document.load(other.current_document()) == Agent::ProjectStateDocument::LoadResult::Loaded;
-                if (!versions.empty())
-                    add(versions.back(), document, readable);
-            }
-        } catch (const ChatRestoreInterrupted&) {
-            // Nothing recovers such a project yet, so it stays off Home.
-            report_unexpected_error("listing the saved projects", describe_current_exception());
-        } catch (const std::exception& error) {
-            BOOST_LOG_TRIVIAL(warning) << "Managed project unavailable: " << folder.u8string() << ": " << error.what();
-        }
-    }
-    std::sort(result.begin(), result.end(), [](const ManagedProject& a, const ManagedProject& b) {
-        return a.updated_at > b.updated_at;
-    });
+    if (saved)
+        result = saved->projects;
+    if (m_store)
+        result.erase(std::remove_if(result.begin(), result.end(),
+                                    [this](const ManagedProject& project) { return project.id == m_store->project_id(); }),
+                     result.end());
+    if (std::optional<ManagedProject> open = open_project_card())
+        result.insert(std::upper_bound(result.begin(), result.end(), *open,
+                                       [](const ManagedProject& a, const ManagedProject& b) { return a.updated_at > b.updated_at; }),
+                      std::move(*open));
     return result;
 }
 
@@ -986,6 +898,7 @@ bool ProjectAutosave::open_managed_project(const std::string& project_id)
         }
         discard_if_never_saved();
         m_store = std::move(target);
+        m_saved_projects.refresh();
         m_project_name = versions.back().project_name;
         m_opened_from = versions.back().opened_from;
         m_opened_digest = versions.back().opened_digest;
@@ -1072,10 +985,9 @@ void ProjectAutosave::ensure_current_preview()
         if (!has_subject)
             return;
         const auto png = GCodeThumbnails::compress_thumbnail(data, GCodeThumbnailsFormat::PNG);
-        if (!png || !png->data || png->size == 0 || png->size > kMaxPreviewBytes)
+        if (!png || !png->data)
             return;
-        write_preview(project, m_store->head_id(),
-                      "data:image/png;base64," + base64_encode(std::string(static_cast<const char*>(png->data), png->size)));
+        write_preview(project, m_store->head_id(), std::string(static_cast<const char*>(png->data), png->size));
     } catch (const std::exception& error) {
         // A preview is derived display data. A failed render or cache write
         // must not prevent opening the committed project.

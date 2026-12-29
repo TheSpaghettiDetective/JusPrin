@@ -2636,6 +2636,11 @@ msgid "Loading print history…"
 msgstr "Läser in utskriftshistorik…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Läser in projekt…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Lokal modell"

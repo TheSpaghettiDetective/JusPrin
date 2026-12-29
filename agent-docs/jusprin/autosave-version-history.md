@@ -100,16 +100,34 @@ and the next save retries it. A project folder that can no longer be read or
 written is such a failure: the version list is read once when the project
 opens and then kept in memory, so the Agent page and Version history keep
 working from it while every save is refused, and saving resumes on the next
-retry once the folder is available again. Home and Recent projects list
-projects by reading the projects folder. A project whose folder cannot be
-read is left out of the list, like a damaged one. If the projects folder
+retry once the folder is available again.
+
+Home, the File menu's Open recent and print tracking show the saved projects
+from one list kept in memory (`SavedProjects.hpp`). Reading it takes as long as
+the disk needs, so it is read on a thread of its own: at startup, when Home or
+the File menu is shown, when the window becomes active, and when the open
+project changes. It is only shown: opening a project reads that project's
+files, so a list that is behind opens nothing old. Home shows its
+printers meanwhile, and shows the projects once they are read. Never read the
+projects folder on the GUI thread for a list: a window frozen for a minute at
+startup makes WebView2 give up on the Agent page and Home. A later read opens
+only the projects whose files changed. The list takes no project's lock and
+writes nothing, so a project open in another window is listed too; opening it
+says that it is open there. The open project's card comes from memory. A
+project with no picture of its own gets the one in the `.3mf` it was opened
+from, looked for once in each run on another thread.
+
+A project whose folder cannot be read is left out of the list, like a damaged
+one. If the projects folder
 itself cannot be read, Home says the projects couldn't be loaded instead of
 showing an empty gallery, and keeps reading the folder while it is on
 screen, so the projects reappear once the folder is readable; the header's
 Recent projects menu says they couldn't be loaded. Opening a file while the
 projects folder cannot be read stops before anything is replaced, because
 whether the file was opened before cannot be told: a person is told so, and
-the Agent's `project_open` fails with `local_save_failed` saying why. Project replacement is blocked until the live
+the Agent's `project_open` fails with `local_save_failed` saying why.
+
+Project replacement is blocked until the live
 state is saved. Explicit export validates a temporary 3MF before replacing
 its destination.
 

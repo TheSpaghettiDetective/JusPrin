@@ -2627,6 +2627,11 @@ msgid "Loading print history…"
 msgstr "Įkeliama spausdinimo istorija…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Įkeliami projektai…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Vietinis modelis"

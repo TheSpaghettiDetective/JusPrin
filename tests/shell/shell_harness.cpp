@@ -907,6 +907,23 @@ private:
 #endif
 };
 
+// The saved projects as they are on disk now. The app reads them in the
+// background and shows what it read last, which here may be from before the
+// check changed them.
+std::optional<std::vector<Workspace::ProjectAutosave::ManagedProject>> read_saved_projects()
+{
+    Workspace::ProjectAutosave& autosave = *installed_shell()->autosave();
+    autosave.read_projects_now();
+    return autosave.projects();
+}
+
+// The same as Home lists them.
+Home::ProjectList read_home_projects()
+{
+    installed_shell()->autosave()->read_projects_now();
+    return installed_shell()->home_view()->backend().recent_projects();
+}
+
 // Managed project folders holding no saved state: what a blank project that
 // nothing was saved for would leave behind.
 std::vector<std::string> unsaved_project_folders()
@@ -2102,7 +2119,7 @@ public:
         check(home.agent_card == Home::HomeAgentCard::Doors, "home_offers_the_agent_doors");
         check(m_app.app_config->get("jusprin_onboarding", "status") == "completed", "fresh_example_finishes_onboarding");
         check(installed_shell()->autosave()->save_now(), "fresh_example_printer_choice_saved");
-        const auto before_opening = installed_shell()->autosave()->projects();
+        const auto before_opening = read_saved_projects();
         check(before_opening && before_opening->empty(), "printer_choice_on_empty_plate_lists_no_project");
 
         // A chat on an empty plate does not save the project, so it stays unlisted.
@@ -2115,7 +2132,7 @@ public:
         message.text       = "What can I print first?";
         document.append_message(document.active_conversation_id(), message, persistence().timestamp());
         check(installed_shell()->autosave()->save_now(), "chat_on_empty_plate_saved");
-        const auto with_chat = installed_shell()->autosave()->projects();
+        const auto with_chat = read_saved_projects();
         check(with_chat && with_chat->empty(), "chat_on_empty_plate_lists_no_project: " + std::to_string(with_chat ? with_chat->size() : 0));
     }
 
@@ -4069,7 +4086,7 @@ private:
         check(installed_shell()->autosave()->save_now(), "restart_seed_committed");
         Slic3r::set_backup_interval(1);
         Slic3r::backup_soon();
-        const auto home_projects = installed_shell()->home_view()->backend().recent_projects().projects;
+        const auto home_projects = read_home_projects().projects;
         check(std::any_of(home_projects.begin(), home_projects.end(), [id = document.project_id()](const auto& project) {
             return project.id == id;
         }), "home_lists_saved_local_project");
@@ -4090,7 +4107,7 @@ private:
         const auto preview_file = std::filesystem::path(data_dir()) / "jusprin" / "projects" /
                                   document.project_id() / "preview.json";
         const auto preview_time = std::filesystem::last_write_time(preview_file);
-        installed_shell()->home_view()->backend().recent_projects();
+        read_home_projects();
         check(std::filesystem::last_write_time(preview_file) == preview_time,
               "home_preview_cache_avoids_repeat_writes");
         Agent::ConversationMessage reply;
@@ -4198,7 +4215,7 @@ private:
             self->check(installed_shell()->status_row()->project_summary().BeforeFirst('\n') ==
                             wxString::FromUTF8("restart-source \xE2\x80\x94 ") + wxGetTranslation("Saved"),
                         "restart_title_uses_local_project_name_and_save_state");
-            const auto home_projects = installed_shell()->home_view()->backend().recent_projects().projects;
+            const auto home_projects = read_home_projects().projects;
             self->check(std::any_of(home_projects.begin(), home_projects.end(),
                 [&project_id](const auto& project) {
                     return project.id == project_id && project.name == "restart-source" &&
@@ -4263,7 +4280,7 @@ private:
         check(ids(autosave->history()) == ids(saved), "unavailable_storage_keeps_the_saved_version_list");
         // Home reads each project's folder; one it cannot read is left out
         // like any other unavailable project, not the whole list.
-        const auto listed = installed_shell()->home_view()->backend().recent_projects();
+        const auto listed = read_home_projects();
         check(listed.problem.empty() &&
                   std::none_of(listed.projects.begin(), listed.projects.end(),
                                [id = persistence().document().project_id()](const auto& project) { return project.id == id; }),
@@ -4344,7 +4361,7 @@ private:
                                   {"conversationId", persistence().document().active_conversation_id()}}.dump(2);
             SeenDialogs seen;
             const int   before = unexpected_errors_logged("listing the saved projects");
-            const auto  listed = installed_shell()->home_view()->backend().recent_projects();
+            const auto  listed = read_home_projects();
             wait_for([&] { return !seen.shown.empty(); }, std::chrono::seconds(5));
             std::cerr << "HARNESS INTERRUPTED RESTORE reported " << unexpected_errors_logged("listing the saved projects") - before
                       << ", dialogs " << seen.shown.size() << '\n';
@@ -4357,7 +4374,7 @@ private:
             std::filesystem::remove_all(interrupted);
         }
         auto folder = std::make_shared<UnavailableFolder>(std::filesystem::path(data_dir()) / "jusprin" / "projects");
-        const auto listed = installed_shell()->home_view()->backend().recent_projects();
+        const auto listed = read_home_projects();
         check(listed.projects.empty() && !listed.problem.empty(), "unavailable_projects_folder_is_reported");
         // The system refused to list it: Home's line says why, in the
         // system's words, and nothing is reported.
@@ -4399,7 +4416,7 @@ private:
         }, "unavailable_projects_folder_home_says_so", [self = shared_from_this(), folder, project_id]() mutable {
             // Home stays open: its own refresh has to notice the folder is back.
             folder.reset();
-            const auto listed = installed_shell()->home_view()->backend().recent_projects();
+            const auto listed = read_home_projects();
             self->check(listed.problem.empty() && std::any_of(listed.projects.begin(), listed.projects.end(),
                             [&project_id](const auto& project) { return project.id == project_id; }),
                         "unavailable_projects_folder_lists_again");
@@ -4413,7 +4430,7 @@ private:
                 std::ofstream(projects) << "not a folder";
                 std::string thrown;
                 try {
-                    installed_shell()->home_view()->backend().recent_projects();
+                    read_home_projects();
                 } catch (const std::exception& error) {
                     thrown = error.what();
                 }
@@ -4424,6 +4441,32 @@ private:
             }
             self->wait_for_home_projects([](const nlohmann::json& page) { return page.value("cards", 0) >= 1; },
                                          "unavailable_projects_folder_home_shows_the_project_again",
+                                         [self] { self->verify_projects_changed_elsewhere(); });
+        });
+    }
+
+    // Another window saves a project, or a person deletes a project's folder,
+    // while Home is on screen: Home follows once the person is back in this
+    // window.
+    void verify_projects_changed_elsewhere()
+    {
+        namespace stdfs = std::filesystem;
+        const stdfs::path release = stdfs::path(JUSPRIN_SOURCE_DIR) / "tests" / "data" / "jusprin_project_store" / "2.0.0";
+        const stdfs::path saved   = stdfs::directory_iterator(release)->path();
+        const stdfs::path project = stdfs::path(data_dir()) / "jusprin" / "projects" / saved.filename();
+        const auto back_in_the_window = [this] {
+            wxActivateEvent active(wxEVT_ACTIVATE, true);
+            m_frame->GetEventHandler()->ProcessEvent(active);
+        };
+        const auto shows_it = [](const nlohmann::json& page) { return page.value("text", "").find("20mmbox-LF") != std::string::npos; };
+        stdfs::copy(saved, project, stdfs::copy_options::recursive);
+        back_in_the_window();
+        wait_for_home_projects(shows_it, "home_shows_a_project_saved_elsewhere",
+                               [self = shared_from_this(), project, back_in_the_window, shows_it] {
+            stdfs::remove_all(project);
+            back_in_the_window();
+            self->wait_for_home_projects([shows_it](const nlohmann::json& page) { return page.value("cards", 0) >= 1 && !shows_it(page); },
+                                         "home_drops_a_project_deleted_elsewhere",
                                          [self] { self->verify_project_open_failures(); });
         });
     }
@@ -7669,7 +7712,7 @@ private:
     void verify_printer_window_problems()
     {
         using namespace std::chrono_literals;
-        const auto said = [this](const std::string& page, const std::string& picture) {
+        const auto said = [](const std::string& page, const std::string& picture) {
             DynamicPrintConfig config = wxGetApp().preset_bundle->printers.get_edited_preset().config;
             config.set_key_value("print_host_webui", new ConfigOptionString(page));
             auto* window = new Home::PrinterWindow("Printer window check", config);
@@ -12752,7 +12795,7 @@ private:
         blit_screen(m_frame->GetScreenRect(), "5-printer-menu");
         const std::string filament = ui_text(SetupCommands::current_filament().alias);
         click_row(menu, row);
-        const std::size_t home_before = installed_shell()->autosave()->projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{}).size();
+        const std::size_t home_before = read_saved_projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{}).size();
         answer_page_dialog(installed_shell()->agent_pane()->web_view().webview(), "6-dialog-from-printer-started", "Start",
                            [self = shared_from_this(), filament, home_before] {
             self->check(self->m_dialog_seen.rfind("Calibrate " + filament + " on " + kCalibrationPrinter + "? ", 0) == 0,
@@ -12799,7 +12842,7 @@ private:
                     std::cout << "HARNESS NOTE project_name_after_generate " << name << " / home "
                               << installed_shell()->autosave()->project_name() << std::endl;
                     installed_shell()->autosave()->save_now();
-                    const auto projects = installed_shell()->autosave()->projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{});
+                    const auto projects = read_saved_projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{});
                     self->check(projects.size() == home_before + 1, "calibration_leaves_one_project_on_home");
                     std::cout << "HARNESS NOTE home_projects " << home_before << " -> " << projects.size() << std::endl;
                     const auto plates = self->m_workspace_adapter().snapshot().plates;
@@ -12869,7 +12912,7 @@ private:
     // again. Then Undo on the receipt from before takes the save back.
     void calibration_reopened_later()
     {
-        const auto projects = installed_shell()->autosave()->projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{});
+        const auto projects = read_saved_projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{});
         const auto id_of    = [&projects](const std::string& name) {
             const auto found = std::find_if(projects.begin(), projects.end(), [&name](const auto& project) { return project.name == name; });
             return found == projects.end() ? std::string() : found->id;
@@ -12944,7 +12987,7 @@ private:
         send_page_message(Agent::Protocol::kUserMessage, "calibration-second-reading",
                           {{"clientMessageId", "calibration-second-reading-c"}, {"text", CalibrationAgent::kPhotoText}});
         wait_until([readings, before] { return readings() > before; }, "calibration_proposes_again", [self = shared_from_this()] {
-            const auto projects = installed_shell()->autosave()->projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{});
+            const auto projects = read_saved_projects().value_or(std::vector<Workspace::ProjectAutosave::ManagedProject>{});
             const auto id_of    = [&projects](const std::string& name) {
                 const auto found = std::find_if(projects.begin(), projects.end(), [&name](const auto& project) { return project.name == name; });
                 return found == projects.end() ? std::string() : found->id;
@@ -12996,7 +13039,7 @@ private:
     {
         m_frame->select_tab(TAB_ID_HOME);
         wait_until([] { return installed_shell()->home_view()->IsShown(); }, "calibration_home_shows", [self = shared_from_this()] {
-            const auto projects = installed_shell()->home_view()->backend().recent_projects().projects;
+            const auto projects = read_home_projects().projects;
             const auto test     = std::find_if(projects.begin(), projects.end(),
                                                [](const auto& project) { return project.name == CalibrationAgent::kTestProject; });
             self->check(test != projects.end() && test->status_text == "Draft", "calibration_test_is_an_ordinary_project_on_home");
@@ -15734,7 +15777,7 @@ private:
             self->blank_attachment();
             self->check(self->project_folders().size() == 1, "blank_attachment_has_a_folder");
             self->check(self->unsaved_folder_count() == 1, "blank_attachment_folder_is_not_saved");
-            const auto with_attachment = autosave->projects();
+            const auto with_attachment = read_saved_projects();
             self->check(with_attachment && with_attachment->empty(), "blank_attachment_has_no_card");
             self->check(self->m_plater->new_project(true, true) != wxID_CANCEL, "blank_replaced_by_new_project");
             self->check(autosave->save_now(), "blank_replaced_save_succeeds");
@@ -15763,19 +15806,19 @@ private:
             std::ifstream state_file((folder / "current-state.json").string());
             const auto state = nlohmann::json::parse(state_file).at("state");
             self->check(state.at("conversations").front().at("messages").size() == 1, "model_project_keeps_the_chat");
-            auto listed = autosave->projects();
+            auto listed = read_saved_projects();
             self->check(listed && listed->size() == 1, "model_project_has_a_card");
 
             // Saved stays saved, with its card, when the plate is emptied.
             self->m_plater->delete_all_objects_from_model();
             self->check(self->m_plater->model().objects.empty(), "saved_project_emptied");
             self->check(autosave->save_now(), "emptied_project_saves");
-            listed = autosave->projects();
+            listed = read_saved_projects();
             self->check(listed && listed->size() == 1, "emptied_project_keeps_its_card");
             self->check(self->m_plater->new_project(true, true) != wxID_CANCEL, "emptied_project_replaced");
             self->check(autosave->save_now(), "emptied_project_replaced_save_succeeds");
             self->check(fs::exists(folder / "HEAD"), "emptied_project_stays_on_disk");
-            listed = autosave->projects();
+            listed = read_saved_projects();
             self->check(listed && listed->size() == 1, "emptied_project_card_survives_leaving");
 
             // A saved empty project from an earlier build never held a model.
@@ -15783,7 +15826,7 @@ private:
             fs::create_directories(old / "versions" / "v-1");
             std::ofstream(old.string() + "/HEAD") << R"({"schema":1,"current":"v-1","versions":["v-1"]})";
             std::ofstream((old / "versions" / "v-1" / "manifest.json").string()) << R"({"objects":[]})";
-            listed = autosave->projects();
+            listed = read_saved_projects();
             self->check(listed && listed->size() == 1, "old_empty_project_has_no_card");
             self->verify_blank_folder_across_classic_view();
         });
@@ -15892,7 +15935,7 @@ private:
     {
         check(installed_shell()->autosave()->save_now(), "blank_save_succeeds_" + step);
         check(project_folders().empty(), "blank_saves_nothing_" + step + ": " + project_folder_names());
-        const auto listed = installed_shell()->autosave()->projects();
+        const auto listed = read_saved_projects();
         check(listed && listed->empty(), "blank_has_no_card_" + step);
     }
 
@@ -16168,7 +16211,7 @@ private:
             wxMenuItem* recent_item = labelled(menus->file_menu(), _L("Open recent"));
             wxMenu*     recent      = recent_item != nullptr ? recent_item->GetSubMenu() : nullptr;
             std::optional<std::size_t> row;
-            if (const auto saved = autosave->projects())
+            if (const auto saved = read_saved_projects())
                 for (std::size_t at = 0; at < saved->size() && !row; ++at)
                     if ((*saved)[at].id == before_new)
                         row = at;

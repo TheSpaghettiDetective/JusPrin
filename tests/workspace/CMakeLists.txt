@@ -25,6 +25,18 @@ orcaslicer_copy_test_dlls(setting_display_tests)
 orcaslicer_discover_tests(setting_display_tests)
 
 if (SLIC3R_GUI)
+    # The project store's sources use libslic3r's Model and 3MF reader and the
+    # chat document, so this links the GUI library, but opens no window.
+    add_executable(saved_projects_tests test_saved_projects.cpp)
+    target_compile_definitions(saved_projects_tests PRIVATE
+        JUSPRIN_SOURCE_DIR=R"\(${CMAKE_SOURCE_DIR}\)"
+    )
+    target_include_directories(saved_projects_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(saved_projects_tests PRIVATE test_common libslic3r_gui libslic3r Catch2::Catch2WithMain)
+    jusprin_copy_python_runtime(saved_projects_tests)
+    orcaslicer_copy_test_dlls(saved_projects_tests)
+    orcaslicer_discover_tests(saved_projects_tests)
+
     add_executable(workspace_adapter_integration_harness
         real_adapter_harness.cpp
     )
@@ -37,6 +49,8 @@ if (SLIC3R_GUI)
     )
     target_link_libraries(workspace_adapter_integration_harness PRIVATE libslic3r_gui)
     jusprin_copy_python_runtime(workspace_adapter_integration_harness)
+    # Both copy the Python runtime into this folder, so not at the same time.
+    add_dependencies(workspace_adapter_integration_harness saved_projects_tests)
     # As OrcaSlicer's GUI tests do: its precompiled header brings in wx before
     # libslic3r, whose OCCT headers define NOUSER on Windows and hide part of
     # commctrl.h from wx.

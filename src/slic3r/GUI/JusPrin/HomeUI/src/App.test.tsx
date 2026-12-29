@@ -144,6 +144,20 @@ describe('Home', () => {
     expect(screen.getByText('Garage bracket')).toBeInTheDocument();
   });
 
+  it('says the projects are loading rather than showing an empty gallery', () => {
+    const host = start();
+    host.deliver('state', state({ projects: [], projectsLoading: true }));
+    expect(screen.getByRole('status')).toHaveTextContent('Loading projects…');
+    expect(screen.queryByText('Drop a model or project to start')).not.toBeInTheDocument();
+    expect(screen.queryByText(/No projects match/)).not.toBeInTheDocument();
+    // Opening a file does not wait for them.
+    fireEvent.click(screen.getByRole('button', { name: 'Open…' }));
+    expect(host.lastOfType('open_file')).toBeDefined();
+    host.deliver('state', state());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText('Garage bracket')).toBeInTheDocument();
+  });
+
   it('waits for the host rather than showing an empty gallery', () => {
     const host = new MockHost();
     render(<App getTransport={() => host.transport} />);

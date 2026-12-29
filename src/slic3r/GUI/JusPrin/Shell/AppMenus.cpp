@@ -31,6 +31,7 @@
 #include <wx/utils.h>
 
 #include <algorithm>
+#include <optional>
 #include <stdexcept>
 
 namespace Slic3r::GUI::JusPrin {
@@ -208,6 +209,8 @@ void AppMenus::install()
     m_printer = printer;
 
     m_file->Bind(wxEVT_MENU_OPEN, &AppMenus::on_file_menu_open, this);
+    // Off until there is a project: at startup they are still being read.
+    m_recent_item->Enable(false);
     fill_open_recent();
     // MainFrame's own key hook takes these shortcuts for OrcaSlicer's
     // commands, and the handler bound last runs first. The shell installs
@@ -231,6 +234,7 @@ void AppMenus::uninstall()
         for (const auto& [id, project] : m_recent_projects)
             m_recent->Unbind(wxEVT_MENU, &AppMenus::on_recent, this, id);
     m_recent_projects.clear();
+    m_recent_shown.clear();
     for (const auto& [menu, id] : m_bound) {
         menu->Unbind(wxEVT_MENU, &AppMenus::on_command, this, id);
         m_frame.Unbind(wxEVT_UPDATE_UI, &AppMenus::on_update_ui, this, id);
@@ -602,29 +606,36 @@ wxMenu* AppMenus::build_printer()
     return menu;
 }
 
-// The saved projects as Home lists them, newest first. Read when File opens,
-// not on every update: reading the store touches each project's folder.
+// The saved projects as Home lists them, newest first, from the list kept in
+// memory: filled when File opens and when a read finds the list different.
 void AppMenus::fill_open_recent()
 {
+    Workspace::ProjectAutosave* autosave = m_shell.autosave();
+    const auto projects = autosave != nullptr ? autosave->projects() : std::nullopt;
+    std::vector<RecentProject> recent;
+    if (projects)
+        for (const auto& project : *projects) {
+            if (recent.size() == kRecentProjects)
+                break;
+            wxString name = project.name.empty() || project.name == _u8L("Untitled") ? _L("Untitled project")
+                                                                                     : wxString::FromUTF8(project.name);
+            name.Replace("&", "&&");
+            recent.push_back({project.id, name});
+        }
+    // Rows that stay as they are are left alone: the menu may be open.
+    if (recent == m_recent_shown)
+        return;
+    m_recent_shown = std::move(recent);
     for (const auto& [id, project] : m_recent_projects)
         m_recent->Unbind(wxEVT_MENU, &AppMenus::on_recent, this, id);
     m_recent_projects.clear();
     while (m_recent->GetMenuItemCount() > 0)
         m_recent->Destroy(m_recent->FindItemByPosition(0));
-
-    Workspace::ProjectAutosave* autosave = m_shell.autosave();
-    const auto projects = autosave != nullptr ? autosave->projects() : std::nullopt;
-    if (projects)
-        for (const auto& project : *projects) {
-            if (m_recent_projects.size() == kRecentProjects)
-                break;
-            wxString name = project.name.empty() || project.name == _u8L("Untitled") ? _L("Untitled project")
-                                                                                     : wxString::FromUTF8(project.name);
-            name.Replace("&", "&&");
-            wxMenuItem* item = m_recent->Append(wxID_ANY, name);
-            m_recent->Bind(wxEVT_MENU, &AppMenus::on_recent, this, item->GetId());
-            m_recent_projects.emplace(item->GetId(), project.id);
-        }
+    for (const RecentProject& project : m_recent_shown) {
+        wxMenuItem* item = m_recent->Append(wxID_ANY, project.name);
+        m_recent->Bind(wxEVT_MENU, &AppMenus::on_recent, this, item->GetId());
+        m_recent_projects.emplace(item->GetId(), project.id);
+    }
     m_recent_item->Enable(!m_recent_projects.empty());
 }
 
@@ -676,6 +687,9 @@ void AppMenus::on_update_off_home(wxUpdateUIEvent& event)
 void AppMenus::on_file_menu_open(wxMenuEvent& event)
 {
     fill_open_recent();
+    // Another window may have saved since: found out for the next time.
+    if (Workspace::ProjectAutosave* autosave = m_shell.autosave())
+        autosave->refresh_projects();
     event.Skip();
 }
 

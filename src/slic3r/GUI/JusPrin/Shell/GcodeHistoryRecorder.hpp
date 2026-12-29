@@ -66,7 +66,8 @@ public:
     void listen_to_print_host_queue() { hook_print_host_queue(); }
 
     // Each saved project's id and its G-code records, the open one included.
-    using ProjectRecords = std::function<std::vector<std::pair<std::string, std::vector<Agent::GcodeRecord>>>()>;
+    // Nothing until the saved projects have been read after startup.
+    using ProjectRecords = std::function<std::optional<std::vector<std::pair<std::string, std::vector<Agent::GcodeRecord>>>>()>;
 
     GcodeHistoryRecorder(Plater& plater, Agent::ProjectPersistence& persistence, Workspace::IWorkspace& workspace,
                          std::filesystem::path managed_root, ProjectRecords project_records);

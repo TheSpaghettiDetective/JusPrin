@@ -34,6 +34,7 @@ public:
 
     // Reads. Called whenever Home is shown or asks for state.
     virtual bool                      dark() const              = 0;
+    // As last read; each call also has them read again in the background.
     virtual ProjectList               recent_projects() const   = 0;
     virtual std::vector<PrinterEntry> printers() const          = 0;
     virtual Snapshot::Onboarding onboarding()                   = 0;

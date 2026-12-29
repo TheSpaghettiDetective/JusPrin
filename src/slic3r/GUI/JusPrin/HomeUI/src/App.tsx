@@ -237,7 +237,7 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
 
   // Nothing saved yet: the gallery is one drop target that carries the two
   // actions itself, so the header has none and Open… stays the only primary.
-  const firstRun = !state.projectsProblem && state.projects.length === 0;
+  const firstRun = !state.projectsProblem && !state.projectsLoading && state.projects.length === 0;
   // The printer the first launch set up when the person skipped choosing one.
   const noPrinterYet = state.printers.some((printer) => printer.assumed);
   const firstPrinter = state.printers[0]?.name;
@@ -268,7 +268,7 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
           <header className="gallery-header">
             <span className="gallery-title">
               <span className="section-label"><Trans>Projects</Trans></span>
-              {!state.projectsProblem && <span className="section-count">{state.projects.length}</span>}
+              {!state.projectsProblem && !state.projectsLoading && <span className="section-count">{state.projects.length}</span>}
             </span>
             {!firstRun && (
               <div className="gallery-actions">
@@ -339,7 +339,8 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
                   />
                 ))}
               </div>
-              {shown.length === 0 && <p className="empty"><Trans>No projects match “{typed}”.</Trans></p>}
+              {state.projectsLoading && <p className="empty projects-loading" role="status"><Trans>Loading projects…</Trans></p>}
+              {shown.length === 0 && !state.projectsLoading && <p className="empty"><Trans>No projects match “{typed}”.</Trans></p>}
             </>
           )}
         </main>

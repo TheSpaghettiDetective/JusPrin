@@ -2624,6 +2624,11 @@ msgid "Loading print history…"
 msgstr "印刷履歴を読み込み中…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "プロジェクトを読み込み中…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "ローカルモデル"

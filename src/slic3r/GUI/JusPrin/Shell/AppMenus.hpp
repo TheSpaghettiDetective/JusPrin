@@ -59,6 +59,10 @@ public:
     // import key (Cmd/Ctrl+I unless rebound) to its Import.
     bool run_shortcut(const wxKeyEvent& event);
 
+    // Open recent's rows. The shell calls it when the list of saved projects
+    // changed.
+    void fill_open_recent();
+
     // For the integration harness.
     wxMenu* file_menu() const { return m_file; }
     wxMenu* view_menu() const { return m_view; }
@@ -95,7 +99,6 @@ private:
     void open_about_from(wxMenu* menu);
     wxMenu* build_print();
     wxMenu* build_printer();
-    void    fill_open_recent();
 
     void on_char_hook(wxKeyEvent& event);
     void on_command(wxCommandEvent& event);
@@ -133,6 +136,13 @@ private:
     wxMenuItem* m_recent_item{nullptr};
     int         m_new_project{0}, m_open{0}, m_save{0}, m_export_project{0}, m_slice{0};
     std::map<int, std::string> m_recent_projects; // item id -> project id
+    struct RecentProject
+    {
+        std::string id;
+        wxString    name; // the row's label
+        bool operator==(const RecentProject& other) const { return id == other.id && name == other.name; }
+    };
+    std::vector<RecentProject> m_recent_shown; // the rows Open recent has now
 };
 
 } // namespace Slic3r::GUI::JusPrin

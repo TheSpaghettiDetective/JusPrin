@@ -88,6 +88,14 @@ struct HarnessState
     std::string crash_stage;
 };
 
+// The saved projects as they are on disk now, not as the app last read them
+// in the background.
+std::optional<std::vector<ProjectAutosave::ManagedProject>> read_saved_projects(ProjectAutosave& autosave)
+{
+    autosave.read_projects_now();
+    return autosave.projects();
+}
+
 std::size_t object_count(const WorkspaceSnapshot& snapshot)
 {
     std::set<ObjectId> ids;
@@ -1631,14 +1639,14 @@ private:
             return;
         const auto root = std::filesystem::path(data_dir()) / "jusprin" / "projects";
         check(!std::filesystem::exists(root), "first_run_has_no_projects_folder");
-        const auto projects = autosave->projects();
+        const auto projects = read_saved_projects(*autosave);
         check(projects && projects->empty(), "first_run_lists_no_projects");
         const auto matches = autosave->projects_for_source(std::string(JUSPRIN_SOURCE_DIR) + "/tests/data/test_stl/ASCII/20mmbox-LF.stl");
         check(matches.empty(), "first_run_source_matches_no_projects");
 
         std::filesystem::create_directories(root.parent_path());
         std::ofstream(root, std::ios::binary) << "not a folder";
-        check(!autosave->projects(), "projects_file_instead_of_folder_is_unreadable");
+        check(!read_saved_projects(*autosave), "projects_file_instead_of_folder_is_unreadable");
         std::filesystem::remove(root);
     }
 
@@ -2817,7 +2825,7 @@ private:
         const std::string initial_version = autosave->current_version();
         const std::string initial_layer_height = m_app.preset_bundle->prints.get_edited_preset().config.opt_serialize("layer_height");
         bool found_metadata = false;
-        const auto saved_projects = autosave->projects().value();
+        const auto saved_projects = read_saved_projects(*autosave).value();
         for (const auto& project : saved_projects) {
             const auto metadata = std::filesystem::u8path(project.store_path) / "versions" /
                                   autosave->current_version() / "metadata.3mf";
@@ -2967,7 +2975,7 @@ private:
 #ifndef _WIN32
         namespace stdfs = std::filesystem;
         const std::string name = "Exalta\xC3\xA7\xC3\xA3o: 24.11.2026";
-        const auto projects = autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{});
+        const auto projects = read_saved_projects(autosave).value_or(std::vector<ProjectAutosave::ManagedProject>{});
         check(!projects.empty(), "raw_object_name_store_root_found");
         if (projects.empty())
             return;
@@ -3139,7 +3147,7 @@ private:
     void verify_released_project_store(ProjectAutosave& autosave)
     {
         namespace stdfs = std::filesystem;
-        const auto projects = autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{});
+        const auto projects = read_saved_projects(autosave).value_or(std::vector<ProjectAutosave::ManagedProject>{});
         check(!projects.empty(), "released_store_root_found");
         if (projects.empty())
             return;
@@ -3207,7 +3215,7 @@ private:
         auto* shell = Slic3r::GUI::JusPrin::installed_shell();
         const std::string start = shell->persistence()->document().project_id();
         std::string target;
-        for (const auto& managed : autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{}))
+        for (const auto& managed : read_saved_projects(autosave).value_or(std::vector<ProjectAutosave::ManagedProject>{}))
             if (managed.id != start) {
                 target = managed.id;
                 break;
@@ -3235,7 +3243,7 @@ private:
     // The saved project holding `version`, or nothing.
     std::string project_with_version(ProjectAutosave& autosave, const std::string& version)
     {
-        for (const auto& managed : autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{}))
+        for (const auto& managed : read_saved_projects(autosave).value_or(std::vector<ProjectAutosave::ManagedProject>{}))
             if (std::filesystem::is_directory(std::filesystem::u8path(managed.store_path) / "versions" / version))
                 return managed.id;
         return {};
@@ -3435,7 +3443,7 @@ private:
     // setting as its project_settings.config holds it.
     std::string saved_project_setting(ProjectAutosave& autosave, const std::string& project, const std::string& key)
     {
-        for (const auto& managed : autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{})) {
+        for (const auto& managed : read_saved_projects(autosave).value_or(std::vector<ProjectAutosave::ManagedProject>{})) {
             if (managed.name != project)
                 continue;
             std::filesystem::path newest;
@@ -3496,7 +3504,7 @@ private:
             check(autosave.save_now(), label + "_calibration_project_saved");
             const auto home = [&autosave] {
                 std::set<std::string> ids;
-                for (const auto& managed : autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{}))
+                for (const auto& managed : read_saved_projects(autosave).value_or(std::vector<ProjectAutosave::ManagedProject>{}))
                     ids.insert(managed.id);
                 return ids;
             };
@@ -3553,7 +3561,7 @@ private:
                       << " end=" << applied.end << " step=" << applied.step << " messages=" << made.messages.size()
                       << " filament_dirty=" << listed(filaments.current_dirty_options()) << '\n';
             // The test is the one project of its name, saved under it.
-            const auto projects = autosave.projects().value_or(std::vector<ProjectAutosave::ManagedProject>{});
+            const auto projects = read_saved_projects(autosave).value_or(std::vector<ProjectAutosave::ManagedProject>{});
             check(std::count_if(projects.begin(), projects.end(),
                                 [&name](const auto& managed) { return managed.name == name; }) == 1,
                   label + "_one_project_for_the_test");

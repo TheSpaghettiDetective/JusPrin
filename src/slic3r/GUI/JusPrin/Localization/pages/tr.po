@@ -2627,6 +2627,11 @@ msgid "Loading print history…"
 msgstr "Baskı geçmişi yükleniyor…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Projeler yükleniyor…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Yerel model"

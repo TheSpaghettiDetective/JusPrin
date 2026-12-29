@@ -9,6 +9,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -76,6 +77,21 @@ public:
         nlohmann::json regions; // the version's own
         bool empty{false};
     };
+
+    // What a list shows of a saved project.
+    struct Summary
+    {
+        Version     version;  // the latest
+        std::string document; // the project document as last published
+    };
+    // Reads it while the project stays closed: nothing is locked, recovered,
+    // flushed or written, so the project can be opened or saved meanwhile, by
+    // this window or another. Any thread. Nothing for a project that never
+    // held a model; throws for one that could not be opened.
+    static std::optional<Summary> read_summary(const std::filesystem::path& project);
+    // A project has a card once it has held a model, whatever it holds now: a
+    // person who deleted every object can still go back to an earlier version.
+    static bool held_model(const std::filesystem::path& project);
 
     ProjectVersionStore(std::filesystem::path root, std::string project_id);
     ~ProjectVersionStore();

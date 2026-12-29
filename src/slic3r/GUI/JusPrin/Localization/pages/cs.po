@@ -2625,6 +2625,11 @@ msgid "Loading print history…"
 msgstr "Načítání historie tisku…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Načítání projektů…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Lokální model"

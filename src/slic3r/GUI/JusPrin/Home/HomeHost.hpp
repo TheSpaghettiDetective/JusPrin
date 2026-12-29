@@ -89,7 +89,8 @@ private:
     std::vector<PrinterEntry> ordered_printers() const;
     void     send_state(Snapshot snapshot);
     void     send(const std::string& type, const nlohmann::json& payload, const std::string& correlation = {});
-    nlohmann::json history_payload();
+    // The Print history's entries, once the projects have been read.
+    void     send_history(const std::string& correlation);
 
     IHomeBackend&      m_backend;
     Send               m_send;

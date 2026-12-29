@@ -670,6 +670,17 @@ body {
   color: var(--text-secondary);
 }
 
+/* Reading the projects usually takes a moment, too short to say anything
+   about: the line shows only once it takes longer. */
+.projects-loading {
+  animation: projects-loading 0s 0.5s both;
+}
+
+@keyframes projects-loading {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
 /* The design system's field and select, at the header's 26 DIP. The field
    draws the focus ring around itself, not around the bare input inside it. */
 .gallery-search {

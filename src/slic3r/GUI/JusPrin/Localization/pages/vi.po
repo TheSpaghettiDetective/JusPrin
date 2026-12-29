@@ -2623,6 +2623,11 @@ msgid "Loading print history…"
 msgstr "Đang tải lịch sử in…"
 
 # AI Translated
+#: ../HomeUI/src/App.tsx
+msgid "Loading projects…"
+msgstr "Đang tải dự án…"
+
+# AI Translated
 #: src/components/LocalModelGroup.tsx
 msgid "Local model"
 msgstr "Mô hình cục bộ"
