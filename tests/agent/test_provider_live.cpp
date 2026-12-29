@@ -307,8 +307,8 @@ TEST_CASE("OpenRouter honours the instructions with the project tools offered, s
     const json body = json::parse(sent.front().body);
     CHECK(body["parallel_tool_calls"] == true);
     CHECK(std::any_of(body["tools"].begin(), body["tools"].end(), [](const json& tool) { return tool["strict"] == true; }));
-    // Every tool the project chat offers went with it.
-    CHECK(body["tools"].size() == JusPrinTest::project_chat_tool_names().size());
+    // Every tool the project chat offers went with it, and the provider's own web search.
+    CHECK(body["tools"].size() == JusPrinTest::project_chat_tool_names().size() + 1);
     // Honoured: the instructions, not the person, decided the words.
     CHECK(turn.text.find("PINEAPPLE") != std::string::npos);
     CHECK(usage.size() == 1);
@@ -459,7 +459,8 @@ TEST_CASE("Anthropic honours the instructions with the project tools offered, st
     REQUIRE_FALSE(turn.error);
     REQUIRE(turn.completed);
     const json body = json::parse(sent.front().body);
-    CHECK(body["tools"].size() == JusPrinTest::project_chat_tool_names().size());
+    // Every tool the project chat offers, and the provider's own web search.
+    CHECK(body["tools"].size() == JusPrinTest::project_chat_tool_names().size() + 1);
     CHECK(std::any_of(body["tools"].begin(), body["tools"].end(), [](const json& tool) { return tool["strict"] == true; }));
     for (const char* keyword : {"\"minimum\":", "\"maximum\":", "\"minLength\":", "\"maxLength\":", "\"maxItems\":"})
         CHECK(body["tools"].dump().find(keyword) == std::string::npos);
