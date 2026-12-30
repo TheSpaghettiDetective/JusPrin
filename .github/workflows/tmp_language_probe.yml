@@ -1,0 +1,26 @@
+# Temporary: starts the published JusPrin 2.1.6 twice, in the same or different languages.
+name: Language probe (temporary)
+on:
+  push:
+    branches: ['claude/project-thread-8am2f7']
+permissions:
+  contents: read
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { first: es_ES, second: es_ES, mode: together }
+          - { first: es_ES, second: gl_ES, mode: together }
+          - { first: en_US, second: ca, mode: together }
+          - { first: es_ES, second: gl_ES, mode: after }
+          - { first: en_US, second: de_DE, mode: together }
+          - { first: gl_ES, second: gl_ES, mode: together }
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/tmp }
+      - run: .\scripts\tmp\language-probe.ps1 -First ${{ matrix.first }} -Second ${{ matrix.second }} -Mode ${{ matrix.mode }}
+        shell: pwsh
