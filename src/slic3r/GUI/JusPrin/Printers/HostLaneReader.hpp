@@ -1,7 +1,7 @@
 #pragma once
 
 // Reads whether a named printer's print host answers, and what a Moonraker
-// host says about its printer -- what it is doing, its last job, its camera
+// host or a Flashforge's local API says about its printer -- what it is doing, its last job, its camera
 // and what its multi-filament unit holds -- off the UI thread, and keeps the
 // latest reading for Home's printer cards, the header's printer menu and the
 // printer conversation. Only printers connected to a print host are read; the

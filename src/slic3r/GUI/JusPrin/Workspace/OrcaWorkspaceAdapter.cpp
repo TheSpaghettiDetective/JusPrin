@@ -2525,6 +2525,24 @@ std::vector<PrinterDevice> OrcaWorkspaceAdapter::printers() const
                     device.observed_at_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                                                 status->last_connected->time_since_epoch())
                                                 .count();
+                // What the host says of its job, its heat and its filament,
+                // which Orca's device entry for it never hears.
+                if (status->klipper) {
+                    const Printers::KlipperState& state = *status->klipper;
+                    if (device.activity == "printing" || device.activity == "paused") {
+                        if (state.progress)
+                            device.progress_percent = static_cast<int>(*state.progress * 100.);
+                        device.job = state.filename;
+                    }
+                    device.nozzle_temperature = state.nozzle_temperature;
+                    device.bed_temperature    = state.bed_temperature;
+                }
+                if (status->loaded)
+                    for (const Printers::HostLane& lane : *status->loaded) {
+                        device.materials.push_back(lane.material);
+                        device.material_types.push_back(lane.material);
+                        device.material_colours.push_back(lane.colour);
+                    }
             }
         for (const auto& spool : found.spools) {
             device.materials.push_back(spool.name);

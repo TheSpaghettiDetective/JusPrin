@@ -67,6 +67,9 @@ struct KlipperState
     std::string           message;        // print_stats.message: why a print stopped or paused
     double                print_duration{0.}; // seconds spent printing, pauses left out
     std::optional<double> progress;           // display_status.progress, 0 to 1
+    // Degrees Celsius now. Only a Flashforge's reading gives them.
+    std::optional<double> nozzle_temperature;
+    std::optional<double> bed_temperature;
 };
 
 // The body of that query; nothing when the body is not its reply.
@@ -115,8 +118,8 @@ HostActivity host_activity(const KlipperState& state);
 // What one attempt to read a host found.
 struct HostReading
 {
-    // The host answered: as Moonraker does, for a Moonraker host; with any
-    // HTTP reply at its page, for any other.
+    // The host answered: as Moonraker does, for a Moonraker host; at its local
+    // API, for a Flashforge; with any HTTP reply at its page, for any other.
     bool reached{false};
     // What is loaded, when the host said: empty for a unit with nothing loaded
     // and for a printer with no unit alike -- both are the printer saying
@@ -129,16 +132,24 @@ struct HostReading
     std::optional<HostCamera>   camera;
     // What came back instead, for the log, when it did not answer.
     std::string failure;
-    // Moonraker answered, refusing the app's key (401 or 403).
+    // Moonraker answered, refusing the app's key (401 or 403), or a Flashforge
+    // refusing its serial number or access code.
     bool key_refused{false};
 };
+
+// The body of a Flashforge's reply to POST :8898/detail, its local API. What
+// the printer is doing is put in Klipper's words, which the card, the menu and
+// the printer list already read. A status that is none of ready, printing or
+// paused -- busy, heating, calibrating, in error -- leaves `klipper` absent:
+// the printer is there, and no claim is made about what it is doing.
+HostReading parse_flashforge_detail(const std::string& body);
 
 enum class HostLink { Checking, Reachable, Unreachable };
 
 struct HostStatus
 {
     HostLink                             link{HostLink::Checking};
-    // While Unreachable: the last attempt was Moonraker refusing the key.
+    // While Unreachable: the last attempt was the host refusing the key.
     bool                                 key_refused{false};
     // Only while Reachable, and only when the host said.
     std::optional<std::vector<HostLane>> loaded;

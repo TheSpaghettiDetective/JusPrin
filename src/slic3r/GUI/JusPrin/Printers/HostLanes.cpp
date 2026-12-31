@@ -248,6 +248,99 @@ std::optional<HostCamera> parse_webcams(const std::string& body, const std::stri
     return std::nullopt;
 }
 
+HostReading parse_flashforge_detail(const std::string& body)
+{
+    HostReading reading;
+    const auto  reply = parse(body);
+    if (!reply) {
+        reading.failure = "Flashforge's local API sent a reply that is not a JSON object";
+        return reading;
+    }
+    // The request carries nothing but the serial number and the access code,
+    // so an error is the printer refusing one of them, with HTTP 200: "SN is
+    // different".
+    if (const double code = number_field(*reply, "code"); code != 0.) {
+        reading.failure     = "Flashforge's local API answered error " + std::to_string(static_cast<int>(code)) + ": " + string_field(*reply, "message");
+        reading.key_refused = true;
+        return reading;
+    }
+    const auto found = reply->find("detail");
+    if (found == reply->end() || !found->is_object()) {
+        reading.failure = "Flashforge's local API sent a reply without the printer's details";
+        return reading;
+    }
+    const json& detail = *found;
+    reading.reached    = true;
+
+    // The values FlashForge's own slicer lists for `status` (FlashNetwork.h),
+    // grouped as it words them (FFUtils::convertStatus).
+    const std::string status = string_field(detail, "status");
+    std::string       print;
+    if (status == "printing" || status == "canceling")
+        print = "printing";
+    else if (status == "pause" || status == "pausing")
+        print = "paused";
+    else if (status == "ready" || status == "completed" || status == "cancel")
+        print = "standby";
+    if (!print.empty()) {
+        KlipperState state;
+        state.klippy         = "ready";
+        state.print          = print;
+        state.filename       = string_field(detail, "printFileName");
+        state.print_duration = number_field(detail, "printDuration");
+        const auto number    = [&detail](const char* key) -> std::optional<double> {
+            const auto value = detail.find(key);
+            return value != detail.end() && value->is_number() ? std::optional<double>(value->get<double>()) : std::nullopt;
+        };
+        if (const auto progress = number("printProgress"))
+            state.progress = std::clamp(*progress, 0., 1.);
+        state.nozzle_temperature = number("rightTemp"); // the only nozzle, on a printer with one
+        state.bed_temperature    = number("platTemp");
+
+        HostJob job;
+        job.filename = state.filename;
+        if (print != "standby") {
+            job.status = "in_progress";
+            // The printer gives the time left; a job holds the whole.
+            if (const double left = number_field(detail, "estimatedTime"); left > 0.)
+                job.estimated_time = state.print_duration + left;
+        } else if (status == "completed")
+            job.status = "completed";
+        else if (status == "cancel")
+            job.status = "cancelled";
+        if (!job.status.empty())
+            reading.last_job = std::move(job);
+        reading.klipper = std::move(state);
+    }
+
+    // The material station's slots, or without one what each nozzle is fed.
+    std::vector<HostLane> loaded;
+    const auto truthy = [](const json& object, const char* key) {
+        const auto value = object.find(key);
+        return value != object.end() && ((value->is_boolean() && value->get<bool>()) || (value->is_number() && value->get<double>() != 0.));
+    };
+    if (truthy(detail, "hasMatlStation")) {
+        if (const auto station = detail.find("matlStationInfo"); station != detail.end() && station->is_object())
+            if (const auto slots = station->find("slotInfos"); slots != station->end() && slots->is_array())
+                for (std::size_t i = 0; i < slots->size(); ++i) {
+                    const json& slot = (*slots)[i];
+                    if (!slot.is_object() || !truthy(slot, "hasFilament"))
+                        continue;
+                    if (const std::string material = string_field(slot, "materialName"); !material.empty())
+                        loaded.push_back(HostLane{static_cast<int>(i), material, lane_colour(string_field(slot, "materialColor"))});
+                }
+    } else {
+        int index = 0;
+        for (const char* key : {"rightFilamentType", "leftFilamentType"}) {
+            if (const std::string material = string_field(detail, key); !material.empty())
+                loaded.push_back(HostLane{index, material, {}});
+            ++index;
+        }
+    }
+    reading.loaded = std::move(loaded);
+    return reading;
+}
+
 HostActivity host_activity(const KlipperState& state)
 {
     if (state.klippy == "startup")

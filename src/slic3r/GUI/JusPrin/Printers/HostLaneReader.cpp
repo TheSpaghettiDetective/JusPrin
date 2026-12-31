@@ -5,9 +5,12 @@
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/PrintConfig.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
+#include "slic3r/Utils/Flashforge.hpp"
 #include "slic3r/Utils/Http.hpp"
 #include "slic3r/Utils/Moonraker.hpp"
 #include "slic3r/Utils/PrintHost.hpp"
+
+#include <nlohmann/json.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -134,6 +137,39 @@ private:
     std::shared_ptr<Reads> m_reads;
 };
 
+// Orca's Flashforge print host, for its address and codes only. The printer
+// serves no page on the web port, so probe_page would call it offline while it
+// prints; its local API on port 8898, which sending uses, says what it is doing.
+class FlashforgeReader final : public Flashforge
+{
+public:
+    // Flashforge copies what it reads from the config, as Moonraker does.
+    FlashforgeReader(DynamicPrintConfig config, std::shared_ptr<Reads> reads) : Flashforge(&config), m_reads(std::move(reads)) {}
+
+    // An older Flashforge has neither code and no local API.
+    bool has_local_api() const { return !m_serial_number.empty() && !m_check_code.empty(); }
+
+    HostReading read() const
+    {
+        HostReading reading;
+        auto        http = Http::post(make_http_url("detail"));
+        http.header("Content-Type", "application/json")
+            .set_post_body(nlohmann::json{{"serialNumber", m_serial_number}, {"checkCode", m_check_code}}.dump())
+            .timeout_connect(5)
+            .timeout_max(10)
+            .on_complete([&](std::string body, unsigned) { reading = parse_flashforge_detail(body); })
+            .on_error([&](std::string, std::string error, unsigned status) {
+                reading.failure = "Flashforge's local API did not answer: HTTP " + std::to_string(status) + ": " + error;
+            })
+            .on_progress([this](Http::Progress, bool& cancel) { cancel = m_reads->stopping; })
+            .perform_sync();
+        return reading;
+    }
+
+private:
+    std::shared_ptr<Reads> m_reads;
+};
+
 // Any other print host -- OctoPrint, PrusaLink and the like -- is asked only
 // whether it answers at the page its printer window loads: any HTTP reply
 // counts, a login page or a refused key included, since the page is there.
@@ -185,18 +221,18 @@ const Preset* host_printer(const std::string& name)
     return preset;
 }
 
-bool is_moonraker(const DynamicPrintConfig& config)
+bool is_host_type(const DynamicPrintConfig& config, PrintHostType wanted)
 {
     const auto* type = config.option<ConfigOptionEnum<PrintHostType>>("host_type");
-    return type != nullptr && type->value == htMoonraker;
+    return type != nullptr && type->value == wanted;
 }
 
 // A reading belongs to the settings it was taken with: a printer given
-// another address or key starts again from nothing.
+// another address, key or serial number starts again from nothing.
 std::string host_key(const std::string& name, const DynamicPrintConfig& config)
 {
     std::string key = name;
-    for (const char* option : {"print_host", "printhost_apikey", "printhost_cafile"})
+    for (const char* option : {"print_host", "printhost_apikey", "printhost_cafile", "flashforge_serial_number"})
         key += '\n' + config.opt_string(option);
     return key;
 }
@@ -215,10 +251,15 @@ std::optional<HostStatus> host_status(const std::string& name)
     if (!reads()->stopping && readings()->begin(key, now)) {
         ++reads()->running;
         std::function<HostReading()> read;
-        if (is_moonraker(preset->config)) {
+        if (is_host_type(preset->config, htMoonraker)) {
             auto reader = std::make_shared<const LaneReader>(preset->config, reads());
             read        = [reader] { return reader->read(); };
-        } else {
+        } else if (is_host_type(preset->config, htFlashforge)) {
+            auto reader = std::make_shared<const FlashforgeReader>(preset->config, reads());
+            if (reader->has_local_api())
+                read = [reader] { return reader->read(); };
+        }
+        if (!read) {
             read = [config = preset->config, in_flight = reads()] { return probe_page(config, in_flight); };
         }
         std::thread(reported("reading a printer's status", [shared = readings(), in_flight = reads(), key, read = std::move(read)] {
