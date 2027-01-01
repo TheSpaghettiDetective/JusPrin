@@ -9632,14 +9632,21 @@ private:
                    const std::string& name, std::function<void(const nlohmann::json&)> then)
     {
         const std::string tag = name_of_read + "-" + std::to_string(++m_page_reads);
-        WebView::RunScript(view, wxString::FromUTF8("(function(){ document.title = ''; var tries = 0;"
-                                                    " var timer = setInterval(function(){ if (!(" + ready + ") && ++tries < 150) return;"
+        WebView::RunScript(view, wxString::FromUTF8("(function(){ document.title = ''; var start = Date.now();"
+                                                    " var timer = setInterval(function(){ var ready = !!(" + ready + ");"
+                                                    " if (!ready && Date.now() - start < 15000) return;"
                                                     " clearInterval(timer); window.__harnessRead = JSON.stringify(" + expression + ")"
                                                     ".replace(/[\\s\\u0080-\\uffff]/g, function (c) {"
                                                     " return '\\\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); });"
-                                                    " document.title = '" + tag + ":'; }, 100); })()"));
-        print_history_wait([view, tag] { return view->GetCurrentTitle() == wxString::FromUTF8(tag + ":"); }, name,
+                                                    " document.title = '" + tag + "' + (ready ? ':' : '!'); }, 100); })()"));
+        // ":" once the page is ready, "!" when it was not in 15 seconds: then
+        // `ready` waits for something the page never shows.
+        print_history_wait([view, tag] {
+                               const wxString title = view->GetCurrentTitle();
+                               return title == wxString::FromUTF8(tag + ":") || title == wxString::FromUTF8(tag + "!");
+                           }, name,
                            [self = shared_from_this(), view, tag, name, then] {
+                               self->check(view->GetCurrentTitle() == wxString::FromUTF8(tag + ":"), name + "_in_time");
                                self->read_page_piece(view, tag, name, 0, std::string(), then);
                            });
     }
@@ -9823,7 +9830,7 @@ private:
         WebView::RunScript(home_page(), "window.__button = function (t) { return Array.prototype.filter.call(document.querySelectorAll('button'),"
                                         " function (b) { return b.textContent === t; })[0]; }");
         installed_shell()->home_view()->refresh();
-        const std::string offer = "__button('Tell us how it printed \\u00b7 25 credits')";
+        const std::string offer = "__button('Share how it printed and get 25 credits')";
         read_page(home_page(), "report", "!!" + offer, "(function () { var b = " + offer + "; return b ? b.closest('.history-entry').id.replace('history-', '') : ''; })()",
                   "print_report_offered", [self = shared_from_this(), offer, then](const nlohmann::json& hash) {
             self->check(hash.is_string() && !hash.get<std::string>().empty(), "print_report_button_on_the_entry");
@@ -9881,11 +9888,11 @@ private:
         }
         m_frame->select_tab(TAB_ID_HOME);
         read_page(home_page(), "cards", "!document.querySelector('.history-title') && document.querySelectorAll('.project-history-text').length > 0",
-                  "Array.prototype.map.call(document.querySelectorAll('.project-history-text, .project-report'), function (t) { return t.textContent; })",
+                  "Array.prototype.map.call(document.querySelectorAll('.project-card .project-history-text, .project-card .project-report'), function (t) { return t.textContent; })",
                   "print_history_home_card_drawn", [self = shared_from_this()](const nlohmann::json& all) {
                       std::cerr << "HARNESS NOTE print_history_card_lines " << all.dump() << '\n';
                       // The card asks how the print came out once it can earn (board 8d).
-                      self->check(!report_gateway() || (all.size() == 2 && all[1].get<std::string>() == "Tell us how it printed \xC2\xB7 25 credits"),
+                      self->check(!report_gateway() || (all.size() == 2 && all[1].get<std::string>() == "Share how it printed and get 25 credits"),
                                   "print_report_line_on_the_project_card");
                       const nlohmann::json lines = nlohmann::json::array({all.at(0)});
                       self->check(lines.is_array() && lines.size() == 1 &&
@@ -10123,7 +10130,7 @@ private:
                                                                 self->print_history_records().at(0).hash);
                 fs::remove(fs::path(copy));
                 installed_shell()->home_view()->refresh();
-                self->read_page(self->home_page(), "gone", "document.body.textContent.indexOf('File no longer kept') >= 0",
+                self->read_page(self->home_page(), "gone", "document.body.textContent.indexOf('This G-code is no longer kept') >= 0",
                                 "!Array.prototype.some.call(document.querySelectorAll('button'), function (b) {"
                                 " return b.textContent === 'Print again' || b.textContent === 'Export\\u2026'; })",
                                 "print_history_pruned_copy_drawn", [self](const nlohmann::json& withheld) {
