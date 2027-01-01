@@ -176,7 +176,7 @@ ProjectPersistence::ProjectPersistence(Workspace::IWorkspace& workspace, Config 
     if (m_config.in_memory) {
         // No project to follow: this session is its own boundary, and it
         // needs an identity now because ids are minted from it.
-        m_document.initialize_identity("p-" + m_config.uuid(), "l-" + m_config.uuid(), m_config.clock());
+        m_document.initialize_identity(new_project_id(), "l-" + m_config.uuid(), m_config.clock());
         return;
     }
     if (m_config.managed_root.empty())
@@ -272,7 +272,7 @@ void ProjectPersistence::notify_document_replaced()
 void ProjectPersistence::start_fresh_identity()
 {
     m_document = ProjectStateDocument();
-    m_document.initialize_identity("p-" + m_config.uuid(), "l-" + m_config.uuid(), m_config.clock());
+    m_document.initialize_identity(new_project_id(), "l-" + m_config.uuid(), m_config.clock());
     notify_document_replaced();
 }
 

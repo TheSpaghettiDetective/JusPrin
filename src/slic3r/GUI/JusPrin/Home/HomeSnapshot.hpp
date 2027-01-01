@@ -226,6 +226,8 @@ struct Snapshot
     // A printer the conversation just added: the page leads with it and
     // draws attention to its card once. Empty for any other push.
     std::string               highlight_printer;
+    // The id of a project Duplicate just made, which takes the focus.
+    std::string               highlight_project;
     struct Onboarding
     {
         OnboardingProgress progress;

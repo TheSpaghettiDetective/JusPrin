@@ -11,6 +11,7 @@ import { PrintHistory } from './components/PrintHistory';
 import { PrintReportForm } from './components/PrintReportForm';
 import type { PrintHistoryActions } from './components/PrintHistory';
 import type { PrinterActions } from './components/PrinterMenu';
+import type { ProjectActions } from './components/ProjectMenu';
 import { ChevronDownGlyph, HistoryGlyph, PlusGlyph, SearchGlyph, SettingsGlyph, UploadGlyph } from './components/Glyphs';
 import { Lockup } from './components/Lockup';
 import { Onboarding } from './components/Onboarding';
@@ -205,6 +206,15 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
     );
   }
 
+  const projectActions: ProjectActions = {
+    onOpen: (id) => client.send('open_project', { id }),
+    onHistory: (projectId) => openHistory({ projectId }),
+    onRename: (id, name) => client.send('rename_project', { id, name }),
+    onDuplicate: (id) => client.send('duplicate_project', { id }),
+    onExport: (id) => client.send('export_project', { id }),
+    onDelete: (id) => client.send('delete_project', { id }),
+  };
+
   // The whole page takes a dropped file, which opens as a new project. The
   // page sees a file's name and bytes, not where it came from. On macOS the
   // page never sees the drag; the app opens the file from its own folder
@@ -330,8 +340,8 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
                   <ProjectCard
                     key={project.id}
                     project={project}
-                    onOpen={(id) => client.send('open_project', { id })}
-                    onHistory={(projectId) => openHistory({ projectId })}
+                    actions={projectActions}
+                    highlighted={state.highlightProject === project.id}
                   />
                 ))}
               </div>

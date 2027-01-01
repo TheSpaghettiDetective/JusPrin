@@ -1,4 +1,4 @@
-<!-- ai-description: Read before telling the person how to open, save, find or export a project by hand: Open recent, dropping a file, autosave, Version history, Export project 3MF, and Home. -->
+<!-- ai-description: Read before telling the person how to open, save, find, export, rename, copy or delete a project by hand: Open recent, dropping a file, autosave, Version history, Export project 3MF, and Home. -->
 
 # Projects and files
 
@@ -81,4 +81,14 @@ To get to Home from a project, click the button near the left of the header whos
 
 - With eight projects or more, **Search projects** and a choice between **Recent** and **Name** appear above the list.
 - Dropping a file anywhere on Home opens it as a new project.
-- A project cannot be renamed or deleted from Home.
+
+## Rename, copy or delete a project
+
+Move the pointer over a project on Home and click the "⋯" that appears on its picture, or click the project with the right mouse button. Both open the same menu:
+
+- **Open** opens the project, like a click on it.
+- **Rename**, then type the new name under **Project name** and click **Save**.
+- **Duplicate** makes a copy of the project as it is now, with its chats. The copy has "copy" after its name and no earlier versions or print history.
+- **Export project 3MF…** saves the project as a 3MF file. It opens the project first, and Home stays on screen.
+- **Print history** shows what was sent, printed and exported from the project.
+- **Delete…**, then **Delete**. The project's chats, version history and print history are deleted with it, and it cannot be brought back. Files you opened or exported stay where they are. A project that is printing can be deleted after the print ends.

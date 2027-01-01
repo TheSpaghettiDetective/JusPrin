@@ -238,8 +238,8 @@ public:
 
     // Creates the identity and the first conversation.
     void initialize_identity(const std::string& project_id, const std::string& lineage_id, const std::string& timestamp);
-    // An imported copy starts a distinct managed project while keeping its
-    // conversations and manufacturing history.
+    // A copy starts a project of its own and keeps the conversations. The
+    // G-code records stay with the original, which sent and printed them.
     void fork_identity(const std::string& project_id, const std::string& timestamp);
     void set_draft(const std::string& draft);
     std::string draft() const;

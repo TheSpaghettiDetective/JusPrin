@@ -3,6 +3,7 @@
 #include "ProjectAutosave.hpp"
 
 #include "slic3r/GUI/JusPrin/Agent/ProjectPersistence.hpp"
+#include "slic3r/GUI/JusPrin/Agent/ProjectStateDocument.hpp"
 #include "slic3r/GUI/JusPrin/Support/ErrorReport.hpp"
 #include "slic3r/GUI/JusPrin/Support/Files.hpp"
 #include "slic3r/GUI/JusPrin/Support/OutsideText.hpp"
@@ -31,11 +32,13 @@
 #include <algorithm>
 #include <chrono>
 #include <cwctype>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iomanip>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -843,9 +846,7 @@ bool ProjectAutosave::open_managed_project(const std::string& project_id)
     }
     m_opening = true;
     const ScopeGuard opened([this] { m_opening = false; });
-    m_open_refused_newer     = false;
-    m_open_refused_elsewhere = false;
-    m_open_refusal.clear();
+    forget_open_failure();
     // The open saves the current project first; the system may refuse that.
     try {
         if (!save_now())
@@ -914,11 +915,7 @@ bool ProjectAutosave::open_managed_project(const std::string& project_id)
         return true;
     } catch (const std::exception& error) {
         const std::string reason = error.what();
-        m_open_refused_newer     = dynamic_cast<const NewerFormatError*>(&error) != nullptr;
-        m_open_refused_elsewhere = dynamic_cast<const ProjectOpenElsewhere*>(&error) != nullptr;
-        if (const auto* refusal = dynamic_cast<const std::filesystem::filesystem_error*>(&error);
-            refusal != nullptr && system_refused(*refusal, m_root))
-            m_open_refusal = m_root.u8string() + ": " + system_message(refusal->code());
+        const bool        told   = note_open_failure(error);
         if (replacement_started) {
             try {
                 const auto previous = m_store->materialize(previous_id);
@@ -942,10 +939,115 @@ bool ProjectAutosave::open_managed_project(const std::string& project_id)
         }
         fail(reason);
         // Anything else, such as a damaged project, is ours.
-        if (!m_open_refused_newer && !m_open_refused_elsewhere && m_open_refusal.empty())
+        if (!told)
             throw;
         return false;
     }
+}
+
+void ProjectAutosave::forget_open_failure()
+{
+    m_open_refused_newer     = false;
+    m_open_refused_elsewhere = false;
+    m_open_refusal.clear();
+}
+
+bool ProjectAutosave::note_open_failure(const std::exception& error)
+{
+    m_open_refused_newer     = dynamic_cast<const NewerFormatError*>(&error) != nullptr;
+    m_open_refused_elsewhere = dynamic_cast<const ProjectOpenElsewhere*>(&error) != nullptr;
+    if (dynamic_cast<const SaveRefused*>(&error) != nullptr)
+        m_open_refusal = error.what();
+    if (const auto* refusal = dynamic_cast<const std::filesystem::filesystem_error*>(&error);
+        refusal != nullptr && system_refused(*refusal, m_root))
+        m_open_refusal = m_root.u8string() + ": " + system_message(refusal->code());
+    return m_open_refused_newer || m_open_refused_elsewhere || !m_open_refusal.empty();
+}
+
+bool ProjectAutosave::rename_project(const std::string& project_id, const std::string& name)
+{
+    forget_open_failure();
+    try {
+        if (m_store && m_store->project_id() == project_id) {
+            settle_before_reading();
+            m_store->rename(name);
+            m_project_name = name;
+        } else {
+            ProjectVersionStore(m_root, project_id).rename(name);
+        }
+    } catch (const std::exception& error) {
+        if (!note_open_failure(error))
+            throw;
+        return false;
+    }
+    m_saved_projects.refresh();
+    return true;
+}
+
+std::optional<std::string> ProjectAutosave::duplicate_project(const std::string& project_id, const std::string& name)
+{
+    forget_open_failure();
+    const std::string copy_id = m_persistence.new_project_id();
+    try {
+        std::unique_ptr<ProjectVersionStore> closed;
+        if (m_store && m_store->project_id() == project_id) {
+            if (!save_now())
+                throw std::runtime_error(m_error);
+            ensure_current_preview();
+        } else {
+            closed = std::make_unique<ProjectVersionStore>(m_root, project_id);
+        }
+        const ProjectVersionStore&  source = closed ? *closed : *m_store;
+        const std::string           now    = m_persistence.timestamp();
+        Agent::ProjectStateDocument document;
+        const auto                  loaded = document.load(source.current_document());
+        if (loaded == Agent::ProjectStateDocument::LoadResult::Newer)
+            throw NewerFormatError("the project was saved by a newer version of the app");
+        if (loaded != Agent::ProjectStateDocument::LoadResult::Loaded)
+            throw std::runtime_error("project " + project_id + " has no readable document to copy");
+        document.fork_identity(copy_id, now);
+        source.copy_latest_to(copy_id, name, document.dump(), now);
+    } catch (const std::exception& error) {
+        if (!note_open_failure(error))
+            throw;
+        return std::nullopt;
+    }
+    try {
+        copy_preview(m_root / std::filesystem::u8path(project_id), m_root / std::filesystem::u8path(copy_id));
+    } catch (const std::filesystem::filesystem_error& error) {
+        // As in ensure_current_preview(): the picture is derived data, drawn
+        // again when the copy is opened.
+        BOOST_LOG_TRIVIAL(warning) << "Local project preview unavailable: " << error.what();
+    }
+    m_saved_projects.refresh();
+    return copy_id;
+}
+
+bool ProjectAutosave::delete_project(const std::string& project_id)
+{
+    forget_open_failure();
+    bool deleted = true;
+    try {
+        if (m_store && m_store->project_id() == project_id) {
+            settle_before_reading();
+            m_deleting_open = true;
+            const ScopeGuard replaced([this] { m_deleting_open = false; });
+            // Silent: Home stays on screen.
+            if (m_plater.new_project(true, true) == wxID_CANCEL)
+                throw std::logic_error("the open project was not replaced before its deletion");
+            // Lets go of the project's folder.
+            adopt_project();
+            m_active_materialization.reset();
+        }
+        delete_saved_project(m_root, project_id);
+    } catch (const std::exception& error) {
+        if (!note_open_failure(error))
+            throw;
+        deleted = false;
+    }
+    // Even then: the card goes before the files, and one of those was kept.
+    m_saved_projects.refresh();
+    return deleted;
 }
 
 wxString ProjectAutosave::open_failure() const
@@ -1023,7 +1125,9 @@ bool ProjectAutosave::save_now()
     // save then, because the open's progress dialog lets events through.
     // Nothing is written: the project being left was saved in full before
     // OrcaSlicer released it, and the opened file is saved once it has opened.
-    if (m_plater.is_loading_project())
+    // Nor is a project saved that is about to be deleted: on a full disk the
+    // save would be refused, and deleting is how the person makes room.
+    if (m_plater.is_loading_project() || m_deleting_open)
         return true;
     try {
         adopt_project();

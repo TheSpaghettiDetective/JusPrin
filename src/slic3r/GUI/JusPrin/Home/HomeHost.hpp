@@ -102,6 +102,9 @@ private:
     // sent, serialised as the page receives them: what refresh_if_changed
     // compares against.
     std::string        m_added;
+    // A project Duplicate made, until a state that lists it has been sent:
+    // the projects are read in the background.
+    std::string        m_copied_project;
     std::string        m_sent_printers;
     std::string        m_held_confirmation; // a confirm payload asked before the handshake
     std::string        m_held_screen;       // a screen payload asked before the handshake

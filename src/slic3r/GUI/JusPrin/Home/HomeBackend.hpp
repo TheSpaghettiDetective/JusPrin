@@ -42,6 +42,14 @@ public:
     // Actions. Each is the whole product gesture, not a step of one, so the
     // adapter can use whichever upstream entry point already performs it.
     virtual void open_project(const std::string& project_id)    = 0;
+    // The project card's menu. None of them leaves Home, and each tells the
+    // person itself when it could not finish.
+    virtual void rename_project(const std::string& project_id, const std::string& name) = 0;
+    // The new project's id; empty when none was made.
+    virtual std::string duplicate_project(const std::string& project_id) = 0;
+    virtual void export_project(const std::string& project_id)  = 0;
+    // The page has asked the person first.
+    virtual void delete_project(const std::string& project_id)  = 0;
     // A blank project, for a print built up part by part.
     virtual void new_project()                                  = 0;
     // A file from the OS file dialog, opened as a new project the way a file

@@ -1325,6 +1325,8 @@ msgstr "Ezin da ezarpen-fitxategia idatzi."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1705,6 +1707,7 @@ msgid "Default for the {modelName}"
 msgstr "{modelName} modeloaren lehenetsia"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1732,6 +1735,11 @@ msgid "Delete chat?"
 msgstr "Txata ezabatu?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Proiektua ezabatu?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "Ezabatu JusPrin kontu hau"
@@ -1740,6 +1748,11 @@ msgstr "Ezabatu JusPrin kontu hau"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "Zure JusPrin kontua ezabatu?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Ezabatu…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1805,6 +1818,11 @@ msgstr "Jaregin modelo edo proiektu bat hemen"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "Jaregin modelo edo proiektu bat hasteko"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Bikoiztu"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1922,6 +1940,11 @@ msgstr "Iraungitzear dauden kredituak erabiltzen dira lehenik."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Esportatu berriro"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Esportatu proiektuaren 3MF fitxategia…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2310,6 +2333,11 @@ msgid "It worked"
 msgstr "Funtzionatu du"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "Haren txatak, bertsioen historia eta inprimaketa-historia ere ezabatuko dira. Ireki edo esportatu dituzun fitxategiak dauden lekuan geratuko dira. Ekintza hau ezin da desegin."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "Bere aurreko balioak berreskuratu dira."
@@ -2539,6 +2567,21 @@ msgid "last print finished"
 msgstr "azken inprimaketa amaituta"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Azken gordetzea: {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Gaur gorde da azkenekoz"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Atzo gorde da azkenekoz"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Joan den astean"
@@ -2752,6 +2795,12 @@ msgstr "Modeloa"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "Aldatzailea"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "{projectName} proiektuaren ekintza gehiago"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2968,6 +3017,12 @@ msgid "None"
 msgstr "Bat ere ez"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "Oraindik ez dago"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Oraindik egiaztatu gabe"
@@ -3131,6 +3186,11 @@ msgstr "Egunean behin, JusPrin-ek bere bertsioen zerrenda eskatzen dio GitHub-i.
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "Linean"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Ireki"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3372,6 +3432,7 @@ msgstr "Inprimatu berriro"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Inprimaketa-historia"
 
@@ -3455,6 +3516,11 @@ msgstr "Prozesua"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Proiektuaren txatak"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Proiektuaren izena"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3627,6 +3693,7 @@ msgstr "Kendua: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Berrizendatu"
@@ -3640,6 +3707,11 @@ msgstr "Berrizendatu txata"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Berrizendatu inprimagailua"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Berrizendatu proiektua"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3793,6 +3865,7 @@ msgstr "proiektuaren berdina"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Gorde"
@@ -4957,6 +5030,11 @@ msgstr "zu"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "Geroago konekta dezakezu."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "Inprimaketa amaitzean ezabatu ahal izango duzu."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

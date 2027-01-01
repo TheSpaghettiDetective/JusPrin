@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1246,6 +1246,31 @@ msgstr ""
 msgid "Photos"
 msgstr ""
 
+msgid "Couldn't rename project"
+msgstr ""
+
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr ""
+
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr ""
+
+msgid "Couldn't duplicate project"
+msgstr ""
+
+msgid "Export failed"
+msgstr ""
+
+msgid "You can delete it after the print ends."
+msgstr ""
+
+msgid "Couldn't delete project"
+msgstr ""
+
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr ""
@@ -2070,15 +2095,6 @@ msgstr ""
 msgid "last finished yesterday"
 msgstr ""
 
-msgid "Export project 3MF"
-msgstr ""
-
-msgid "Export failed"
-msgstr ""
-
-msgid "The project couldn't be exported. Try again."
-msgstr ""
-
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr ""
 
@@ -2221,6 +2237,12 @@ msgid "Export the G-code to print from a card."
 msgstr ""
 
 msgid "OTHER PRINTERS"
+msgstr ""
+
+msgid "Export project 3MF"
+msgstr ""
+
+msgid "The project couldn't be exported. Try again."
 msgstr ""
 
 msgid "Billing and usage"

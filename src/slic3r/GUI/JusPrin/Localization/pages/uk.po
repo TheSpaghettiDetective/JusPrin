@@ -1324,6 +1324,8 @@ msgstr "Неможливо записати файл налаштувань."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1704,6 +1706,7 @@ msgid "Default for the {modelName}"
 msgstr "Типовий для {modelName}"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1731,6 +1734,11 @@ msgid "Delete chat?"
 msgstr "Видалити чат?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Видалити проєкт?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "Видалити цей обліковий запис JusPrin"
@@ -1739,6 +1747,11 @@ msgstr "Видалити цей обліковий запис JusPrin"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "Видалити ваш обліковий запис JusPrin?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Видалити…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1804,6 +1817,11 @@ msgstr "Перетягніть сюди модель або проєкт"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "Перетягніть модель або проєкт, щоб почати"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Дублювати"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1921,6 +1939,11 @@ msgstr "Кредити з терміном дії використовуютьс
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Експортувати ще раз"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Експортувати 3MF проєкту…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2309,6 +2332,11 @@ msgid "It worked"
 msgstr "Вдалося"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "Його чати, історію версій та історію друку теж буде видалено. Відкриті й експортовані файли залишаться на своїх місцях. Цю дію не можна скасувати."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "Попередні значення повернуто."
@@ -2538,6 +2566,21 @@ msgid "last print finished"
 msgstr "останній друк завершено"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Останнє збереження: {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Останнє збереження: сьогодні"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Останнє збереження: вчора"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Минулого тижня"
@@ -2751,6 +2794,12 @@ msgstr "Модель"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "Модифікатор"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "Інші дії для {projectName}"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2967,6 +3016,12 @@ msgid "None"
 msgstr "Немає"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "Поки немає"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Ще не перевірено"
@@ -3130,6 +3185,11 @@ msgstr "Раз на день JusPrin запитує в GitHub список ви�
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "У мережі"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Відкрити"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3371,6 +3431,7 @@ msgstr "Надрукувати ще раз"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Історія друку"
 
@@ -3453,6 +3514,11 @@ msgstr "Процес"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Чати проєкту"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Назва проєкту"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3626,6 +3692,7 @@ msgstr "Вилучено: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Перейменувати"
@@ -3639,6 +3706,11 @@ msgstr "Перейменувати чат"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Перейменувати принтер"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Перейменувати проєкт"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3792,6 +3864,7 @@ msgstr "як у проєкті"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Зберегти"
@@ -4954,6 +5027,11 @@ msgstr "ви"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "Підключити його можна пізніше."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "Його можна буде видалити після завершення друку."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

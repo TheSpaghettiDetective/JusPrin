@@ -1323,6 +1323,8 @@ msgstr "Nie można zapisać pliku ustawień."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1703,6 +1705,7 @@ msgid "Default for the {modelName}"
 msgstr "Domyślny dla {modelName}"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1730,6 +1733,11 @@ msgid "Delete chat?"
 msgstr "Usunąć czat?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Usunąć projekt?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "Usuń to konto JusPrin"
@@ -1738,6 +1746,11 @@ msgstr "Usuń to konto JusPrin"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "Usunąć twoje konto JusPrin?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Usuń…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1803,6 +1816,11 @@ msgstr "Upuść tutaj model lub projekt"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "Upuść model lub projekt, aby zacząć"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Powiel"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1920,6 +1938,11 @@ msgstr "Wygasające kredyty są wykorzystywane jako pierwsze."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Eksportuj ponownie"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Eksportuj projekt 3MF…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2308,6 +2331,11 @@ msgid "It worked"
 msgstr "Udało się"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "Usunięte zostaną także jego czaty, historia wersji i historia wydruków. Otwarte lub wyeksportowane pliki pozostaną na swoim miejscu. Tej operacji nie można cofnąć."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "Przywrócono wcześniejsze wartości."
@@ -2537,6 +2565,21 @@ msgid "last print finished"
 msgstr "ostatni wydruk ukończony"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Ostatni zapis: {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Ostatni zapis: dzisiaj"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Ostatni zapis: wczoraj"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Ostatni tydzień"
@@ -2750,6 +2793,12 @@ msgstr "Model"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "Modyfikator"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "Więcej działań dla {projectName}"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2966,6 +3015,12 @@ msgid "None"
 msgstr "Brak"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "Jeszcze brak"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Jeszcze nie sprawdzono"
@@ -3129,6 +3184,11 @@ msgstr "Raz dziennie JusPrin pobiera z GitHub listę wydań. GitHub widzi twój 
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "Online"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Otwórz"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3370,6 +3430,7 @@ msgstr "Drukuj ponownie"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Historia wydruków"
 
@@ -3452,6 +3513,11 @@ msgstr "Proces"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Czaty projektu"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Nazwa projektu"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3624,6 +3690,7 @@ msgstr "Usunięto: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Zmień nazwę"
@@ -3637,6 +3704,11 @@ msgstr "Zmień nazwę czatu"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Zmień nazwę drukarki"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Zmień nazwę projektu"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3790,6 +3862,7 @@ msgstr "tak samo jak w projekcie"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Zapisz"
@@ -4952,6 +5025,11 @@ msgstr "ty"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "Możesz ją połączyć później."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "Można go usunąć po zakończeniu druku."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

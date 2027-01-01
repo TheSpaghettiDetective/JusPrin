@@ -1325,6 +1325,8 @@ msgstr "Nepavyksta įrašyti nustatymų failo."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1705,6 +1707,7 @@ msgid "Default for the {modelName}"
 msgstr "Numatytasis spausdintuvui {modelName}"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1732,6 +1735,11 @@ msgid "Delete chat?"
 msgstr "Ištrinti pokalbį?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Ištrinti projektą?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "Ištrinti šią JusPrin paskyrą"
@@ -1740,6 +1748,11 @@ msgstr "Ištrinti šią JusPrin paskyrą"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "Ištrinti jūsų JusPrin paskyrą?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Ištrinti…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1805,6 +1818,11 @@ msgstr "Numeskite modelį ar projektą čia"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "Numeskite modelį ar projektą, kad pradėtumėte"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Dubliuoti"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1923,6 +1941,11 @@ msgstr "Pirmiausia naudojami baigiantys galioti kreditai."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Eksportuoti dar kartą"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Eksportuoti projekto 3MF…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2311,6 +2334,11 @@ msgid "It worked"
 msgstr "Pavyko"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "Taip pat bus ištrinti jo pokalbiai, versijų istorija ir spausdinimo istorija. Failai, kuriuos atidarėte arba eksportavote, liks savo vietose. Šio veiksmo atšaukti negalima."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "Grąžintos ankstesnės jo reikšmės."
@@ -2540,6 +2568,21 @@ msgid "last print finished"
 msgstr "paskutinis spausdinimas baigtas"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Paskutinį kartą įrašyta {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Paskutinį kartą įrašyta šiandien"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Paskutinį kartą įrašyta vakar"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Praėjusią savaitę"
@@ -2753,6 +2796,12 @@ msgstr "Modelis"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "Modifikatorius"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "Daugiau {projectName} veiksmų"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2969,6 +3018,12 @@ msgid "None"
 msgstr "Nėra"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "Dar nėra"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Dar netikrinta"
@@ -3132,6 +3187,11 @@ msgstr "Kartą per dieną JusPrin paprašo GitHub išleistų versijų sąrašo. 
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "Prisijungęs"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Atidaryti"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3373,6 +3433,7 @@ msgstr "Spausdinti dar kartą"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Spausdinimo istorija"
 
@@ -3456,6 +3517,11 @@ msgstr "Procesas"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Projekto pokalbiai"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Projekto pavadinimas"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3628,6 +3694,7 @@ msgstr "Pašalinta: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Pervardyti"
@@ -3641,6 +3708,11 @@ msgstr "Pervardyti pokalbį"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Pervardyti spausdintuvą"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Pervardyti projektą"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3794,6 +3866,7 @@ msgstr "kaip projekte"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Išsaugoti"
@@ -4956,6 +5029,11 @@ msgstr "jūs"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "Galite jį prijungti vėliau."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "Galėsite jį ištrinti, kai spausdinimas baigsis."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

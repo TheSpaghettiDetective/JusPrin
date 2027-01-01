@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1551,6 +1551,38 @@ msgid "Photos"
 msgstr "Fotoğraflar"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "Proje yeniden adlandırılamadı"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% kopyası"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% kopyası %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "Proje çoğaltılamadı"
+
+# AI Translated
+msgid "Export failed"
+msgstr "Dışa aktarma başarısız oldu"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "Baskı bittikten sonra silebilirsiniz."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "Proje silinemedi"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "%s üzerinden içe aktar"
@@ -2609,18 +2641,6 @@ msgid "last finished yesterday"
 msgstr "son tamamlanma dün"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "Proje 3MF dosyasını dışa aktar"
-
-# AI Translated
-msgid "Export failed"
-msgstr "Dışa aktarma başarısız oldu"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "Proje dışa aktarılamadı. Yeniden deneyin."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "Modelin ve proje ayarlarının bu sürümü geri yüklensin mi? Geçerli model önce bir sürüm olarak kaydedilecek. Sohbetler ve baskı kayıtları güncel kalacak."
 
@@ -2808,6 +2828,14 @@ msgstr "Karttan yazdırmak için G-code'u dışa aktarın."
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "DİĞER YAZICILAR"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "Proje 3MF dosyasını dışa aktar"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "Proje dışa aktarılamadı. Yeniden deneyin."
 
 # AI Translated
 msgid "Billing and usage"

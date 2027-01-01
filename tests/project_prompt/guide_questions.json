@@ -64,6 +64,11 @@
       "answer": "that Home lists every project under Projects, most recent first, or that Open recent in the File menu lists recent ones"
     },
     {
+      "id": "delete-project",
+      "question": "How do I delete a project from my home screen?",
+      "answer": "to open the project's menu on Home, with the \"⋯\" on its picture or a right click, and choose Delete…, which also deletes its chats, version history and print history"
+    },
+    {
       "id": "add-second-model",
       "question": "How do I add a second STL to the project I already have open?",
       "answer": "to drop the file on the 3D view of the open project, or to use Add model under the plates list; Open… would make a new project instead"

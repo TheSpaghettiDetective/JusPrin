@@ -593,6 +593,7 @@ void ProjectVersionStore::recover_uncommitted()
     fs::remove(m_root / "HEAD.pending");
     fs::remove(m_root / "current-state.pending");
     fs::remove(m_root / "pins.pending");
+    fs::remove(m_root / "manifest.pending");
     fs::remove(m_root / "chat-restore.writing.json");
     // Builds up to 2.1.0 kept a record per AI edit here; nothing reads them.
     fs::remove_all(m_root / "operations");
@@ -922,9 +923,7 @@ void ProjectVersionStore::publish(Capture capture)
     std::string next_head = capture.version.id;
     std::string next_digest = archive_digest(version_dir(capture.version.id) / "metadata.3mf");
     Version committed_version = parse_version(manifest);
-    checked_write(m_root / "HEAD.pending",
-                  json_text(json{{"schema", kHeadFormat.current()}, {"current", capture.version.id}, {"versions", committed}}));
-    replace_file(m_root / "HEAD.pending", m_root / "HEAD");
+    write_head(capture.version.id, committed);
     m_committed_ids.swap(committed);
     m_history.push_back(std::move(committed_version));
     m_head_id.swap(next_head);
@@ -955,6 +954,14 @@ void ProjectVersionStore::publish_document(std::string semantic_state)
     atomic_replace(m_root / "current-state.pending", m_root / "current-state.json");
     m_last_semantic_state = std::move(semantic_state);
     m_document_durable = true;
+}
+
+// The caller syncs the folder.
+void ProjectVersionStore::write_head(const std::string& current, const std::vector<std::string>& versions)
+{
+    checked_write(m_root / "HEAD.pending",
+                  json_text(json{{"schema", kHeadFormat.current()}, {"current", current}, {"versions", versions}}));
+    replace_file(m_root / "HEAD.pending", m_root / "HEAD");
 }
 
 void ProjectVersionStore::ensure_durable_head()
@@ -1006,6 +1013,88 @@ void ProjectVersionStore::remove_materialization(const Materialization& material
 {
     require(materialization.directory.parent_path() == m_root / "materialized", "invalid materialization directory");
     fs::remove_all(materialization.directory);
+}
+
+void ProjectVersionStore::rename(const std::string& project_name)
+{
+    require(!m_head_id.empty() && !m_history.empty() && m_history.back().id == m_head_id,
+            "a project without a saved version has no name to change");
+    // Edited in place, so what a newer build added to the manifest stays.
+    const fs::path manifest = version_dir(m_head_id) / "manifest.json";
+    json value = json::parse(read_file(manifest));
+    read_format(kManifestFormat, value, "project version manifest");
+    value["projectName"] = project_name;
+    checked_write(m_root / "manifest.pending", json_text(value, 2));
+    atomic_replace(m_root / "manifest.pending", manifest);
+    m_history.back().project_name = project_name;
+    // The list of saved projects looks at HEAD to see that a project changed.
+    write_head(m_head_id, m_committed_ids);
+    sync_directory(m_root);
+}
+
+void ProjectVersionStore::copy_latest_to(const std::string& project_id, const std::string& project_name,
+                                         const std::string& document, const std::string& created_at) const
+{
+    require(!m_head_id.empty(), "a project without a saved version cannot be copied");
+    const fs::path source = version_dir(m_head_id);
+    Version        version = read_version(m_head_id);
+    version.project_name   = project_name;
+    version.created_at     = created_at;
+    // The copy came from this project, not from the file this one was opened
+    // from: opening that file again leads to the original.
+    version.source_path.clear();
+    version.opened_from.clear();
+    version.opened_digest.clear();
+
+    ProjectVersionStore copy(m_root.parent_path(), project_id);
+    require(!fs::exists(copy.m_root), "a project with the copy's id already exists");
+    try {
+        copy.create_on_first_write();
+        for (const fs::path& file : attachment_files(m_root, json::parse(document))) {
+            const fs::path target = copy.m_root / fs::relative(file, m_root);
+            fs::create_directories(target.parent_path());
+            fs::copy_file(file, target);
+        }
+        // What the chats sent and received, which the document only names.
+        if (fs::exists(m_root / "chats"))
+            fs::copy(m_root / "chats", copy.m_root / "chats", fs::copy_options::recursive);
+        copy.publish_document(document);
+        for (const ObjectResource& object : version.objects) {
+            const fs::path target = copy.resource_path(object.resource.id);
+            if (fs::exists(target))
+                continue;
+            fs::copy_file(resource_path(object.resource.id), target);
+            sync_file(target);
+        }
+        sync_directory(copy.m_root / "resources");
+        // The version keeps its id: the chats name it, and so does the picture.
+        const fs::path pending = copy.m_root / "pending" / fs::u8path(version.id);
+        fs::create_directories(pending);
+        fs::copy_file(source / "metadata.3mf", pending / "metadata.3mf");
+        sync_file(pending / "metadata.3mf");
+        checked_write(pending / "manifest.json", json_text(version_json(version), 2));
+        sync_directory(pending);
+        atomic_replace(pending, copy.version_dir(version.id));
+        copy.write_head(version.id, {version.id});
+        sync_directory(copy.m_root);
+    } catch (...) {
+        copy.unlock();
+        std::error_code ignored;
+        fs::remove_all(copy.m_root, ignored);
+        throw;
+    }
+}
+
+void ProjectVersionStore::delete_project()
+{
+    // Another instance may have deleted it since it was listed.
+    if (!fs::exists(m_root))
+        return;
+    const std::lock_guard<std::mutex> files(store_files());
+    fs::remove(m_root / "HEAD");
+    // Windows deletes no file that is open, and the lock is one.
+    unlock();
+    fs::remove_all(m_root);
 }
 
 void ProjectVersionStore::pin(const std::string& version_id)
@@ -1068,9 +1157,8 @@ void ProjectVersionStore::prune(std::size_t max_versions, std::uintmax_t max_byt
             if (!removed.count(id)) committed.push_back(id);
         // Publish reachability before deleting files. A crash after this point
         // leaves only orphaned data, which recover_uncommitted() can remove.
-        checked_write(m_root / "HEAD.pending",
-                      json_text(json{{"schema", kHeadFormat.current()}, {"current", m_head_id}, {"versions", committed}}));
-        atomic_replace(m_root / "HEAD.pending", m_root / "HEAD");
+        write_head(m_head_id, committed);
+        sync_directory(m_root);
         m_committed_ids.swap(committed);
         m_history = versions;
         for (const std::string& id : removed)

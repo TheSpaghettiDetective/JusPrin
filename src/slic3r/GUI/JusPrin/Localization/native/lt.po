@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1566,6 +1566,38 @@ msgid "Photos"
 msgstr "Nuotraukos"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "Nepavyko pervardyti projekto"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% kopija"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% kopija %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "Nepavyko dubliuoti projekto"
+
+# AI Translated
+msgid "Export failed"
+msgstr "Eksportuoti nepavyko"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "Galėsite jį ištrinti, kai spausdinimas baigsis."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "Nepavyko ištrinti projekto"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "Importuoti iš %s"
@@ -2644,18 +2676,6 @@ msgid "last finished yesterday"
 msgstr "paskutinį kartą baigta vakar"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "Eksportuoti projekto 3MF"
-
-# AI Translated
-msgid "Export failed"
-msgstr "Eksportuoti nepavyko"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "Nepavyko eksportuoti projekto. Bandykite dar kartą."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "Atkurti šią modelio ir projekto nustatymų versiją? Dabartinis modelis pirmiausia bus išsaugotas kaip versija. Pokalbiai ir spausdinimo įrašai liks dabartiniai."
 
@@ -2845,6 +2865,14 @@ msgstr "Eksportuokite G-code, kad galėtumėte spausdinti iš atminties kortelė
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "KITI SPAUSDINTUVAI"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "Eksportuoti projekto 3MF"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "Nepavyko eksportuoti projekto. Bandykite dar kartą."
 
 # AI Translated
 msgid "Billing and usage"

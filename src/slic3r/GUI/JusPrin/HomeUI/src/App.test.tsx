@@ -1740,3 +1740,176 @@ describe('Print history', () => {
     });
   });
 });
+
+describe('the project card menu', () => {
+  const sent = { gcodes: 1, exports: 0, sends: 1, prints: 1, printingNow: 0 };
+  const button = (name = 'Garage bracket') => screen.getByRole('button', { name: `More actions for ${name}` });
+  const rows = () => within(screen.getByRole('menu')).getAllByRole('menuitem').map((row) => row.textContent);
+
+  it('opens from the button with the six rows and sends each one', async () => {
+    const user = userEvent.setup();
+    const host = start();
+    host.deliver('state', state({ projects: [project({ history: sent })] }));
+
+    await user.click(button());
+    expect(rows()).toEqual(['Open', 'Rename', 'Duplicate', 'Export project 3MF…', 'Print history', 'Delete…']);
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(host.lastOfType('duplicate_project')!.payload).toEqual({ id: 'p1' });
+
+    await user.click(button());
+    await user.click(screen.getByRole('menuitem', { name: 'Export project 3MF…' }));
+    expect(host.lastOfType('export_project')!.payload).toEqual({ id: 'p1' });
+
+    await user.click(button());
+    await user.click(screen.getByRole('menuitem', { name: 'Open' }));
+    expect(host.ofType('open_project').map((message) => message.payload)).toEqual([{ id: 'p1' }]);
+
+    await user.click(button());
+    await user.click(screen.getByRole('menuitem', { name: 'Print history' }));
+    expect(screen.getByTitle('Back to Home')).toBeInTheDocument();
+  });
+
+  it('opens the same menu at a right click, inside the window, without the web view’s own', () => {
+    const host = start();
+    host.deliver('state', state());
+    const card = screen.getByText('Garage bracket');
+    // fireEvent answers false when the page prevented the default.
+    expect(fireEvent.contextMenu(card, { clientX: 300, clientY: 200 })).toBe(false);
+    expect(screen.getByRole('menu')).toHaveStyle({ left: '300px', top: '200px' });
+    expect(rows()).toHaveLength(6);
+
+    fireEvent.contextMenu(card, { clientX: window.innerWidth, clientY: window.innerHeight });
+    expect(screen.getByRole('menu')).toHaveStyle({ left: `${window.innerWidth - 8}px`, top: `${window.innerHeight - 8}px` });
+    expect(host.ofType('open_project')).toHaveLength(0);
+  });
+
+  it('opens upwards from a right click low in the window, so the pointer is on no row', () => {
+    const size = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 250));
+    try {
+      const host = start();
+      host.deliver('state', state());
+      const low = window.innerHeight - 20;
+      fireEvent.contextMenu(screen.getByText('Garage bracket'), { clientX: 300, clientY: low });
+      expect(screen.getByRole('menu')).toHaveStyle({ left: '300px', top: `${low - 250}px` });
+    } finally {
+      size.mockRestore();
+    }
+  });
+
+  it('closes on Escape, a click elsewhere and a scroll, and is walked with the arrows', async () => {
+    const user = userEvent.setup();
+    const host = start();
+    host.deliver('state', state());
+
+    await user.click(button());
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
+    // Print history is greyed, so the row above Delete… is Export.
+    await user.keyboard('{End}{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Export project 3MF…' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button()).toHaveFocus();
+
+    await user.click(button());
+    await user.click(screen.getByText('Printers'));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await user.click(button());
+    fireEvent.scroll(document.querySelector('.project-grid')!);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await user.click(button());
+    await user.click(button());
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('greys out a history that is empty and a delete while it prints, and says why', async () => {
+    const user = userEvent.setup();
+    const host = start();
+    host.deliver('state', state({ projects: [project({ status: { kind: 'printing', text: 'Printing on X1 Carbon · 43%' } })] }));
+    await user.click(button());
+    const history = screen.getByRole('menuitem', { name: /Print history/ });
+    expect(history).toBeDisabled();
+    expect(history).toHaveTextContent('None yet');
+    const remove = screen.getByRole('menuitem', { name: /Delete…/ });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveTextContent('You can delete it after the print ends.');
+  });
+
+  it('renames with the name trimmed, and never to nothing', async () => {
+    const user = userEvent.setup();
+    const host = start();
+    host.deliver('state', state());
+    const rename = async () => {
+      await user.click(button());
+      await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
+      return screen.getByLabelText('Project name');
+    };
+
+    const field = await rename();
+    expect(screen.getByRole('dialog', { name: 'Rename project' })).toBeInTheDocument();
+    expect(field).toHaveValue('Garage bracket');
+    expect(field).toHaveFocus();
+    await user.clear(field);
+    await user.type(field, '   ');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.keyboard('{Enter}');
+    expect(host.ofType('rename_project')).toHaveLength(0);
+    await user.clear(field);
+    await user.type(field, '  Shelf: left/right  {Enter}');
+    expect(host.lastOfType('rename_project')!.payload).toEqual({ id: 'p1', name: 'Shelf: left/right' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Saved unchanged, or left with Escape: nothing to do.
+    await rename();
+    await user.keyboard('{Enter}');
+    await rename();
+    await user.keyboard('x{Escape}');
+    expect(host.ofType('rename_project')).toHaveLength(1);
+    expect(button()).toHaveFocus();
+  });
+
+  it('asks before deleting, with Cancel first', async () => {
+    const user = userEvent.setup();
+    const host = start();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    host.deliver('state', state({ projects: [project({ updatedAt: yesterday.toISOString() })] }));
+    const ask = async () => {
+      await user.click(button());
+      await user.click(screen.getByRole('menuitem', { name: 'Delete…' }));
+      return screen.getByRole('dialog', { name: 'Delete project?' });
+    };
+
+    const question = await ask();
+    expect(question).toHaveTextContent('Garage bracket');
+    expect(question).toHaveTextContent('Last saved yesterday');
+    expect(question).toHaveTextContent('Its chats, version history and print history are deleted too.');
+    expect(within(question).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(host.ofType('delete_project')).toHaveLength(0);
+
+    await user.click(within(await ask()).getByRole('button', { name: 'Delete' }));
+    expect(host.lastOfType('delete_project')!.payload).toEqual({ id: 'p1' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('gives a copy the focus and a ring, until the focus moves on', async () => {
+    const user = userEvent.setup();
+    const host = start();
+    host.deliver('state', state());
+    const copy = project({ id: 'p2', name: 'Garage bracket copy' });
+    host.deliver('state', state({ projects: [copy, project()], highlightProject: 'p2' }));
+    const card = screen.getByText('Garage bracket copy').closest('.project-card')!;
+    expect(card.querySelector('.project-card-open')).toHaveFocus();
+    expect(card).toHaveClass('added');
+
+    // The next push names no project; the ring stays with the focus.
+    host.deliver('state', state({ projects: [copy, project()], highlightProject: '' }));
+    expect(card).toHaveClass('added');
+    await user.tab();
+    expect(card).not.toHaveClass('added');
+  });
+});

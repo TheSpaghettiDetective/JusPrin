@@ -33,6 +33,15 @@ const LivePrint* live_print(const GcodePrint& print, const std::vector<LivePrint
     return found == live.end() ? nullptr : &*found;
 }
 
+const LivePrint* running_print(const std::vector<GcodeRecord>& records, const std::vector<LivePrint>& live)
+{
+    for (const GcodeRecord& record : records)
+        for (const GcodePrint& print : record.prints)
+            if (const LivePrint* job = live_print(print, live))
+                return job;
+    return nullptr;
+}
+
 namespace {
 
 void count_print(HistorySummary& summary, const GcodePrint& print, const std::vector<LivePrint>& live)

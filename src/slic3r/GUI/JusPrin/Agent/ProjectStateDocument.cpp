@@ -659,6 +659,7 @@ void ProjectStateDocument::fork_identity(const std::string& project_id, const st
         throw std::logic_error("cannot fork a project without an identity");
     m_doc["project"]["projectId"] = project_id;
     m_doc["project"]["createdAt"] = timestamp;
+    m_doc["gcodes"]               = json::array();
     touch();
 }
 

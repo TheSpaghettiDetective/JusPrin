@@ -117,13 +117,26 @@ public:
     void seed_from_live(Model& live);
     Materialization materialize(const std::string& version_id) const;
     void remove_materialization(const Materialization& materialization) const;
-    // Committed manifests are immutable and this store is their only writer,
+    // Committed manifests change only in their name (rename), and this store is their only writer,
     // so the list is read when the project opens and then kept in memory. The
     // Agent page builds its restore points from it, so a folder that stops
     // being readable cannot break the page; saves into it still fail.
     std::vector<Version> history() const;
     // The project document as last published; empty before the first one.
     const std::string& current_document() const { return m_last_semantic_state; }
+    // The name lives in the latest version's manifest, and the versions after
+    // it take it over. Only a project that holds a version has a name here.
+    void rename(const std::string& project_name);
+    // Starts another project, `project_id`, from this one's latest version:
+    // its model, and with `document` its chats and the files they name. The
+    // earlier versions and the kept G-code stay behind. `document` is this
+    // project's own with the new identity. All of it or nothing is left.
+    void copy_latest_to(const std::string& project_id, const std::string& project_name, const std::string& document,
+                        const std::string& created_at) const;
+    // Deletes the project's folder, its card first: HEAD goes before the rest,
+    // so a file the system keeps leaves no project behind that opens broken.
+    // The store is closed afterwards and must not be used again.
+    void delete_project();
     void pin(const std::string& version_id);
     // A chat restore spans Orca model publication and the independent
     // document write. An interrupted marker blocks reopening rather than
@@ -144,6 +157,7 @@ private:
     std::filesystem::path resource_path(const std::string& id) const;
     Version read_version(const std::string& id) const;
     void load_head();
+    void write_head(const std::string& current, const std::vector<std::string>& versions);
     void recover_uncommitted();
     void create_and_lock();
     void create_on_first_write();

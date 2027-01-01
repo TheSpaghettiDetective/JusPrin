@@ -165,6 +165,26 @@ opens its managed version even when its imported source file has been removed.
 Nothing reopens on startup: the app starts on Home with a blank project behind
 it, and a saved project opens only when the person picks it.
 
+A project's card on Home has a menu that works on the open project and on a
+closed one. A closed one is opened by its store alone, under its lock, so one
+another window has open is refused:
+
+- **Rename** rewrites `projectName` in the latest version's manifest, the one
+  change a committed manifest ever takes. The versions after it take the name
+  over; the version's time and the earlier versions keep theirs.
+- **Duplicate** starts a project with a new identity from the latest version
+  alone: its model, and the current document with its chats and the files and
+  pictures they name. The earlier versions, the G-code records and the kept
+  G-code stay with the original, and so does the file it was opened from, so
+  opening that file again leads to the original. A chat left at an earlier
+  version cannot be gone back to in the copy.
+- **Export project 3MF…** opens the project behind Home, because OrcaSlicer
+  writes the 3MF of the project it has open.
+- **Delete** replaces the open project with an empty one first, without saving
+  it. `HEAD` is removed before anything else, so a file the system keeps leaves
+  no card. A project that is printing is not deleted: the print's outcome would
+  have no record to go to.
+
 ## Chosen defaults and limits
 
 - The controller checks a lightweight native state signature every 2 seconds

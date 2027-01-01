@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ConfirmPayload } from '../bridge/protocol';
+import { keepInDialog } from './keyboard';
 
 // The host's question, as the design system's Confirmation dialog: the
 // printer dialogs' kind, with Cancel and the named action. Focus starts on
@@ -25,25 +26,7 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.stopPropagation();
-            onAnswer(false);
-          }
-          if (event.key === 'Tab') {
-            const controls = Array.from(panel.current!.querySelectorAll<HTMLElement>('button'));
-            const first = controls[0];
-            const last = controls[controls.length - 1];
-            if (event.shiftKey && document.activeElement === first) {
-              event.preventDefault();
-              last.focus();
-            }
-            if (!event.shiftKey && document.activeElement === last) {
-              event.preventDefault();
-              first.focus();
-            }
-          }
-        }}
+        onKeyDown={(event) => keepInDialog(event, panel.current!, () => onAnswer(false))}
       >
         <h2 id="confirm-dialog-title">{question.title}</h2>
         <p>{question.body}</p>

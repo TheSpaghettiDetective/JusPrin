@@ -74,6 +74,12 @@
       "args": ["--calibration-capture", "{dir}"],
       "checks": ["captured_3-home-card-menu", "captured_4-dialog-from-home-cancelled"],
       "pictures": {"home-projects.png": {"from": "3-home-card-menu.png", "crop": [0, 0, 1760, 820]}}
+    },
+    {
+      "covers": ["Rename, copy or delete a project"],
+      "args": ["--unavailable-storage"],
+      "checks": ["menu_rename_open_project", "menu_rename_closed_project", "menu_duplicate_open_project",
+                 "menu_export_closed_project_and_stays_on_home", "menu_delete_open_project", "menu_delete_closed_project"]
     }
   ],
   "plates-and-objects": [

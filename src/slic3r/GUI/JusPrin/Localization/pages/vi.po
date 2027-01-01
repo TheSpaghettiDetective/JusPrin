@@ -1322,6 +1322,8 @@ msgstr "Không thể ghi file cài đặt."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1702,6 +1704,7 @@ msgid "Default for the {modelName}"
 msgstr "Mặc định cho {modelName}"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1729,6 +1732,11 @@ msgid "Delete chat?"
 msgstr "Xóa cuộc trò chuyện?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Xóa dự án?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "Xóa tài khoản JusPrin này"
@@ -1737,6 +1745,11 @@ msgstr "Xóa tài khoản JusPrin này"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "Xóa tài khoản JusPrin của bạn?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Xóa…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1802,6 +1815,11 @@ msgstr "Thả mô hình hoặc dự án vào đây"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "Thả mô hình hoặc dự án để bắt đầu"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Nhân bản"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1919,6 +1937,11 @@ msgstr "Tín dụng sắp hết hạn được dùng trước."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Xuất lại"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Xuất 3MF dự án…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2307,6 +2330,11 @@ msgid "It worked"
 msgstr "Thành công"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "Các cuộc trò chuyện, lịch sử phiên bản và lịch sử in của dự án cũng bị xóa. Các tệp bạn đã mở hoặc xuất vẫn ở nguyên chỗ cũ. Không thể hoàn tác thao tác này."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "Các giá trị trước đó đã được khôi phục."
@@ -2536,6 +2564,21 @@ msgid "last print finished"
 msgstr "bản in gần nhất đã hoàn thành"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Lưu lần cuối {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Lưu lần cuối hôm nay"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Lưu lần cuối hôm qua"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Tuần trước"
@@ -2749,6 +2792,12 @@ msgstr "Kiểu máy"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "Modifier"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "Thao tác khác cho {projectName}"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2965,6 +3014,12 @@ msgid "None"
 msgstr "Không có"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "Chưa có"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Chưa kiểm tra"
@@ -3128,6 +3183,11 @@ msgstr "Mỗi ngày một lần, JusPrin hỏi GitHub danh sách các bản phá
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "Trực tuyến"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Mở"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3369,6 +3429,7 @@ msgstr "In lại"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Lịch sử in"
 
@@ -3451,6 +3512,11 @@ msgstr "Process"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Trò chuyện của dự án"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Tên dự án"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3623,6 +3689,7 @@ msgstr "Đã xóa: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Đổi tên"
@@ -3636,6 +3703,11 @@ msgstr "Đổi tên cuộc trò chuyện"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Đổi tên máy in"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Đổi tên dự án"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3789,6 +3861,7 @@ msgstr "giống dự án"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Lưu"
@@ -4950,6 +5023,11 @@ msgstr "bạn"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "Bạn có thể kết nối sau."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "Bạn có thể xóa sau khi in xong."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

@@ -190,6 +190,22 @@ void write_preview(const fs::path& project, const std::string& version, const st
     }
 }
 
+void copy_preview(const fs::path& project, const fs::path& copy)
+{
+    const std::lock_guard<std::mutex> lock(preview_files());
+    if (fs::exists(preview_path(project)))
+        fs::copy_file(preview_path(project), preview_path(copy));
+}
+
+void delete_saved_project(const fs::path& root, const std::string& id)
+{
+    ProjectVersionStore project(root, id);
+    // Windows deletes no file another thread is reading, and the list's
+    // thread reads the pictures.
+    const std::lock_guard<std::mutex> lock(preview_files());
+    project.delete_project();
+}
+
 struct SavedProjectList::Result
 {
     Contents      contents;

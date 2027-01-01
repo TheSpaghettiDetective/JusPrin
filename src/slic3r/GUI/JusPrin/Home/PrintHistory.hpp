@@ -41,6 +41,8 @@ struct HistoryProject
 
 // The job `print` ran as, when its printer is running it now.
 const LivePrint* live_print(const Agent::GcodePrint& print, const std::vector<LivePrint>& live);
+// The first one a printer is running; nothing when none is.
+const LivePrint* running_print(const std::vector<Agent::GcodeRecord>& records, const std::vector<LivePrint>& live);
 
 // A project's history.
 HistorySummary summarize(const std::vector<Agent::GcodeRecord>& records, const std::vector<LivePrint>& live);

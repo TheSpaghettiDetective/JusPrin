@@ -16,6 +16,7 @@
 #include "slic3r/GUI/JusPrin/Home/PrintHistory.hpp"
 #include "slic3r/GUI/JusPrin/Home/ProjectStatus.hpp"
 #include "slic3r/GUI/JusPrin/Shell/GcodeHistoryRecorder.hpp"
+#include "slic3r/GUI/JusPrin/Shell/ProjectExport.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ServerSheet.hpp"
 #include "slic3r/GUI/JusPrin/Shell/SetupCommands.hpp"
 #include "slic3r/GUI/JusPrin/Shell/ShellController.hpp"
@@ -1029,20 +1030,29 @@ ProjectList OrcaHomeBackend::recent_projects() const
     }
     // Match printing jobs by the project's display name, which is what Orca
     // uses for a job. The source file may have been deleted after import.
+    // A job the records of some project name is that project's, whatever
+    // either is called: a project can be renamed while it prints, and two can
+    // have one name.
+    const std::vector<LivePrint> live = live_prints();
+    std::set<std::string>        recorded; // the printers of those jobs
+    for (const auto& saved : *managed)
+        if (saved.gcodes)
+            if (const LivePrint* job = running_print(*saved.gcodes, live))
+                recorded.insert(job->printer_id);
     std::map<std::string, MachineObject*> printing_by_stem;
-    if (DeviceManager* devices = wxGetApp().getDeviceManager()) {
+    DeviceManager* devices = wxGetApp().getDeviceManager();
+    if (devices != nullptr) {
         for (const auto& entry : devices->get_my_machine_list()) {
             MachineObject* machine = entry.second;
             if (machine == nullptr)
                 continue;
-            if (machine_is_printing(*machine) && !machine->subtask_name.empty())
+            if (machine_is_printing(*machine) && !machine->subtask_name.empty() && recorded.count(entry.first) == 0)
                 printing_by_stem.emplace(machine->subtask_name, machine);
         }
     }
 
     ProjectList listed;
     listed.loading = !m_autosave->projects_read();
-    const std::vector<LivePrint> live = live_prints();
     const bool        offers_reports      = reports_offered();
     const std::string report_offers_since = Workspace::utc_timestamp(std::chrono::system_clock::now() - std::chrono::hours(24 * kReportOfferDays));
     m_history.clear();
@@ -1060,8 +1070,12 @@ ProjectList OrcaHomeBackend::recent_projects() const
         project.thumbnail_url = saved.thumbnail_url;
         project.updated_at = saved.updated_at;
 
-        if (const auto printing = printing_by_stem.find(project.name); printing != printing_by_stem.end()) {
-            MachineObject& machine = *printing->second;
+        const LivePrint* job      = saved.gcodes ? running_print(*saved.gcodes, live) : nullptr;
+        const auto       by_stem  = printing_by_stem.find(project.name);
+        MachineObject*   printing = job != nullptr ? devices->get_my_machine(job->printer_id) :
+                                    by_stem != printing_by_stem.end() ? by_stem->second : nullptr;
+        if (printing != nullptr) {
+            MachineObject& machine = *printing;
             project.status_kind = ProjectStatusKind::Printing;
             project.status_text = utf8(wxString::Format(_L("Printing on %s"), wxString::FromUTF8(machine.get_dev_name())) +
                                        middle_dot() + wxString::Format("%d%%", machine.mc_print_percent));
@@ -1467,6 +1481,108 @@ void OrcaHomeBackend::open_project(const std::string& project_id)
     }
     complete_onboarding();
     m_frame.select_tab(TAB_ID_PREPARE);
+}
+
+std::optional<ProjectEntry> OrcaHomeBackend::listed_project(const std::string& project_id) const
+{
+    for (ProjectEntry& project : recent_projects().projects)
+        if (project.id == project_id)
+            return std::move(project);
+    return std::nullopt;
+}
+
+void OrcaHomeBackend::rename_project(const std::string& project_id, const std::string& name)
+{
+    // The page sends no empty name.
+    if (name.empty())
+        throw std::invalid_argument("Home renames project " + project_id + " to nothing");
+    // As for an open: another one is still loading, and tells its own outcome.
+    if (m_autosave == nullptr || m_autosave->opening() || !listed_project(project_id))
+        return;
+    if (!m_autosave->rename_project(project_id, name))
+        show_open_failure(&m_frame, *m_autosave, _L("Couldn't rename project"));
+}
+
+std::string OrcaHomeBackend::duplicate_project(const std::string& project_id)
+{
+    if (m_autosave == nullptr || m_autosave->opening())
+        return {};
+    std::set<std::string> taken;
+    std::string           name;
+    for (const ProjectEntry& project : recent_projects().projects) {
+        taken.insert(project.name);
+        if (project.id == project_id)
+            name = project.name;
+    }
+    if (name.empty())
+        return {};
+    // TRN %1% is the name of the project that was duplicated.
+    std::string copy = format(_L("%1% copy"), name);
+    for (int number = 2; taken.count(copy) != 0; ++number)
+        // TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+        copy = format(_L("%1% copy %2%"), name, number);
+    std::optional<std::string> made;
+    {
+        const wxBusyCursor busy;
+        made = m_autosave->duplicate_project(project_id, copy);
+    }
+    if (!made)
+        show_open_failure(&m_frame, *m_autosave, _L("Couldn't duplicate project"));
+    return made.value_or(std::string());
+}
+
+void OrcaHomeBackend::export_project(const std::string& project_id)
+{
+    if (m_autosave == nullptr || m_autosave->opening())
+        return;
+    const std::optional<ProjectEntry> project = listed_project(project_id);
+    if (!project)
+        return;
+    std::string name = sanitize_filename(project->name);
+    // Windows strips a name of dots and spaces to nothing.
+    if (name.find_first_not_of(". ") == std::string::npos)
+        name = "JusPrin project";
+    name += ".3mf";
+    // Asked first: loading the project takes a while, and Cancel leaves the
+    // open one as it is.
+    const std::filesystem::path destination = m_choose_project_export ? std::filesystem::u8path(m_choose_project_export(name)) :
+                                                                         choose_project_export(&m_frame, wxString::FromUTF8(name));
+    if (destination.empty())
+        return;
+    // OrcaSlicer writes the 3MF of the project it has open. Home stays on
+    // screen meanwhile.
+    if (!m_autosave->open_managed_project(project_id)) {
+        show_open_failure(&m_frame, *m_autosave, _L("Export failed"));
+        return;
+    }
+    export_open_project(*m_autosave, destination);
+}
+
+void OrcaHomeBackend::delete_project(const std::string& project_id)
+{
+    if (m_autosave == nullptr || m_autosave->opening())
+        return;
+    const std::optional<ProjectEntry> project = listed_project(project_id);
+    if (!project)
+        return;
+    // The menu greys Delete… out for a printing project; the print may have
+    // started since.
+    if (project->status_kind == ProjectStatusKind::Printing) {
+        OrcaMessages::show_own_message(&m_frame, _L("You can delete it after the print ends."), _L("Couldn't delete project"),
+                                       wxOK | wxICON_WARNING);
+        return;
+    }
+    bool deleted = false;
+    {
+        const wxBusyCursor busy;
+        deleted = m_autosave->delete_project(project_id);
+    }
+    if (!deleted) {
+        show_open_failure(&m_frame, *m_autosave, _L("Couldn't delete project"));
+        return;
+    }
+    if (ShellController* shell = installed_shell(); shell != nullptr && shell->gcode_history() != nullptr)
+        shell->gcode_history()->forget_project(project_id);
 }
 
 void OrcaHomeBackend::new_project()

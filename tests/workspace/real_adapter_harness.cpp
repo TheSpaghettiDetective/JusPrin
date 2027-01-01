@@ -149,9 +149,10 @@ public:
             setup_and_run_commands();
             if (m_finished)
                 return;
-            m_app.CallAfter([self = shared_from_this()] {
-                self->m_app.CallAfter([self] { self->verify_committed_transform(); });
-            });
+            // The move is observed through events queued behind others, as many
+            // turns of the event loop later as there are of those.
+            wait_until([this] { return transform_event_count() > m_transform_events_before; }, 10000,
+                       [self = shared_from_this()](bool) { self->verify_committed_transform(); });
         } catch (const std::exception& error) {
             fail(std::string("exception: ") + error.what());
         } catch (...) {

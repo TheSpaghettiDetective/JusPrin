@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1549,6 +1549,38 @@ msgid "Photos"
 msgstr "Foto’s"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "Project kon niet worden hernoemd"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% kopie"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% kopie %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "Project kon niet worden gedupliceerd"
+
+# AI Translated
+msgid "Export failed"
+msgstr "Exporteren mislukt"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "Je kunt het verwijderen zodra de print klaar is."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "Project kon niet worden verwijderd"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "Importeren uit %s"
@@ -2612,18 +2644,6 @@ msgid "last finished yesterday"
 msgstr "laatst voltooid gisteren"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "Project-3MF exporteren"
-
-# AI Translated
-msgid "Export failed"
-msgstr "Exporteren mislukt"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "Het project kon niet worden geëxporteerd. Probeer het opnieuw."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "Deze versie van het model en de projectinstellingen herstellen? Het huidige model wordt eerst als versie opgeslagen. Gesprekken en printgegevens blijven actueel."
 
@@ -2812,6 +2832,14 @@ msgstr "Exporteer de G-code om vanaf een kaart te printen."
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "ANDERE PRINTERS"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "Project-3MF exporteren"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "Het project kon niet worden geëxporteerd. Probeer het opnieuw."
 
 # AI Translated
 msgid "Billing and usage"

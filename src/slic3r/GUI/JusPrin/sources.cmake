@@ -250,6 +250,8 @@ list(APPEND SLIC3R_GUI_SOURCES
     GUI/JusPrin/Shell/LeftPaneModel.hpp
     GUI/JusPrin/Shell/GcodeHistoryRecorder.cpp
     GUI/JusPrin/Shell/GcodeHistoryRecorder.hpp
+    GUI/JusPrin/Shell/ProjectExport.cpp
+    GUI/JusPrin/Shell/ProjectExport.hpp
     GUI/JusPrin/Shell/ProjectPaneModel.cpp
     GUI/JusPrin/Shell/ProjectPaneModel.hpp
     GUI/JusPrin/Shell/CheckPrintDialog.cpp

@@ -1324,6 +1324,8 @@ msgstr "Ayar dosyası yazılamıyor."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1706,6 +1708,7 @@ msgid "Default for the {modelName}"
 msgstr "{modelName} için varsayılan"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1733,6 +1736,11 @@ msgid "Delete chat?"
 msgstr "Sohbet silinsin mi?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Proje silinsin mi?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "Bu JusPrin hesabını sil"
@@ -1741,6 +1749,11 @@ msgstr "Bu JusPrin hesabını sil"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "JusPrin hesabınız silinsin mi?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Sil…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1806,6 +1819,11 @@ msgstr "Buraya bir model veya proje bırakın"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "Başlamak için bir model veya proje bırakın"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Çoğalt"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1923,6 +1941,11 @@ msgstr "Süresi dolacak krediler önce kullanılır."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Yeniden dışa aktar"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Proje 3MF dosyasını dışa aktar…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2311,6 +2334,11 @@ msgid "It worked"
 msgstr "İşe yaradı"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "Sohbetleri, sürüm geçmişi ve baskı geçmişi de silinir. Açtığınız veya dışa aktardığınız dosyalar yerinde kalır. Bu işlem geri alınamaz."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "Önceki değerleri geri geldi."
@@ -2540,6 +2568,21 @@ msgid "last print finished"
 msgstr "son baskı tamamlandı"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Son kayıt: {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Son kayıt: bugün"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Son kayıt: dün"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Geçen hafta"
@@ -2753,6 +2796,12 @@ msgstr "Model"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "Değiştirici"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "{projectName} için diğer işlemler"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2969,6 +3018,12 @@ msgid "None"
 msgstr "Yok"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "Henüz yok"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Henüz denetlenmedi"
@@ -3132,6 +3187,11 @@ msgstr "JusPrin günde bir kez GitHub’dan sürüm listesini ister. Her web say
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "Çevrimiçi"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Aç"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3373,6 +3433,7 @@ msgstr "Yeniden yazdır"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Baskı geçmişi"
 
@@ -3455,6 +3516,11 @@ msgstr "İşlem"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Proje sohbetleri"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Proje adı"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3629,6 +3695,7 @@ msgstr "Kaldırıldı: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Yeniden adlandır"
@@ -3642,6 +3709,11 @@ msgstr "Sohbeti yeniden adlandır"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Yazıcıyı yeniden adlandır"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Projeyi yeniden adlandır"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3795,6 +3867,7 @@ msgstr "projeyle aynı"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Kaydet"
@@ -4956,6 +5029,11 @@ msgstr "siz"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "Daha sonra bağlayabilirsiniz."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "Baskı bittikten sonra silebilirsiniz."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

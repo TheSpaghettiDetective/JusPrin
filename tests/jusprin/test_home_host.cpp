@@ -52,6 +52,16 @@ public:
     Snapshot::Onboarding onboarding() override { return onboarding_state; }
 
     void open_project(const std::string& id) override { opened.push_back(id); }
+    void rename_project(const std::string& id, const std::string& name) override { project_calls.push_back("rename:" + id + ":" + name); }
+    std::string duplicate_project(const std::string& id) override
+    {
+        project_calls.push_back("duplicate:" + id);
+        return copy_id;
+    }
+    void export_project(const std::string& id) override { project_calls.push_back("export:" + id); }
+    void delete_project(const std::string& id) override { project_calls.push_back("delete:" + id); }
+    std::vector<std::string> project_calls;
+    std::string              copy_id;
     void new_project() override { ++new_projects; }
     void open_file() override { ++file_opens; }
     void open_dropped_files(const std::vector<DroppedFile>& files) override
@@ -391,6 +401,45 @@ TEST_CASE("each page message reaches its own action", "[home]")
     CHECK(backend.wizards == 1);
     CHECK(backend.preferences_opened == 1);
     CHECK(backend.update_checks == 1);
+}
+
+TEST_CASE("each row of a project's menu reaches its own action", "[home]")
+{
+    FakeBackend backend;
+    Wire        wire;
+    HomeHost    host(backend, wire.sink());
+    host.on_page_message(hello());
+
+    host.on_page_message(page_message("rename_project", json{{"id", "2"}, {"name", "Shelf"}}));
+    host.on_page_message(page_message("duplicate_project", json{{"id", "3"}}));
+    host.on_page_message(page_message("export_project", json{{"id", "4"}}));
+    host.on_page_message(page_message("delete_project", json{{"id", "5"}}));
+
+    CHECK(backend.project_calls == std::vector<std::string>{"rename:2:Shelf", "duplicate:3", "export:4", "delete:5"});
+    // The hello's, and one after each.
+    CHECK(wire.of_type("state").size() == 5);
+}
+
+// The projects are read in the background, so a copy is listed some pushes
+// after it was made.
+TEST_CASE("a project's copy is pointed out once, in the first state that lists it", "[home]")
+{
+    FakeBackend backend;
+    backend.projects = {a_project("1", "Vent grille")};
+    backend.copy_id  = "2";
+    Wire        wire;
+    HomeHost    host(backend, wire.sink());
+    host.on_page_message(hello());
+    const auto pointed_out = [&wire] { return wire.of_type("state").back().at("payload").at("highlightProject").get<std::string>(); };
+
+    host.on_page_message(page_message("duplicate_project", json{{"id", "1"}}));
+    CHECK(pointed_out() == "");
+
+    backend.projects.insert(backend.projects.begin(), a_project("2", "Vent grille copy"));
+    host.push_state();
+    CHECK(pointed_out() == "2");
+    host.push_state();
+    CHECK(pointed_out() == "");
 }
 
 // The page hands over a dropped file's name and bytes; a file whose bytes do

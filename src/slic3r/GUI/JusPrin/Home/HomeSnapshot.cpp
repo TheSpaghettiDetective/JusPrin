@@ -203,6 +203,7 @@ json state_payload(const Snapshot& snapshot)
         {"projectsLoading", snapshot.projects_loading},
         {"printers", std::move(printers)},
         {"highlightPrinter", snapshot.highlight_printer},
+        {"highlightProject", snapshot.highlight_project},
         {"onboarding",
          json{
              {"visible", onboarding.step != OnboardingStep::Hidden},

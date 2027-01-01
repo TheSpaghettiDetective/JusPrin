@@ -5,6 +5,7 @@
 #include "slic3r/GUI/JusPrin/Workspace/Workspace.hpp"
 
 #include <chrono>
+#include <exception>
 #include <filesystem>
 #include <functional>
 #include <future>
@@ -114,9 +115,21 @@ public:
     // run inside it. That one returns false and does nothing; the open
     // already loading tells how it went, and the caller shows nothing.
     bool opening() const { return m_opening; }
-    // What to tell the person when open_managed_project failed.
+    // Home's menu on a saved project, the open one included. Each returns
+    // false or nothing when the project is open in another window, a newer
+    // JusPrin saved it or the system refused: open_failure() then says so.
+    // Anything else is ours and is thrown.
+    bool rename_project(const std::string& project_id, const std::string& name);
+    // The new project's id. It starts from the latest version with its chats,
+    // and without the earlier versions and the G-code records, which say what
+    // left the original.
+    std::optional<std::string> duplicate_project(const std::string& project_id, const std::string& name);
+    // The open project is replaced by an empty one first, and is not saved.
+    bool delete_project(const std::string& project_id);
+    // What to tell the person when open_managed_project or one of the three
+    // above failed.
     wxString open_failure() const;
-    // open_managed_project failed because a newer JusPrin saved the project.
+    // It failed because a newer JusPrin saved the project.
     bool open_refused_newer() const { return m_open_refused_newer; }
     bool export_copy(const std::filesystem::path& destination);
 
@@ -128,6 +141,10 @@ private:
     bool blank() const;
     bool restore_impl(const std::string& version_id, const std::string& conversation_id);
     void adopt_project();
+    // Starts a call open_failure() answers for.
+    void forget_open_failure();
+    // Keeps what open_failure() says of `error`; false when it is ours.
+    bool note_open_failure(const std::exception& error);
     bool capture(bool wait_for_commit);
     bool persist_document(bool wait_for_commit);
     bool settle(bool wait);
@@ -186,6 +203,8 @@ private:
     bool        m_open_refused_elsewhere{false};
     std::string m_open_refusal;
     bool        m_opening{false};
+    // The open project is being deleted: replacing it saves nothing.
+    bool        m_deleting_open{false};
     std::string m_warning;
     std::function<bool()> m_capture_hold;
 };

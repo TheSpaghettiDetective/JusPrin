@@ -1070,6 +1070,8 @@ msgstr "Can’t write the settings file."
 
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1383,6 +1385,7 @@ msgstr "Default"
 msgid "Default for the {modelName}"
 msgstr "Default for the {modelName}"
 
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1405,6 +1408,10 @@ msgstr "Delete account…"
 msgid "Delete chat?"
 msgstr "Delete chat?"
 
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Delete project?"
+
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "Delete this JusPrin account"
@@ -1412,6 +1419,10 @@ msgstr "Delete this JusPrin account"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "Delete your JusPrin account?"
+
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Delete…"
 
 #: src/components/MessageList.tsx
 msgid "Deleted from your filaments. This test uses {earlier} again."
@@ -1465,6 +1476,10 @@ msgstr "Drop a model or project here"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "Drop a model or project to start"
+
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Duplicate"
 
 #: src/printerWords.ts
 msgid "e.g. \"bambu a1 mini\" or \"not sure, the small one\""
@@ -1559,6 +1574,10 @@ msgstr "Expiring credits are used first."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Export again"
+
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Export project 3MF…"
 
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export…"
@@ -1874,6 +1893,10 @@ msgstr "It didn’t work"
 msgid "It worked"
 msgstr "It worked"
 
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "Its earlier values are back."
@@ -2059,6 +2082,18 @@ msgstr "last finished yesterday"
 msgid "last print finished"
 msgstr "last print finished"
 
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Last saved {date}"
+
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Last saved today"
+
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Last saved yesterday"
+
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Last week"
@@ -2234,6 +2269,11 @@ msgstr "Model"
 msgid "Modifier"
 msgstr "Modifier"
 
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "More actions for {projectName}"
+
 #: src/components/Preferences.tsx
 msgid "More preferences…"
 msgstr "More preferences…"
@@ -2406,6 +2446,11 @@ msgstr "none"
 msgid "None"
 msgstr "None"
 
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "None yet"
+
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Not checked yet"
@@ -2538,6 +2583,10 @@ msgstr "Once a day JusPrin asks GitHub for its list of releases. GitHub sees you
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "Online"
+
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Open"
 
 #: src/components/ChatNavigation.tsx
 msgid "Open chat: {title}"
@@ -2732,6 +2781,7 @@ msgstr "Print again"
 
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Print history"
 
@@ -2799,6 +2849,10 @@ msgstr "Process"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Project chats"
+
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Project name"
 
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Project: {name}"
@@ -2938,6 +2992,7 @@ msgid "Removed: <0>{preset}</0>"
 msgstr "Removed: <0>{preset}</0>"
 
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Rename"
@@ -2949,6 +3004,10 @@ msgstr "Rename chat"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Rename printer"
+
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Rename project"
 
 #: src/components/Preferences.tsx
 msgid "Renews {renews}."
@@ -3073,6 +3132,7 @@ msgid "same as project"
 msgstr "same as project"
 
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Save"
@@ -4011,6 +4071,10 @@ msgstr "you"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "You can connect it later."
+
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "You can delete it after the print ends."
 
 #: src/components/PrinterPanel.tsx
 msgid "You can prepare prints with this printer before installing the Bambu plug-in."

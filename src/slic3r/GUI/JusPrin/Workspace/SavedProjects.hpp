@@ -53,6 +53,12 @@ bool any_saved_project(const std::filesystem::path& root);
 // none for that version.
 std::string saved_preview(const std::filesystem::path& project, const std::string& version);
 void        write_preview(const std::filesystem::path& project, const std::string& version, const std::string& png);
+// Gives `copy`, made from `project`, its picture; nothing when it has none.
+void        copy_preview(const std::filesystem::path& project, const std::filesystem::path& copy);
+
+// Deletes a saved project that is not open here. Throws ProjectOpenElsewhere
+// while another window has it open, and then nothing is deleted.
+void delete_saved_project(const std::filesystem::path& root, const std::string& id);
 
 // The list, kept in memory. Every member is called on one thread, the GUI's.
 class SavedProjectList

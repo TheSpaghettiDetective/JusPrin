@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1551,6 +1551,38 @@ msgid "Photos"
 msgstr "Fotos"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "No s'ha pogut canviar el nom del projecte"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% còpia"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% còpia %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "No s'ha pogut duplicar el projecte"
+
+# AI Translated
+msgid "Export failed"
+msgstr "L'exportació ha fallat"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "Podreu suprimir-lo quan acabi la impressió."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "No s'ha pogut suprimir el projecte"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "Importar des de %s"
@@ -2611,18 +2643,6 @@ msgid "last finished yesterday"
 msgstr "acabat per última vegada ahir"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "Exportar el projecte 3MF"
-
-# AI Translated
-msgid "Export failed"
-msgstr "L'exportació ha fallat"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "No s'ha pogut exportar el projecte. Torneu-ho a provar."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "Voleu restaurar aquesta versió del model i de la configuració del projecte? Primer es desarà el model actual com a versió. Les converses i els registres d'impressió es mantindran actuals."
 
@@ -2811,6 +2831,14 @@ msgstr "Exporteu el G-code per imprimir des d'una targeta."
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "ALTRES IMPRESSORES"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "Exportar el projecte 3MF"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "No s'ha pogut exportar el projecte. Torneu-ho a provar."
 
 # AI Translated
 msgid "Billing and usage"

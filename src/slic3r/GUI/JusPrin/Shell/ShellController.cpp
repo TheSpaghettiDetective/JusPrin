@@ -2302,14 +2302,14 @@ void get_new_version()
     check_for_updates();
 }
 
-void show_open_failure(wxWindow* parent, Workspace::ProjectAutosave& autosave)
+void show_open_failure(wxWindow* parent, Workspace::ProjectAutosave& autosave, const wxString& title)
 {
     // An open asked for while another was loading did nothing; the one
     // loading tells its own outcome.
     if (autosave.opening())
         return;
     const bool newer = autosave.open_refused_newer();
-    MessageDialog dialog(parent, autosave.open_failure(), _L("Couldn't open project"),
+    MessageDialog dialog(parent, autosave.open_failure(), title.empty() ? _L("Couldn't open project") : title,
                          wxICON_ERROR | (newer ? wxYES_NO : wxOK));
     if (newer) {
         dialog.SetButtonLabel(wxID_YES, _L("Get the new version…"), true);

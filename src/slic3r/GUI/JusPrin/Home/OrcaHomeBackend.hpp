@@ -84,6 +84,10 @@ public:
     Snapshot::Onboarding onboarding() override;
 
     void open_project(const std::string& project_id) override;
+    void rename_project(const std::string& project_id, const std::string& name) override;
+    std::string duplicate_project(const std::string& project_id) override;
+    void export_project(const std::string& project_id) override;
+    void delete_project(const std::string& project_id) override;
     void new_project() override;
     void open_file() override;
     void open_dropped_files(const std::vector<DroppedFile>& files) override;
@@ -142,6 +146,8 @@ public:
     // Stands in for Export…'s file dialog, for the integration harness: the
     // path it returns is the one chosen, empty for Cancel. Unset, the dialog.
     void set_export_chooser(std::function<std::string(const std::string& name)> choose) { m_choose_export = std::move(choose); }
+    // The same for a project's Export project 3MF….
+    void set_project_export_chooser(std::function<std::string(const std::string& name)> choose) { m_choose_project_export = std::move(choose); }
     // The same for a print report's photo.
     void set_report_photo_chooser(std::function<std::string()> choose) { m_choose_report_photo = std::move(choose); }
 
@@ -155,6 +161,9 @@ public:
     void open_printer_window(const std::string& name);
 
 private:
+    // The project as Home lists it; nothing once it is gone, such as one
+    // another window deleted.
+    std::optional<ProjectEntry> listed_project(const std::string& project_id) const;
     // Through the shell, which opens the files in a new project.
     void open_as_new_project(const wxArrayString& files);
     // What only the application knows about the records: preset names as the
@@ -196,6 +205,7 @@ private:
     std::function<void(const std::string&)>            m_project_opening;
     std::function<wxArrayString()>                     m_choose_files;
     std::function<std::string(const std::string&)>     m_choose_export;
+    std::function<std::string(const std::string&)>     m_choose_project_export;
     std::function<std::string()>                       m_choose_report_photo;
     std::map<std::string, wxWeakRef<PrinterWindow>>    m_printer_windows; // by printer name
     std::vector<wxWeakRef<MonitorWindow>>              m_monitor_windows;

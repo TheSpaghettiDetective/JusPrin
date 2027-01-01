@@ -8,7 +8,7 @@
 
 #include "slic3r/GUI/JusPrin/Agent/ProjectPersistence.hpp"
 #include "slic3r/GUI/JusPrin/OrcaMessages/OwnDialogs.hpp"
-#include "slic3r/GUI/JusPrin/Support/Files.hpp"
+#include "slic3r/GUI/JusPrin/Shell/ProjectExport.hpp"
 #include "slic3r/GUI/JusPrin/Support/SaidBy.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/ProjectAutosave.hpp"
 #include "slic3r/GUI/JusPrin/Workspace/StoredFormat.hpp"
@@ -18,14 +18,12 @@
 #include <wx/datetime.h>
 #include <wx/dcmemory.h>
 #include <wx/defs.h>
-#include <wx/filedlg.h>
 #include <wx/image.h>
 #include <wx/log.h>
 #include <wx/graphics.h>
 #include <wx/msgdlg.h>
 #include <wx/utils.h>
 
-#include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/log/trivial.hpp>
 
@@ -155,31 +153,8 @@ void LeftPane::export_project()
 {
     if (m_sources.autosave == nullptr)
         return;
-    wxFileDialog dialog(this, _L("Export project 3MF"), {}, "JusPrin project.3mf", _L("3MF files") + " (*.3mf)|*.3mf",
-                        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
-    if (dialog.ShowModal() != wxID_OK)
-        return;
-    std::filesystem::path destination(dialog.GetPath().ToStdWstring());
-    // A name typed without .3mf gets it.
-    if (!boost::iequals(destination.extension().u8string(), ".3mf"))
-        destination += ".3mf";
-    // Anything else that fails is ours, and goes up to the handler that
-    // reports it.
-    try {
-        if (!m_sources.autosave->export_copy(destination))
-            show_project_error(_L("Export failed"), _L("The project couldn't be exported. Try again."),
-                               m_sources.autosave->error());
-    } catch (const Workspace::SaveRefused& refusal) {
-        // The project is saved first; the system refused that save.
-        show_project_error(_L("Export failed"), wxString::FromUTF8(said_by(kSystemName, refusal.what())), refusal.what());
-    } catch (const std::filesystem::filesystem_error& error) {
-        // The chosen folder refused the copy; any other file system error is ours.
-        if (!system_refused(error, destination.parent_path()))
-            throw;
-        show_project_error(_L("Export failed"),
-                           wxString::FromUTF8(said_by(kSystemName, error.path1().parent_path().u8string() + ": " + system_message(error.code()))),
-                           error.what());
-    }
+    if (const std::filesystem::path destination = choose_project_export(this, "JusPrin project.3mf"); !destination.empty())
+        export_open_project(*m_sources.autosave, destination);
 }
 
 void LeftPane::restore_version(const std::string& version_id)

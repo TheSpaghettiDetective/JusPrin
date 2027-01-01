@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1540,6 +1540,38 @@ msgid "Photos"
 msgstr "照片"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "无法重命名项目"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% 副本"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% 副本 %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "无法复制项目"
+
+# AI Translated
+msgid "Export failed"
+msgstr "导出失败"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "打印结束后即可删除。"
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "无法删除项目"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "从 %s 导入"
@@ -2583,18 +2615,6 @@ msgid "last finished yesterday"
 msgstr "上次完成于昨天"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "导出项目 3MF"
-
-# AI Translated
-msgid "Export failed"
-msgstr "导出失败"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "无法导出项目。请重试。"
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "要恢复此版本的模型和项目设置吗？当前模型会先保存为一个版本。对话和打印记录将保持最新状态。"
 
@@ -2781,6 +2801,14 @@ msgstr "导出 G-code 以便从存储卡打印。"
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "其他打印机"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "导出项目 3MF"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "无法导出项目。请重试。"
 
 # AI Translated
 msgid "Billing and usage"

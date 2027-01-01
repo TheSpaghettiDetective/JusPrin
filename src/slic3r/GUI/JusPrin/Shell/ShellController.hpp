@@ -413,9 +413,10 @@ void check_for_updates();
 // version the person skipped is offered again, then check_for_updates().
 void get_new_version();
 
-// The "Couldn't open project" dialog after open_managed_project failed. For a
-// project a newer JusPrin saved, it also offers the new version.
-void show_open_failure(wxWindow* parent, Workspace::ProjectAutosave& autosave);
+// Why open_managed_project, or one of Home's other actions on a saved
+// project, failed: a dialog titled `title`, "Couldn't open project" when it is
+// empty. For a project a newer JusPrin saved, it also offers the new version.
+void show_open_failure(wxWindow* parent, Workspace::ProjectAutosave& autosave, const wxString& title = {});
 
 // The controller installed by attach_shell, if any (used by tests and later
 // phases; returns nullptr in stock mode).

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1574,6 +1574,38 @@ msgid "Photos"
 msgstr "Фото"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "Не вдалося перейменувати проєкт"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% — копія"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% — копія %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "Не вдалося дублювати проєкт"
+
+# AI Translated
+msgid "Export failed"
+msgstr "Помилка експорту"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "Його можна буде видалити після завершення друку."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "Не вдалося видалити проєкт"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "Імпорт з %s"
@@ -2657,18 +2689,6 @@ msgid "last finished yesterday"
 msgstr "востаннє завершено вчора"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "Експорт 3MF проєкту"
-
-# AI Translated
-msgid "Export failed"
-msgstr "Помилка експорту"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "Не вдалося експортувати проєкт. Спробуйте ще раз."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "Відновити цю версію моделі та налаштувань проєкту? Поточну модель спершу буде збережено як версію. Розмови та записи про друк залишаться поточними."
 
@@ -2858,6 +2878,14 @@ msgstr "Експортуйте G-code, щоб друкувати з картки
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "ІНШІ ПРИНТЕРИ"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "Експорт 3MF проєкту"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "Не вдалося експортувати проєкт. Спробуйте ще раз."
 
 # AI Translated
 msgid "Billing and usage"

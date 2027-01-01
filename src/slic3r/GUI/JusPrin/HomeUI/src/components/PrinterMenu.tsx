@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import type { PrinterInfo } from '../bridge/protocol';
 import { MoreGlyph } from './Glyphs';
+import { keepInDialog, moveInMenu } from './keyboard';
 
 export interface PrinterActions {
   onConnect?: (id: string) => void;
@@ -104,20 +105,7 @@ export function PrinterMenu({
             setOpen(false);
             button.current?.focus();
           }
-          if (open && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-            event.preventDefault();
-            const items = Array.from(
-              root.current!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'),
-            );
-            const index = items.indexOf(document.activeElement as HTMLButtonElement);
-            const next =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? items.length - 1
-                  : (index + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
-            items[next]?.focus();
-          }
+          if (open) moveInMenu(event, root.current!);
         }}
         onBlur={(event) => {
           // WebKit does not move focus to a <button> on mouse click (only on
@@ -201,25 +189,7 @@ export function PrinterMenu({
             role="dialog"
             aria-modal="true"
             aria-labelledby={`printer-dialog-title-${printer.id}`}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                closeDialog();
-              }
-              if (event.key === 'Tab') {
-                const controls = Array.from(panel.current!.querySelectorAll<HTMLElement>('input, button:not(:disabled)'));
-                const first = controls[0];
-                const last = controls[controls.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                  event.preventDefault();
-                  last.focus();
-                }
-                if (!event.shiftKey && document.activeElement === last) {
-                  event.preventDefault();
-                  first.focus();
-                }
-              }
-            }}
+            onKeyDown={(event) => keepInDialog(event, panel.current!, closeDialog)}
           >
             <h2 id={`printer-dialog-title-${printer.id}`}>
               {dialog === 'rename' ? t`Rename printer` : t`Remove printer?`}

@@ -242,6 +242,8 @@ void GcodeHistoryRecorder::await_start(const std::string& project_id, const std:
 
 void GcodeHistoryRecorder::record_reprint(const Reprint& reprint, GcodeDestination destination)
 {
+    if (m_deleted_projects.count(reprint.project_id) != 0)
+        return;
     destination.package_hash = reprint.package_hash;
     std::string id;
     update_project(reprint.project_id, [&](Agent::ProjectStateDocument& document) {
@@ -420,6 +422,8 @@ void GcodeHistoryRecorder::send_again_to_print_host(const std::string& project_i
 void GcodeHistoryRecorder::update_project(const std::string& project_id,
                                           const std::function<void(Agent::ProjectStateDocument&)>& edit)
 {
+    if (m_deleted_projects.count(project_id) != 0)
+        return;
     Agent::ProjectStateDocument& open = m_persistence.document();
     if (open.has_identity() && open.project_id() == project_id) {
         edit(open);

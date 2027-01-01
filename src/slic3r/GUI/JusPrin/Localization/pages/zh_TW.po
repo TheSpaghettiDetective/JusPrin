@@ -1328,6 +1328,8 @@ msgstr "無法寫入設定檔。"
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1711,6 +1713,7 @@ msgid "Default for the {modelName}"
 msgstr "{modelName} 的預設值"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1738,6 +1741,11 @@ msgid "Delete chat?"
 msgstr "要刪除對話嗎？"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "要刪除專案嗎？"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "刪除此 JusPrin 帳號"
@@ -1746,6 +1754,11 @@ msgstr "刪除此 JusPrin 帳號"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "要刪除您的 JusPrin 帳號嗎？"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "刪除…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1813,6 +1826,11 @@ msgstr "將模型或專案拖放到這裡"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "拖放模型或專案以開始"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "建立副本"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1930,6 +1948,11 @@ msgstr "即將到期的點數會優先使用。"
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "再次匯出"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "匯出專案 3MF…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2321,6 +2344,11 @@ msgid "It worked"
 msgstr "成功了"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "專案的聊天、版本記錄和列印記錄也會一併刪除。您開啟或匯出的檔案會留在原處。此動作無法復原。"
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "已恢復先前的數值。"
@@ -2551,6 +2579,21 @@ msgid "last print finished"
 msgstr "上次列印已完成"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "上次儲存：{date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "上次儲存：今天"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "上次儲存：昨天"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "上週"
@@ -2768,6 +2811,12 @@ msgid "Modifier"
 msgstr "修改器"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "{projectName} 的更多操作"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "More preferences…"
 msgstr "更多偏好設定…"
@@ -2983,6 +3032,12 @@ msgid "None"
 msgstr "無"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "尚無"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "尚未檢查"
@@ -3148,6 +3203,11 @@ msgstr "JusPrin 每天會向 GitHub 取得一次版本清單。就像任何網�
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "線上"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "開啟"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3391,6 +3451,7 @@ msgstr "再次列印"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "列印記錄"
 
@@ -3473,6 +3534,11 @@ msgstr "列印參數"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "專案對話"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "專案名稱"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3646,6 +3712,7 @@ msgstr "已移除：<0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "重新命名"
@@ -3659,6 +3726,11 @@ msgstr "重新命名對話"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "重新命名列印裝置"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "重新命名專案"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3814,6 +3886,7 @@ msgstr "與專案相同"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "儲存"
@@ -4981,6 +5054,11 @@ msgstr "您"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "您可以稍後再連線。"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "列印結束後即可刪除。"
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

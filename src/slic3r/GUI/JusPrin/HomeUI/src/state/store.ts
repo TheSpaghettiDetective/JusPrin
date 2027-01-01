@@ -47,6 +47,8 @@ export interface HomeState {
   // A printer the conversation just added, which the host leads the column
   // with for this one push; its card draws attention to itself once.
   highlightPrinter?: string;
+  // The project Duplicate just made, for the one push that first lists it.
+  highlightProject?: string;
   // The host's open question, until the person answers it.
   confirmation?: ConfirmPayload;
   screen: Screen;
@@ -131,6 +133,7 @@ export function reduce(state: HomeState, action: HomeAction): HomeState {
         printers: next.printers ?? [],
         error: undefined,
         highlightPrinter: next.highlightPrinter || undefined,
+        highlightProject: next.highlightProject || undefined,
         stateCount: state.stateCount + 1,
         onboarding: next.onboarding,
         update: next.update,

@@ -109,6 +109,10 @@ void HomeHost::send_state(Snapshot snapshot)
     const bool listed = std::any_of(snapshot.printers.begin(), snapshot.printers.end(),
                                     [this](const PrinterEntry& printer) { return !m_added.empty() && printer.name == m_added; });
     snapshot.highlight_printer = listed ? m_added : std::string();
+    if (!m_copied_project.empty() &&
+        std::any_of(snapshot.projects.begin(), snapshot.projects.end(),
+                    [this](const ProjectEntry& project) { return project.id == m_copied_project; }))
+        snapshot.highlight_project = std::exchange(m_copied_project, {});
     m_sent_printers            = printers_json(snapshot.printers);
     m_sent_projects_problem    = snapshot.projects_problem;
     m_sent_update              = snapshot.update;
@@ -244,6 +248,20 @@ void HomeHost::on_page_message(const std::string& text)
     }
     else if (type == "open_project")
         m_backend.open_project(payload.value("id", std::string()));
+    else if (type == "rename_project" || type == "duplicate_project" || type == "export_project" || type == "delete_project") {
+        const std::string id = payload.at("id").get<std::string>();
+        if (type == "rename_project")
+            m_backend.rename_project(id, payload.at("name").get<std::string>());
+        else if (type == "duplicate_project")
+            m_copied_project = m_backend.duplicate_project(id);
+        else if (type == "export_project")
+            m_backend.export_project(id);
+        else
+            m_backend.delete_project(id);
+        // The open project's card is right at once; what the background
+        // reading finds follows by itself.
+        push_state();
+    }
     else if (type == "new_project")
         m_backend.new_project();
     else if (type == "open_file")

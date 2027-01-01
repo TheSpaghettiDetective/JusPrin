@@ -4470,8 +4470,15 @@ private:
             wxActivateEvent active(wxEVT_ACTIVATE, true);
             m_frame->GetEventHandler()->ProcessEvent(active);
         };
-        const auto shows_it = [](const nlohmann::json& page) { return page.value("text", "").find("20mmbox-LF") != std::string::npos; };
+        const auto shows_it = [](const nlohmann::json& page) { return page.value("text", "").find("Saved elsewhere") != std::string::npos; };
         stdfs::copy(saved, project, stdfs::copy_options::recursive);
+        // A name of its own: the project this run saved has the same model.
+        for (const auto& version : stdfs::directory_iterator(project / "versions")) {
+            nlohmann::json manifest;
+            std::ifstream(version.path() / "manifest.json") >> manifest;
+            manifest["projectName"] = "Saved elsewhere";
+            std::ofstream(version.path() / "manifest.json") << manifest.dump();
+        }
         back_in_the_window();
         wait_for_home_projects(shows_it, "home_shows_a_project_saved_elsewhere",
                                [self = shared_from_this(), project, back_in_the_window, shows_it] {
@@ -4538,7 +4545,10 @@ private:
     {
         const std::string saved_id = persistence().document().project_id();
         check(m_plater->new_project(true, true) != wxID_CANCEL, "open_failures_start_another_project");
-        wait_until([self = shared_from_this(), saved_id] { return self->persistence().document().project_id() != saved_id; },
+        // The autosave lets go of the project's folder on its next tick.
+        wait_until([self = shared_from_this(), saved_id] {
+                       return self->persistence().document().project_id() != saved_id && installed_shell()->autosave()->current_version().empty();
+                   },
                    "open_failures_other_project_settled", [self = shared_from_this(), saved_id] {
             const std::filesystem::path folder  = std::filesystem::path(data_dir()) / "jusprin" / "projects" / saved_id;
             const std::string           current = self->persistence().document().project_id();
@@ -4580,8 +4590,136 @@ private:
             }
             open();
             self->check(self->persistence().document().project_id() == saved_id, "open_failures_project_opens_afterwards");
-            self->m_frame->select_tab(TAB_ID_PREPARE);
-            self->wait_until_settled("open_failures_prepare_settled", [self] { self->verify_export_failures(); });
+            self->verify_project_menu();
+        });
+    }
+
+    static bool lists_project(const std::string& name)
+    {
+        const auto listed = read_home_projects().projects;
+        return std::any_of(listed.begin(), listed.end(), [&name](const auto& project) { return project.name == name; });
+    }
+
+    // Home's menu on a project card: rename, duplicate, export and delete, on
+    // the open project and on a closed one, and each one refused.
+    void verify_project_menu()
+    {
+        namespace stdfs = std::filesystem;
+        const stdfs::path root     = stdfs::path(data_dir()) / "jusprin" / "projects";
+        const std::string original = persistence().document().project_id();
+        const std::size_t objects  = m_plater->model().objects.size();
+        const auto        folders  = [root] {
+            std::set<std::string> found;
+            for (const auto& entry : stdfs::directory_iterator(root))
+                if (stdfs::exists(entry.path() / "HEAD"))
+                    found.insert(entry.path().filename().string());
+            return found;
+        };
+        m_frame->select_tab(TAB_ID_HOME);
+        const auto shows = [](const std::string& name) {
+            return [name](const nlohmann::json& page) { return page.value("text", "").find(name) != std::string::npos; };
+        };
+        const std::string name = "K\xC3\xBC" "chenregal: links/rechts";
+
+        // The open one.
+        const Attempt renamed = attempt("menu_rename_open", [this, original, name] { send_home_message("rename_project", {{"id", original}, {"name", name}}); });
+        check(renamed.seen.empty() && renamed.reported == 0 && installed_shell()->autosave()->project_name() == name, "menu_rename_open_project");
+        wait_for_home_projects(shows(name), "menu_rename_shows_on_home",
+                               [self = shared_from_this(), root, original, objects, folders, shows, name] {
+            const auto    before = folders();
+            const Attempt copied = attempt("menu_duplicate_open", [self, original] { self->send_home_message("duplicate_project", {{"id", original}}); });
+            auto          after  = folders();
+            for (const std::string& id : before)
+                after.erase(id);
+            self->check(copied.seen.empty() && copied.reported == 0 && after.size() == 1, "menu_duplicate_open_project");
+            if (after.size() != 1) {
+                self->finish();
+                return;
+            }
+            const std::string copy = *after.begin();
+            self->check(self->persistence().document().project_id() == original, "menu_duplicate_leaves_the_open_project_open");
+            self->wait_for_home_projects(shows(name + " copy"), "menu_duplicate_shows_on_home",
+                                         [self, root, original, objects, folders, name, copy] {
+                // A closed one.
+                const Attempt again = attempt("menu_duplicate_again", [self, original] { self->send_home_message("duplicate_project", {{"id", original}}); });
+                self->check(again.seen.empty() && again.reported == 0 && lists_project(name + " copy 2"), "menu_second_copy_gets_a_number");
+                const Attempt closed = attempt("menu_rename_closed", [self, copy] { self->send_home_message("rename_project", {{"id", copy}, {"name", "Copied shelf"}}); });
+                self->check(closed.seen.empty() && closed.reported == 0 && lists_project("Copied shelf") && lists_project(name),
+                            "menu_rename_closed_project");
+
+                const stdfs::path target = stdfs::path(data_dir()) / "menu-export";
+                stdfs::create_directories(target);
+                std::string offered;
+                auto&       backend = installed_shell()->home_view()->backend();
+                backend.set_project_export_chooser([&offered](const std::string& file) {
+                    offered = file;
+                    return std::string();
+                });
+                const Attempt cancelled = attempt("menu_export_cancelled", [self, original] { self->send_home_message("export_project", {{"id", original}}); });
+                self->check(cancelled.seen.empty() && cancelled.reported == 0 && offered.find_first_of(":/\\") == std::string::npos &&
+                                offered.find("chenregal") != std::string::npos,
+                            "menu_export_offers_the_name_without_forbidden_characters");
+                backend.set_project_export_chooser([target](const std::string&) { return (target / "copied.3mf").u8string(); });
+                const Attempt exported = attempt("menu_export_closed", [self, copy] { self->send_home_message("export_project", {{"id", copy}}); });
+                self->check(exported.seen.empty() && exported.reported == 0 && stdfs::exists(target / "copied.3mf") &&
+                                self->m_plater->model().objects.size() == objects && self->m_notebook->GetSelectedPageName() == TAB_ID_HOME,
+                            "menu_export_closed_project_and_stays_on_home");
+                self->check(self->persistence().document().project_id() == copy && self->persistence().document().conversations().size() >= 1,
+                            "menu_copy_opens_as_a_project_of_its_own");
+
+                // Refused: the original is closed now.
+                const std::string elsewhere = std::string(_L("This project is open in another JusPrin window. Close it there, then try again.").ToUTF8());
+                {
+                    HeldProjectLock held(root / original / "lock");
+                    const Attempt   rename = attempt("menu_rename_elsewhere", [self, original] { self->send_home_message("rename_project", {{"id", original}, {"name", "No"}}); });
+                    self->check(rename.reported == 0 && only_dialog(rename, _L("Couldn't rename project"), elsewhere), "menu_rename_open_elsewhere_says_so");
+                    const Attempt duplicate = attempt("menu_duplicate_elsewhere", [self, original] { self->send_home_message("duplicate_project", {{"id", original}}); });
+                    self->check(duplicate.reported == 0 && only_dialog(duplicate, _L("Couldn't duplicate project"), elsewhere),
+                                "menu_duplicate_open_elsewhere_says_so");
+                    const Attempt remove = attempt("menu_delete_elsewhere", [self, original] { self->send_home_message("delete_project", {{"id", original}}); });
+                    self->check(remove.reported == 0 && only_dialog(remove, _L("Couldn't delete project"), elsewhere) && folders().count(original) == 1,
+                                "menu_delete_open_elsewhere_says_so");
+                }
+                {
+                    // Readable, so it is still listed; nothing in it can go.
+                    UnavailableFolder unavailable(root / original, true);
+                    const Attempt     rename = attempt("menu_rename_refused", [self, original] { self->send_home_message("rename_project", {{"id", original}, {"name", "No"}}); });
+                    self->check(rename.reported == 0 && only_dialog(rename, _L("Couldn't rename project"), std::string(kSystemName) + " says: "),
+                                "menu_rename_refused_in_the_systems_words");
+                    const Attempt remove = attempt("menu_delete_refused", [self, original] { self->send_home_message("delete_project", {{"id", original}}); });
+                    self->check(remove.reported == 0 && only_dialog(remove, _L("Couldn't delete project"), std::string(kSystemName) + " says: ") &&
+                                    folders().count(original) == 1,
+                                "menu_delete_refused_in_the_systems_words");
+                }
+
+                // The open project, behind Home, then the other copy.
+                const Attempt open = attempt("menu_delete_open", [self, copy] { self->send_home_message("delete_project", {{"id", copy}}); });
+                self->check(open.seen.empty() && open.reported == 0 && !stdfs::exists(root / copy) && self->m_plater->model().objects.empty() &&
+                                self->persistence().document().project_id() != copy && self->m_notebook->GetSelectedPageName() == TAB_ID_HOME,
+                            "menu_delete_open_project");
+                for (const auto& project : read_home_projects().projects)
+                    if (project.name == name + " copy 2") {
+                        const Attempt closed_one = attempt("menu_delete_closed", [self, id = project.id] { self->send_home_message("delete_project", {{"id", id}}); });
+                        self->check(closed_one.seen.empty() && closed_one.reported == 0 && !stdfs::exists(root / project.id), "menu_delete_closed_project");
+                    }
+                // Nothing brings it back: no save of the empty project, no late one of the deleted.
+                const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+                self->wait_until([until] { return std::chrono::steady_clock::now() >= until; }, "menu_delete_window", [self, root, original, name, copy] {
+                    self->check(!stdfs::exists(root / copy), "menu_deleted_project_stays_deleted");
+                    self->wait_for_home_projects(
+                        [name](const nlohmann::json& page) {
+                            const std::string text = page.value("text", "");
+                            return text.find(name) != std::string::npos && text.find("Copied shelf") == std::string::npos &&
+                                   text.find(name + " copy") == std::string::npos;
+                        },
+                        "menu_delete_shows_on_home", [self, original] {
+                            self->send_home_message("open_project", {{"id", original}});
+                            self->check(self->persistence().document().project_id() == original, "menu_project_opens_afterwards");
+                            self->m_frame->select_tab(TAB_ID_PREPARE);
+                            self->wait_until_settled("open_failures_prepare_settled", [self] { self->verify_export_failures(); });
+                        });
+                });
+            });
         });
     }
 

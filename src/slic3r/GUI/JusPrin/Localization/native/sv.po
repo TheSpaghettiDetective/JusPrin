@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1547,6 +1547,38 @@ msgid "Photos"
 msgstr "Foton"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "Kunde inte byta namn på projektet"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% kopia"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% kopia %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "Kunde inte duplicera projektet"
+
+# AI Translated
+msgid "Export failed"
+msgstr "Exporten misslyckades"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "Du kan ta bort det när utskriften är klar."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "Kunde inte ta bort projektet"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "Importera från %s"
@@ -2609,18 +2641,6 @@ msgid "last finished yesterday"
 msgstr "senast klar i går"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "Exportera projekt-3MF"
-
-# AI Translated
-msgid "Export failed"
-msgstr "Exporten misslyckades"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "Projektet kunde inte exporteras. Försök igen."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "Vill du återställa den här versionen av modellen och projektinställningarna? Den aktuella modellen sparas först som en version. Konversationer och utskriftsposter förblir aktuella."
 
@@ -2809,6 +2829,14 @@ msgstr "Exportera G-coden för att skriva ut från ett minneskort."
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "ANDRA SKRIVARE"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "Exportera projekt-3MF"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "Projektet kunde inte exporteras. Försök igen."
 
 # AI Translated
 msgid "Billing and usage"

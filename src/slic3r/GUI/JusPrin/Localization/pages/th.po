@@ -1328,6 +1328,8 @@ msgstr "เขียนไฟล์การตั้งค่าไม่ได
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1708,6 +1710,7 @@ msgid "Default for the {modelName}"
 msgstr "ค่าเริ่มต้นสำหรับ {modelName}"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1735,6 +1738,11 @@ msgid "Delete chat?"
 msgstr "ลบแชทหรือไม่?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "ลบโปรเจกต์หรือไม่?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "ลบบัญชี JusPrin นี้"
@@ -1743,6 +1751,11 @@ msgstr "ลบบัญชี JusPrin นี้"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "ลบบัญชี JusPrin ของคุณหรือไม่?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "ลบ…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1809,6 +1822,11 @@ msgstr "วางโมเดลหรือโปรเจกต์ที่น
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "วางโมเดลหรือโปรเจกต์เพื่อเริ่มต้น"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "ทำสำเนา"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1928,6 +1946,11 @@ msgstr "เครดิตที่ใกล้หมดอายุจะถู
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "ส่งออกอีกครั้ง"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "ส่งออก 3MF ของโปรเจกต์…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2317,6 +2340,11 @@ msgid "It worked"
 msgstr "ได้ผล"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "แชท ประวัติเวอร์ชัน และประวัติการพิมพ์ของโปรเจกต์จะถูกลบด้วย ไฟล์ที่คุณเปิดหรือส่งออกจะยังอยู่ที่เดิม การดำเนินการนี้ยกเลิกไม่ได้"
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "ค่าเดิมกลับมาแล้ว"
@@ -2547,6 +2575,21 @@ msgid "last print finished"
 msgstr "งานพิมพ์ล่าสุดเสร็จ"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "บันทึกล่าสุด {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "บันทึกล่าสุดวันนี้"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "บันทึกล่าสุดเมื่อวาน"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "สัปดาห์ที่แล้ว"
@@ -2763,6 +2806,12 @@ msgid "Modifier"
 msgstr "ตัวปรับแต่ง"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "การดำเนินการเพิ่มเติมสำหรับ {projectName}"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "More preferences…"
 msgstr "การตั้งค่าเพิ่มเติม…"
@@ -2977,6 +3026,12 @@ msgid "None"
 msgstr "ไม่มี"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "ยังไม่มี"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "ยังไม่ได้ตรวจสอบ"
@@ -3141,6 +3196,11 @@ msgstr "วันละครั้ง JusPrin จะขอรายการร
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "ออนไลน์"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "เปิด"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3384,6 +3444,7 @@ msgstr "พิมพ์อีกครั้ง"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "ประวัติการพิมพ์"
 
@@ -3466,6 +3527,11 @@ msgstr "กระบวนการ"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "แชทของโปรเจกต์"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "ชื่อโปรเจกต์"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3638,6 +3704,7 @@ msgstr "ลบแล้ว: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "เปลี่ยนชื่อ"
@@ -3651,6 +3718,11 @@ msgstr "เปลี่ยนชื่อแชท"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "เปลี่ยนชื่อเครื่องพิมพ์"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "เปลี่ยนชื่อโปรเจกต์"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3804,6 +3876,7 @@ msgstr "เหมือนกับโปรเจกต์"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "บันทึก"
@@ -4973,6 +5046,11 @@ msgstr "คุณ"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "คุณเชื่อมต่อภายหลังได้"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "คุณลบได้หลังจากพิมพ์เสร็จ"
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

@@ -62,6 +62,8 @@ public:
     ProjectStateDocument&       document() { return m_document; }
     const ProjectStateDocument& document() const { return m_document; }
 
+    // An id no project has yet.
+    std::string new_project_id() const { return "p-" + m_config.uuid(); }
     // The configured clock, for consumers stamping document entries.
     std::string timestamp() const { return m_config.clock(); }
 

@@ -835,6 +835,7 @@ body {
 }
 
 .project-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   max-width: var(--project-card-max-width);
@@ -845,6 +846,13 @@ body {
   border-radius: var(--project-card-radius);
   box-shadow: var(--elevation-subtle);
   overflow: hidden;
+}
+
+/* A copy Duplicate just made, until the focus moves on. Drawn round the card:
+   the card clips the ring of the button inside it. */
+.project-card.added {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
 /* The thumbnail and footer open the project; the history line under them is
@@ -1497,6 +1505,72 @@ body {
   color: var(--status-danger);
 }
 
+/* A project card's button, over the picture's corner while the pointer is on
+   the card, the keyboard is on the button, or its menu is open. A touch screen
+   has no pointer to show it. */
+.project-menu-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  opacity: 0;
+}
+
+.project-card:hover .project-menu-button,
+.project-menu-button:focus-visible,
+.project-menu-button[aria-expanded='true'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .project-menu-button {
+    opacity: 1;
+  }
+}
+
+/* A project card's menu, placed by the page in the window. */
+.printer-menu.project-menu {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 3;
+  width: var(--popover-width);
+}
+
+.project-menu button {
+  flex: none;
+  gap: 8px;
+  height: auto;
+  min-height: var(--menu-row-height);
+  padding: 8px 12px;
+  white-space: normal;
+}
+
+.menu-row-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--popover-row-gap);
+}
+
+.menu-row-meta,
+.menu-row-detail {
+  font: var(--font-body-small);
+}
+
+.menu-separator {
+  flex: none;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border-subtle);
+}
+
 /* A refusal from the host, such as a name another profile already has. */
 .printer-error {
   margin: 0;
@@ -1690,6 +1764,19 @@ body {
 
 .printer-dialog form > .printer-dialog-buttons {
   margin-top: 16px;
+}
+
+/* Which project the Delete question is about. */
+.deleted-project {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.deleted-project-saved {
+  font: var(--font-label);
+  color: var(--text-secondary);
 }
 
 .button-danger {

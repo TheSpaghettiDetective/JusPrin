@@ -19,6 +19,10 @@ export type PageMessageType =
   | 'hello'
   | 'state_request'
   | 'open_project'
+  | 'rename_project'
+  | 'duplicate_project'
+  | 'export_project'
+  | 'delete_project'
   | 'new_project'
   | 'open_file'
   | 'open_dropped_files'
@@ -332,6 +336,8 @@ export interface StatePayload {
   printers: PrinterInfo[];
   // A printer the conversation just added; empty for any other push.
   highlightPrinter?: string;
+  // The id of a project Duplicate just made; empty otherwise.
+  highlightProject?: string;
   onboarding: OnboardingState;
   // The new-version card's release; absent while there is nothing to offer.
   update?: UpdateNotice;

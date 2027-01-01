@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1541,6 +1541,38 @@ msgid "Photos"
 msgstr "รูปถ่าย"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "เปลี่ยนชื่อโปรเจกต์ไม่ได้"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% สำเนา"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% สำเนา %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "ทำสำเนาโปรเจกต์ไม่ได้"
+
+# AI Translated
+msgid "Export failed"
+msgstr "ส่งออกไม่สำเร็จ"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "คุณลบได้หลังจากพิมพ์เสร็จ"
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "ลบโปรเจกต์ไม่ได้"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "นำเข้าจาก %s"
@@ -2590,18 +2622,6 @@ msgid "last finished yesterday"
 msgstr "เสร็จล่าสุดเมื่อวาน"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "ส่งออก 3MF ของโปรเจกต์"
-
-# AI Translated
-msgid "Export failed"
-msgstr "ส่งออกไม่สำเร็จ"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "ส่งออกโปรเจกต์ไม่ได้ โปรดลองอีกครั้ง"
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "กู้คืนโมเดลและการตั้งค่าโปรเจกต์เวอร์ชันนี้หรือไม่? ระบบจะบันทึกโมเดลปัจจุบันเป็นเวอร์ชันหนึ่งก่อน ส่วนบทสนทนาและบันทึกการพิมพ์จะยังคงเป็นปัจจุบัน"
 
@@ -2789,6 +2809,14 @@ msgstr "ส่งออก G-code เพื่อพิมพ์จากกา�
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "เครื่องพิมพ์อื่น"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "ส่งออก 3MF ของโปรเจกต์"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "ส่งออกโปรเจกต์ไม่ได้ โปรดลองอีกครั้ง"
 
 # AI Translated
 msgid "Billing and usage"

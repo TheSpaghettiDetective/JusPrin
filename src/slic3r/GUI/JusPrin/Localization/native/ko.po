@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1536,6 +1536,38 @@ msgid "Photos"
 msgstr "사진"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "프로젝트 이름을 변경할 수 없음"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% 사본"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% 사본 %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "프로젝트를 복제할 수 없음"
+
+# AI Translated
+msgid "Export failed"
+msgstr "내보내기 실패"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "출력이 끝나면 삭제할 수 있습니다."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "프로젝트를 삭제할 수 없음"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "%s에서 가져오기"
@@ -2582,18 +2614,6 @@ msgid "last finished yesterday"
 msgstr "어제 마지막 완료"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "프로젝트 3MF 내보내기"
-
-# AI Translated
-msgid "Export failed"
-msgstr "내보내기 실패"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "프로젝트를 내보낼 수 없습니다. 다시 시도하세요."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "이 버전의 모델과 프로젝트 설정을 복원하시겠습니까? 현재 모델은 먼저 버전으로 저장됩니다. 대화와 출력 기록은 현재 상태로 유지됩니다."
 
@@ -2780,6 +2800,14 @@ msgstr "카드에서 출력하려면 G-code를 내보내세요."
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "기타 프린터"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "프로젝트 3MF 내보내기"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "프로젝트를 내보낼 수 없습니다. 다시 시도하세요."
 
 # AI Translated
 msgid "Billing and usage"

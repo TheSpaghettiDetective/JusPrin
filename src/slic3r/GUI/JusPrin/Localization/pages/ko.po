@@ -1323,6 +1323,8 @@ msgstr "설정 파일에 쓸 수 없습니다."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1703,6 +1705,7 @@ msgid "Default for the {modelName}"
 msgstr "{modelName} 기본값"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1730,6 +1733,11 @@ msgid "Delete chat?"
 msgstr "채팅을 삭제하시겠습니까?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "프로젝트를 삭제하시겠습니까?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "이 JusPrin 계정 삭제"
@@ -1738,6 +1746,11 @@ msgstr "이 JusPrin 계정 삭제"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "JusPrin 계정을 삭제하시겠습니까?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "삭제…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1803,6 +1816,11 @@ msgstr "여기에 모델이나 프로젝트를 끌어다 놓으세요"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "시작하려면 모델이나 프로젝트를 끌어다 놓으세요"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "복제"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1920,6 +1938,11 @@ msgstr "만료 예정인 크레딧이 먼저 사용됩니다."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "다시 내보내기"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "프로젝트 3MF 내보내기…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2308,6 +2331,11 @@ msgid "It worked"
 msgstr "성공"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "채팅, 버전 기록, 출력 기록도 삭제됩니다. 열거나 내보낸 파일은 원래 위치에 그대로 남습니다. 이 작업은 취소할 수 없습니다."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "이전 값으로 되돌아왔습니다."
@@ -2537,6 +2565,21 @@ msgid "last print finished"
 msgstr "마지막 출력 완료"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "마지막 저장: {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "마지막 저장: 오늘"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "마지막 저장: 어제"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "지난주"
@@ -2750,6 +2793,12 @@ msgstr "모델"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "수정자"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "{projectName} 추가 작업"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2966,6 +3015,12 @@ msgid "None"
 msgstr "없음"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "아직 없음"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "아직 확인하지 않음"
@@ -3129,6 +3184,11 @@ msgstr "JusPrin은 하루에 한 번 GitHub에 릴리스 목록을 요청합니�
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "온라인"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "열기"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3370,6 +3430,7 @@ msgstr "다시 출력"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "출력 기록"
 
@@ -3452,6 +3513,11 @@ msgstr "프로세스"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "프로젝트 채팅"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "프로젝트 이름"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3624,6 +3690,7 @@ msgstr "제거됨: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "이름 변경"
@@ -3637,6 +3704,11 @@ msgstr "채팅 이름 변경"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "프린터 이름 변경"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "프로젝트 이름 변경"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3790,6 +3862,7 @@ msgstr "프로젝트와 같음"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "저장"
@@ -4951,6 +5024,11 @@ msgstr "나"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "나중에 연결할 수 있습니다."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "출력이 끝나면 삭제할 수 있습니다."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx

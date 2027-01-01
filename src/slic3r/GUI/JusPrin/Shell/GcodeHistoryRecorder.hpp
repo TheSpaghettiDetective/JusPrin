@@ -37,6 +37,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -76,6 +77,9 @@ public:
     GcodeHistoryRecorder(const GcodeHistoryRecorder&) = delete;
     GcodeHistoryRecorder& operator=(const GcodeHistoryRecorder&) = delete;
 
+    // The project was deleted. A print or an upload of it that ends later
+    // has no record to go to any more.
+    void forget_project(const std::string& project_id) { m_deleted_projects.insert(project_id); }
     // Told after every record written, the open project's or another's.
     void set_changed_listener(std::function<void()> listener) { m_changed = std::move(listener); }
     // The project's kept copy of a G-code; empty once it is no longer kept.
@@ -194,6 +198,7 @@ private:
     PrintHostJobQueue*                   m_print_host_queue{nullptr};
     wxWeakRef<PrintHostQueueDialog>      m_print_host_dialog;
 
+    std::set<std::string>      m_deleted_projects;
     Agent::PrintOutcomeTracker m_tracker;
     bool                       m_followed_saved_prints{false};
     wxTimer                    m_poll;

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JusPrin\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:07+0000\n"
+"POT-Creation-Date: 2027-01-01 11:52-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1537,6 +1537,38 @@ msgid "Photos"
 msgstr "Ảnh"
 
 # AI Translated
+msgid "Couldn't rename project"
+msgstr "Không thể đổi tên dự án"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated.
+#, boost-format
+msgid "%1% copy"
+msgstr "%1% bản sao"
+
+# AI Translated
+#. TRN %1% is the name of the project that was duplicated, %2% a number from 2: its next copies.
+#, boost-format
+msgid "%1% copy %2%"
+msgstr "%1% bản sao %2%"
+
+# AI Translated
+msgid "Couldn't duplicate project"
+msgstr "Không thể nhân bản dự án"
+
+# AI Translated
+msgid "Export failed"
+msgstr "Xuất không thành công"
+
+# AI Translated
+msgid "You can delete it after the print ends."
+msgstr "Bạn có thể xóa sau khi in xong."
+
+# AI Translated
+msgid "Couldn't delete project"
+msgstr "Không thể xóa dự án"
+
+# AI Translated
 #, c-format, boost-format
 msgid "Import from %s"
 msgstr "Nhập từ %s"
@@ -2581,18 +2613,6 @@ msgid "last finished yesterday"
 msgstr "lần hoàn thành gần nhất hôm qua"
 
 # AI Translated
-msgid "Export project 3MF"
-msgstr "Xuất 3MF dự án"
-
-# AI Translated
-msgid "Export failed"
-msgstr "Xuất không thành công"
-
-# AI Translated
-msgid "The project couldn't be exported. Try again."
-msgstr "Không thể xuất dự án. Hãy thử lại."
-
-# AI Translated
 msgid "Restore this version of the model and project settings? The current model will be saved as a version first. Conversations and print records will stay current."
 msgstr "Khôi phục phiên bản này của mô hình và cài đặt dự án? Mô hình hiện tại sẽ được lưu thành một phiên bản trước. Các cuộc trò chuyện và bản ghi in vẫn giữ nguyên như hiện tại."
 
@@ -2780,6 +2800,14 @@ msgstr "Xuất G-code để in từ thẻ nhớ."
 # AI Translated
 msgid "OTHER PRINTERS"
 msgstr "MÁY IN KHÁC"
+
+# AI Translated
+msgid "Export project 3MF"
+msgstr "Xuất 3MF dự án"
+
+# AI Translated
+msgid "The project couldn't be exported. Try again."
+msgstr "Không thể xuất dự án. Hãy thử lại."
 
 # AI Translated
 msgid "Billing and usage"

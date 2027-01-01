@@ -1325,6 +1325,8 @@ msgstr "A beállításfájl nem írható."
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/App.tsx
 #: src/App.tsx
 #: src/components/AddPrinterForm.tsx
@@ -1705,6 +1707,7 @@ msgid "Default for the {modelName}"
 msgstr "Alapértelmezett ehhez: {modelName}"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Delete"
@@ -1732,6 +1735,11 @@ msgid "Delete chat?"
 msgstr "Törlöd a csevegést?"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete project?"
+msgstr "Törlöd a projektet?"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Delete this JusPrin account"
 msgstr "A JusPrin-fiók törlése"
@@ -1740,6 +1748,11 @@ msgstr "A JusPrin-fiók törlése"
 #: src/components/Preferences.tsx
 msgid "Delete your JusPrin account?"
 msgstr "Törlöd a JusPrin-fiókodat?"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Delete…"
+msgstr "Törlés…"
 
 # AI Translated
 #: src/components/MessageList.tsx
@@ -1805,6 +1818,11 @@ msgstr "Húzz ide egy modellt vagy projektet"
 #: ../HomeUI/src/App.tsx
 msgid "Drop a model or project to start"
 msgstr "A kezdéshez húzz ide egy modellt vagy projektet"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Duplicate"
+msgstr "Megkettőzés"
 
 # AI Translated
 #: src/printerWords.ts
@@ -1922,6 +1940,11 @@ msgstr "A lejáró kreditek használódnak fel először."
 #: ../HomeUI/src/components/PrintHistory.tsx
 msgid "Export again"
 msgstr "Újra exportálás"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Export project 3MF…"
+msgstr "Projekt 3MF exportálása…"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -2310,6 +2333,11 @@ msgid "It worked"
 msgstr "Sikerült"
 
 # AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Its chats, version history and print history are deleted too. Files you opened or exported stay where they are. This cannot be undone."
+msgstr "A csevegései, a verzióelőzményei és a nyomtatási előzményei is törlődnek. A megnyitott vagy exportált fájlok a helyükön maradnak. Ez a művelet nem vonható vissza."
+
+# AI Translated
 #: src/components/MessageList.tsx
 msgid "Its earlier values are back."
 msgstr "A korábbi értékei visszakerültek."
@@ -2539,6 +2567,21 @@ msgid "last print finished"
 msgstr "az utolsó nyomtatás befejeződött"
 
 # AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved {date}"
+msgstr "Utolsó mentés: {date}"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved today"
+msgstr "Utolsó mentés: ma"
+
+# AI Translated
+#: ../HomeUI/src/savedDate.ts
+msgid "Last saved yesterday"
+msgstr "Utolsó mentés: tegnap"
+
+# AI Translated
 #: src/components/ChatNavigation.tsx
 msgid "Last week"
 msgstr "Múlt héten"
@@ -2752,6 +2795,12 @@ msgstr "Modell"
 #: src/components/AllSettings.tsx
 msgid "Modifier"
 msgstr "Módosító"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectCard.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "More actions for {projectName}"
+msgstr "További műveletek: {projectName}"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -2968,6 +3017,12 @@ msgid "None"
 msgstr "Nincs"
 
 # AI Translated
+#. Beside the greyed Print history row: the project has no print history yet
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "None yet"
+msgstr "Még nincs"
+
+# AI Translated
 #: src/components/Preferences.tsx
 msgid "Not checked yet"
 msgstr "Még nincs ellenőrizve"
@@ -3131,6 +3186,11 @@ msgstr "A JusPrin naponta egyszer lekéri a GitHubtól a kiadások listáját. A
 #: src/components/PrinterPanel.tsx
 msgid "Online"
 msgstr "Online"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Open"
+msgstr "Megnyitás"
 
 # AI Translated
 #: src/components/ChatNavigation.tsx
@@ -3372,6 +3432,7 @@ msgstr "Újranyomtatás"
 # AI Translated
 #: ../HomeUI/src/App.tsx
 #: ../HomeUI/src/components/PrintHistory.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 msgid "Print history"
 msgstr "Nyomtatási előzmények"
 
@@ -3455,6 +3516,11 @@ msgstr "Folyamat"
 #: src/components/ChatNavigation.tsx
 msgid "Project chats"
 msgstr "Projektcsevegések"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Project name"
+msgstr "Projekt neve"
 
 # AI Translated
 #: ../HomeUI/src/components/PrintHistory.tsx
@@ -3627,6 +3693,7 @@ msgstr "Eltávolítva: <0>{preset}</0>"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Rename"
 msgstr "Átnevezés"
@@ -3640,6 +3707,11 @@ msgstr "Csevegés átnevezése"
 #: ../HomeUI/src/components/PrinterMenu.tsx
 msgid "Rename printer"
 msgstr "Nyomtató átnevezése"
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "Rename project"
+msgstr "Projekt átnevezése"
 
 # AI Translated
 #: src/components/Preferences.tsx
@@ -3793,6 +3865,7 @@ msgstr "ugyanaz, mint a projektben"
 
 # AI Translated
 #: ../HomeUI/src/components/PrinterMenu.tsx
+#: ../HomeUI/src/components/ProjectMenu.tsx
 #: src/components/ChatNavigation.tsx
 msgid "Save"
 msgstr "Mentés"
@@ -4954,6 +5027,11 @@ msgstr "te"
 #: src/components/PrinterPicker.tsx
 msgid "You can connect it later."
 msgstr "Később is csatlakoztathatod."
+
+# AI Translated
+#: ../HomeUI/src/components/ProjectMenu.tsx
+msgid "You can delete it after the print ends."
+msgstr "A nyomtatás befejezése után törölheted."
 
 # AI Translated
 #: src/components/PrinterPanel.tsx
