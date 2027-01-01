@@ -564,8 +564,6 @@ private:
     bool person_started(const ConversationMessage& assistant) const;
     bool person_talked_before(const std::string& conversation_id, const std::string& in_reply_to) const;
     ChatModelChoice app_turn_model(const ChatModelChoice& chat) const;
-    // What a chat that has no model of its own is on.
-    ChatModelChoice new_chat_model() const;
     void send_active_chat_model();
     bool model_reads_pictures(const ChatModelChoice& choice) const;
     // The message's words, once it is back in the message box.

@@ -3932,29 +3932,7 @@ ChatModelChoice AgentHost::chat_model_choice(const std::string& conversation_id)
                 chosen->format = m_model_source->model_format(chosen->provider, chosen->model);
             return *chosen;
         }
-    return new_chat_model();
-}
-
-ChatModelChoice AgentHost::new_chat_model() const
-{
-    ChatModelChoice choice = default_chat_model();
-    const ProviderProfile* profile = profile_for(choice.provider);
-    if (!profile || !profile->account_sign_in || !m_account)
-        return choice;
-    // On the account: Expert during the first month, Standard after it (board 6a).
-    // The first-month lot stays in the answer until it expires, spent or not.
-    const json& lots = m_account->at("credits").at("lots");
-    if (std::any_of(lots.begin(), lots.end(), [](const json& lot) { return lot.at("kind") == "signup"; }))
-        return choice;
-    if (const auto held = m_models.find(choice.provider); held != m_models.end())
-        for (const ModelOption& option : held->second.models)
-            if (option.tier == "basic") {
-                choice.model  = option.id;
-                choice.effort = option.default_effort;
-                choice.format = m_model_source->model_format(choice.provider, choice.model);
-                break;
-            }
-    return choice;
+    return default_chat_model();
 }
 
 void AgentHost::send_active_chat_model()

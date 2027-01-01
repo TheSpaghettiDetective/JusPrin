@@ -3056,7 +3056,7 @@ TEST_CASE("a chat on the account fails its turn once the account is signed out o
     CHECK(shown["providerLabel"] == "JusPrin");
 }
 
-TEST_CASE("a new chat on the account is on Expert in the first month and on Standard after it", "[agent][models][account]")
+TEST_CASE("a new chat on the account is on Expert, in the first month and after it", "[agent][models][account]")
 {
     Harness h;
     auto source = account_source();
@@ -3075,20 +3075,20 @@ TEST_CASE("a new chat on the account is on Expert in the first month and on Stan
         source->account_done(account("signup"));
         CHECK(shown()["model"] == "slicer-1");
     }
-    SECTION("after it, the page is told and the first message fixes it")
+    SECTION("after it, and the first message fixes it")
     {
         source->account_done(account("free"));
-        CHECK(shown() == json{{"provider", "jusprin"}, {"model", "slicer-basic"}, {"effort", ""}});
+        CHECK(shown()["model"] == "slicer-1");
         h.send_user_message("hello", "c-1");
         REQUIRE(h.persistence.document().chat_model(chat));
-        CHECK(h.persistence.document().chat_model(chat)->model == "slicer-basic");
-        CHECK(h.persistence.document().chat_model(chat)->format == "responses");
+        CHECK(h.persistence.document().chat_model(chat)->model == "slicer-1");
+        CHECK(h.persistence.document().chat_model(chat)->format == "anthropic");
     }
     SECTION("a chat already on a model keeps it")
     {
-        h.deliver("set_chat_model", json{{"provider", "jusprin"}, {"model", "slicer-1"}, {"effort", "thorough"}});
+        h.deliver("set_chat_model", json{{"provider", "jusprin"}, {"model", "slicer-basic"}, {"effort", ""}});
         source->account_done(account("free"));
-        CHECK(shown()["model"] == "slicer-1");
+        CHECK(shown()["model"] == "slicer-basic");
     }
 }
 
