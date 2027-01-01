@@ -1085,19 +1085,26 @@ void ShellController::on_frame_destroy(wxWindowDestroyEvent& event)
 
 void ShellController::on_end_session(wxCloseEvent& event)
 {
+    if (!m_installed) {
+        // abandon() is running because the frame is being deleted, and the web
+        // view it closes let Windows deliver the end of the session. wx's own
+        // handler deletes every window still in its list, and the frame is
+        // still in it: the same windows would be freed twice. Not skipped, so
+        // the deletion under way finishes instead.
+        BOOST_LOG_TRIVIAL(info) << "The session ends while JusPrin's window is being deleted; the deletion goes on";
+        return;
+    }
     // OrcaSlicer's own handler for this event runs after this one and shuts
     // its plugins and Python down; uninstall() would switch the printer agent
     // and rebuild the preset lists. abandon() needs neither, so the order of
     // the two handlers does not matter.
     BOOST_LOG_TRIVIAL(info) << "JusPrin's view lets go of the window before the app quits";
-    if (m_installed)
-        abandon();
+    abandon();
     event.Skip();
 }
 
 void ShellController::abandon()
 {
-    wxGetApp().Unbind(wxEVT_END_SESSION, &ShellController::on_end_session, this);
     m_runtime_timer.Stop();
     m_installed = false;
     wxGetApp().show_config_wizard_on_startup = m_saved_show_config_wizard_on_startup;
@@ -1154,6 +1161,8 @@ void ShellController::abandon()
     m_issue_overlay.reset();
     m_print_issues.reset();
     m_workspace.reset();
+    // Last: on_end_session answers for as long as a web view above can close.
+    wxGetApp().Unbind(wxEVT_END_SESSION, &ShellController::on_end_session, this);
 }
 
 bool ShellController::take_opened_files(const std::vector<boost::filesystem::path>& files)

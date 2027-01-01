@@ -7712,7 +7712,7 @@ private:
     void verify_printer_window_problems()
     {
         using namespace std::chrono_literals;
-        const auto said = [](const std::string& page, const std::string& picture) {
+        const auto said = [this](const std::string& page, const std::string& picture) {
             DynamicPrintConfig config = wxGetApp().preset_bundle->printers.get_edited_preset().config;
             config.set_key_value("print_host_webui", new ConfigOptionString(page));
             auto* window = new Home::PrinterWindow("Printer window check", config);
@@ -18100,7 +18100,41 @@ private:
             m_close_retry.StartOnce(50);
             return;
         }
+        end_session_while_the_frame_is_deleted();
         m_frame->Close(true);
+    }
+
+    // Windows signs out while the frame is being deleted: closing a web view
+    // there lets it deliver the end of the session. wx's own handler would
+    // delete the frame a second time, so the shell must not pass the event on.
+    void end_session_while_the_frame_is_deleted()
+    {
+        ShellController* shell = installed_shell();
+        if (shell == nullptr || !shell->is_installed() || shell->agent_pane() == nullptr)
+            return;
+        wxWindow* pane = shell->agent_pane();
+        pane->Bind(wxEVT_DESTROY, [this, self = shared_from_this(), pane](wxWindowDestroyEvent& event) {
+            event.Skip();
+            if (event.GetEventObject() != pane || !m_frame->IsBeingDeleted())
+                return;
+            // On Windows wx's handler deletes the windows and then calls
+            // exit() with the app's own code, 0, so a failure is told there.
+            static bool answered = false;
+            std::atexit([] {
+                if (answered)
+                    return;
+                std::cerr << "HARNESS CHECK a_session_that_ends_while_the_frame_is_deleted_does_not_delete_it_again FAIL" << std::endl;
+                std::_Exit(1);
+            });
+            wxCloseEvent end(wxEVT_END_SESSION);
+            end.SetEventObject(wxTheApp);
+            end.SetCanVeto(false);
+            const bool stopped = wxTheApp->ProcessEvent(end);
+            answered           = true;
+            check(stopped, "a_session_that_ends_while_the_frame_is_deleted_does_not_delete_it_again");
+            if (!stopped)
+                m_state->result = 1;
+        });
     }
 
     GUI_App&                      m_app;
