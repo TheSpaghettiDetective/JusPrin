@@ -756,10 +756,6 @@ msgstr "Add printer"
 msgid "Add the {modelName} and continue"
 msgstr "Add the {modelName} and continue"
 
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Add your printer"
-
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Added: <0>{name}</0>"
@@ -2389,10 +2385,6 @@ msgstr "No models match “{query}”."
 msgid "No plan"
 msgstr "No plan"
 
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "No printer yet"
-
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "No projects match “{typed}”."
@@ -3828,10 +3820,6 @@ msgstr "Unsupported"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "Until then JusPrin slices from the preset, exactly as it always has."
-
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
 
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".
 #: src/components/Preferences.tsx

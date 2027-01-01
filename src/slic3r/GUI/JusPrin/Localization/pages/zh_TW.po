@@ -939,11 +939,6 @@ msgid "Add the {modelName} and continue"
 msgstr "新增 {modelName} 並繼續"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "新增您的列印裝置"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "已新增：<0>{name}</0>"
@@ -2962,11 +2957,6 @@ msgid "No plan"
 msgstr "無方案"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "尚無列印裝置"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "沒有符合「{typed}」的專案。"
@@ -4753,11 +4743,6 @@ msgstr "不支援"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "在那之前，JusPrin 會一如往常地依照預設進行切片。"
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "在您新增自己的列印裝置之前，檔案會以 250 mm 的 Klipper 列印裝置切片，可能無法在其他列印裝置上列印。"
 
 # AI Translated
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".

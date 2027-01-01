@@ -128,23 +128,6 @@ TEST_CASE("an import's result lists each item for the page", "[home][onboarding]
     CHECK(items.at(1).at("reason") == "JusPrin couldn't read this file. To try again, choose File › Import › Import from OrcaSlicer…");
 }
 
-TEST_CASE("only the first launch's default printer is marked assumed", "[home][onboarding]")
-{
-    Snapshot snapshot;
-    PrinterEntry chosen;
-    chosen.id   = "a";
-    chosen.name = "Prusa MK4";
-    PrinterEntry assumed = chosen;
-    assumed.id      = "b";
-    assumed.name    = "Generic Klipper Printer";
-    assumed.assumed = true;
-    snapshot.printers = {chosen, assumed};
-
-    const json printers = state_payload(snapshot).at("printers");
-    CHECK_FALSE(printers.at(0).contains("assumed"));
-    CHECK(printers.at(1).at("assumed") == true);
-}
-
 TEST_CASE("a printer with no connection ever set up says so to the page", "[home]")
 {
     Snapshot snapshot;

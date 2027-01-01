@@ -935,11 +935,6 @@ msgid "Add the {modelName} and continue"
 msgstr "Přidat {modelName} a pokračovat"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Přidejte svou tiskárnu"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Přidáno: <0>{name}</0>"
@@ -2946,11 +2941,6 @@ msgid "No plan"
 msgstr "Žádný tarif"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "Zatím žádná tiskárna"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "Hledání „{typed}“ neodpovídají žádné projekty."
@@ -4728,11 +4718,6 @@ msgstr "Nepodporováno"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "Do té doby JusPrin slicuje podle předvolby, přesně jako dosud."
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Dokud nepřidáte svou tiskárnu, soubory se slicují pro tiskárnu Klipper s podložkou 250 mm a na jiných tiskárnách se nemusí dát vytisknout."
 
 # AI Translated
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".

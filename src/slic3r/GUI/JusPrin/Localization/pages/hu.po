@@ -938,11 +938,6 @@ msgid "Add the {modelName} and continue"
 msgstr "{modelName} hozzáadása és folytatás"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Add hozzá a nyomtatódat"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Hozzáadva: <0>{name}</0>"
@@ -2947,11 +2942,6 @@ msgid "No plan"
 msgstr "Nincs előfizetés"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "Még nincs nyomtató"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "Egyetlen projekt sem egyezik ezzel: „{typed}”."
@@ -4728,11 +4718,6 @@ msgstr "Nem támogatott"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "Addig a JusPrin a beállításból szeletel, pontosan úgy, mint eddig."
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Amíg nem adod hozzá a sajátodat, a fájlok egy 250 mm-es Klipper nyomtatóra lesznek szeletelve, és más nyomtatókon esetleg nem nyomtathatók ki."
 
 # AI Translated
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".

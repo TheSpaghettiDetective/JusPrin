@@ -34,7 +34,7 @@ struct OnboardingProgress
     bool welcome_left{false};
     // An "Other ways" link. Back clears it.
     PrintersWay way{PrintersWay::None};
-    // A printer was imported, added or assumed on the Printers step.
+    // A printer was imported, added or skipped on the Printers step.
     bool printer_chosen{false};
 };
 

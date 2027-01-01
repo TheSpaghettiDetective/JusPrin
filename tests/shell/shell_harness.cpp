@@ -1982,9 +1982,9 @@ public:
 
     // The first launch on a data directory with no printer: the welcome, its
     // "Just slice for now", Back from the Printers step, then the add-printer
-    // form and "Skip for now", which puts the bundled printer that
-    // belongs to no manufacturer in place and marks it assumed. Each step is
-    // the backend's own call, as the page's message makes it.
+    // form and "Skip for now", which adds the bundled printer that belongs to
+    // no manufacturer. Each step is the backend's own call, as the page's
+    // message makes it.
     void verify_fresh_install_example(std::function<void()> then)
     {
         const auto& printers = wxGetApp().preset_bundle->printers;
@@ -2111,9 +2111,11 @@ public:
         backend.assume_default_printer();
         check(selected_printer() == "Generic printer", "fresh_example_printer_installed: " + selected_printer());
         check(!Printers::printer_from_file(printers.get_selected_preset()), "fresh_example_printer_not_marked_from_the_file");
-        const auto listed = backend.printers();
-        check(std::any_of(listed.begin(), listed.end(), [](const Home::PrinterEntry& entry) { return entry.assumed; }),
-              "default_printer_marked_assumed");
+        const auto lists = [&backend](const std::string& name) {
+            const auto listed = backend.printers();
+            return std::any_of(listed.begin(), listed.end(), [&name](const Home::PrinterEntry& entry) { return entry.name == name; });
+        };
+        check(lists("Generic printer"), "home_lists_the_generic_printer");
         const auto home = backend.onboarding();
         check(home.step == Home::OnboardingStep::Hidden, "default_printer_reaches_home");
         check(home.agent_card == Home::HomeAgentCard::Doors, "home_offers_the_agent_doors");
@@ -2134,6 +2136,16 @@ public:
         check(installed_shell()->autosave()->save_now(), "chat_on_empty_plate_saved");
         const auto with_chat = read_saved_projects();
         check(with_chat && with_chat->empty(), "chat_on_empty_plate_lists_no_project: " + std::to_string(with_chat ? with_chat->size() : 0));
+
+        // It is a printer like any other: adding another leaves it listed,
+        // and removing it is what takes it off the list.
+        std::string problem;
+        check(SetupCommands::install_and_select_printer(*m_plater, "BBL", "Bambu Lab A1 mini", "0.4", "Bambu PLA Basic @BBL A1M", problem),
+              "second_printer_installed: " + problem);
+        const std::string second = Printers::add_named_printer(*m_plater, "Second printer", {});
+        check(lists(second) && lists("Generic printer"), "home_lists_the_generic_printer_beside_another");
+        const wxString removal = Printers::remove_named_printer(*m_plater, "Generic printer");
+        check(removal.empty() && lists(second) && !lists("Generic printer"), "the_generic_printer_can_be_removed");
     }
 
     // Home's "Set up the agent" card, once the first launch is over, signs in

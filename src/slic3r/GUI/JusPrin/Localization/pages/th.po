@@ -939,11 +939,6 @@ msgid "Add the {modelName} and continue"
 msgstr "เพิ่ม {modelName} และดำเนินการต่อ"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "เพิ่มเครื่องพิมพ์ของคุณ"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "เพิ่มแล้ว: <0>{name}</0>"
@@ -2956,11 +2951,6 @@ msgid "No plan"
 msgstr "ไม่มีแพ็กเกจ"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "ยังไม่มีเครื่องพิมพ์"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "ไม่มีโปรเจกต์ที่ตรงกับ “{typed}”"
@@ -4745,11 +4735,6 @@ msgstr "ไม่รองรับ"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "ระหว่างนี้ JusPrin จะสไลซ์จากพรีเซ็ตเหมือนที่เคยทำมาเสมอ"
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "จนกว่าคุณจะเพิ่มเครื่องพิมพ์ของคุณ ไฟล์จะถูกสไลซ์สำหรับเครื่องพิมพ์ Klipper ขนาด 250 mm และอาจพิมพ์บนเครื่องพิมพ์อื่นไม่ได้"
 
 # AI Translated
 # Needs human review: {checked} is a relative time such as 'just now' (เมื่อสักครู่) or 'yesterday'; check the line with real values

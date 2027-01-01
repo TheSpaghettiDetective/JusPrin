@@ -935,11 +935,6 @@ msgid "Add the {modelName} and continue"
 msgstr "Adicionar a {modelName} e continuar"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Adicione sua impressora"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Adicionada: <0>{name}</0>"
@@ -2946,11 +2941,6 @@ msgid "No plan"
 msgstr "Sem plano"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "Ainda não há impressora"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "Nenhum projeto corresponde a “{typed}”."
@@ -4727,11 +4717,6 @@ msgstr "Não suportado"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "Até lá, o JusPrin fatia a partir da predefinição, exatamente como sempre fez."
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Até você adicionar a sua, os arquivos são fatiados para uma impressora Klipper de 250 mm e podem não imprimir em outras impressoras."
 
 # AI Translated
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".

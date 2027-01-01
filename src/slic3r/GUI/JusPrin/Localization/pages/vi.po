@@ -935,11 +935,6 @@ msgid "Add the {modelName} and continue"
 msgstr "Thêm {modelName} và tiếp tục"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Thêm máy in của bạn"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Đã thêm: <0>{name}</0>"
@@ -2944,11 +2939,6 @@ msgid "No plan"
 msgstr "Không có gói"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "Chưa có máy in"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "Không có dự án nào khớp với “{typed}”."
@@ -4724,11 +4714,6 @@ msgstr "Không được hỗ trợ"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "Cho đến lúc đó, JusPrin slice theo cài đặt sẵn, đúng như trước nay."
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Cho đến khi bạn thêm máy in của mình, file sẽ được slice cho một máy in Klipper 250 mm và có thể không in được trên máy in khác."
 
 # AI Translated
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".

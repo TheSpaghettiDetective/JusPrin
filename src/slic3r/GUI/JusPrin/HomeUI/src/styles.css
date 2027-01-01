@@ -1082,20 +1082,6 @@ body {
   box-shadow: var(--elevation-subtle);
 }
 
-/* In place of the first launch's default printer. */
-.no-printer-card .glyph-printer {
-  background: var(--text-secondary);
-}
-
-.no-printer-text {
-  font: var(--font-body-small);
-  color: var(--text-secondary);
-}
-
-.no-printer-card .button-primary {
-  align-self: flex-start;
-}
-
 .printer-head {
   display: flex;
   align-items: center;

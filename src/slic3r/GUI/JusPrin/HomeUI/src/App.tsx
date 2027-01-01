@@ -5,7 +5,7 @@ import { Trans } from '@lingui/react/macro';
 import { BridgeClient, ConnectionState, Transport } from './bridge/client';
 import type { HistoryEntry } from './bridge/protocol';
 import { ProjectCard } from './components/ProjectCard';
-import { NoPrinterCard, PrinterCard } from './components/PrinterCard';
+import { PrinterCard } from './components/PrinterCard';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { PrintHistory } from './components/PrintHistory';
 import { PrintReportForm } from './components/PrintReportForm';
@@ -13,7 +13,7 @@ import type { PrintHistoryActions } from './components/PrintHistory';
 import type { PrinterActions } from './components/PrinterMenu';
 import { ChevronDownGlyph, HistoryGlyph, PlusGlyph, SearchGlyph, SettingsGlyph, UploadGlyph } from './components/Glyphs';
 import { Lockup } from './components/Lockup';
-import { Onboarding, STAND_IN_PRINTER } from './components/Onboarding';
+import { Onboarding } from './components/Onboarding';
 import { AgentGroup } from './components/AgentGroup';
 import { UpdateCard } from './components/UpdateCard';
 import { initialState, reduce } from './state/store';
@@ -238,17 +238,13 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
   // Nothing saved yet: the gallery is one drop target that carries the two
   // actions itself, so the header has none and Open… stays the only primary.
   const firstRun = !state.projectsProblem && !state.projectsLoading && state.projects.length === 0;
-  // The printer the first launch set up when the person skipped choosing one.
-  const noPrinterYet = state.printers.some((printer) => printer.assumed);
   const firstPrinter = state.printers[0]?.name;
   // Without an agent nobody asks what the part is for.
   const agentReady = state.onboarding?.agentConfigured ?? true;
   // "STL, 3MF, … or ZIP."
   const formats = FORMATS.slice(0, -1).join(', ');
   const lastFormat = FORMATS[FORMATS.length - 1];
-  const whatNext = noPrinterYet
-    ? STAND_IN_PRINTER
-    : agentReady
+  const whatNext = agentReady
     ? firstPrinter ? t`JusPrin asks what the part is for, then plans the print for your ${firstPrinter}.`
       : t`JusPrin asks what the part is for, then plans the print.`
     : firstPrinter ? t`JusPrin slices it for your ${firstPrinter}.` : t`JusPrin slices it.`;
@@ -367,9 +363,7 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
               {state.printerError.message}
             </p>
           )}
-          {state.printers.map((printer) => printer.assumed ? (
-            <NoPrinterCard key={printer.id} onAdd={() => client.send('add_printer', {})} />
-          ) : (
+          {state.printers.map((printer) => (
             <PrinterCard
               key={printer.id}
               printer={printer}
@@ -380,11 +374,9 @@ export function App({ getTransport }: { getTransport: () => Transport | null }) 
               highlighted={state.highlightPrinter === printer.name}
             />
           ))}
-          {!noPrinterYet && (
-            <button type="button" className="add-printer" onClick={() => client.send('add_printer', {})}>
-              <Trans>+ Add printer</Trans>
-            </button>
-          )}
+          <button type="button" className="add-printer" onClick={() => client.send('add_printer', {})}>
+            <Trans>+ Add printer</Trans>
+          </button>
         </aside>
       </div>
       {state.confirmation && (

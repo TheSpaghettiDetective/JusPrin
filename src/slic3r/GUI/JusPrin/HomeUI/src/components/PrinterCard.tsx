@@ -5,7 +5,6 @@ import type { PrinterCamera, PrinterInfo, PrinterStatus, SpoolInfo } from '../br
 import { printerHistoryLine } from '../history';
 import { HistoryGlyph, MonitorGlyph, PrinterGlyph } from './Glyphs';
 import { PrinterActions, PrinterMenu } from './PrinterMenu';
-import { STAND_IN_PRINTER } from './Onboarding';
 
 // Every card is the same list of fields, top to bottom, and shows each one
 // only when the host sent it, so a card grows and shrinks with what its
@@ -71,22 +70,6 @@ function materials(spools: SpoolInfo[]): string {
     if (spool.material && !names.includes(spool.material)) names.push(spool.material);
   }
   return names.join(', ');
-}
-
-// In place of the printer the first launch set up when the person skipped
-// choosing one: files slice for it, but it is not theirs, so it has no
-// status, connection or menu. Home lists it only until they add their own.
-export function NoPrinterCard({ onAdd }: { onAdd: () => void }) {
-  return (
-    <div className="printer-card no-printer-card">
-      <span className="printer-name-row">
-        <PrinterGlyph />
-        <span className="printer-name"><Trans>No printer yet</Trans></span>
-      </span>
-      <p className="no-printer-text">{STAND_IN_PRINTER}</p>
-      <button type="button" className="button-primary button-primary-small" onClick={onAdd}><Trans>Add your printer</Trans></button>
-    </div>
-  );
 }
 
 // How often a camera with only a picture is asked for the next one.

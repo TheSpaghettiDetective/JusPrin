@@ -177,7 +177,7 @@ private:
     bool agent_configured() const;
     void save_onboarding(const OnboardingProgress& progress);
     void complete_onboarding();
-    // The Printers step has its printer: imported, added or assumed.
+    // The Printers step has its printer: imported, added, or the generic one.
     void printer_chosen();
     // The app's folder on offer: the one the person picked for it with an
     // "Other ways" link, otherwise its own on this computer.

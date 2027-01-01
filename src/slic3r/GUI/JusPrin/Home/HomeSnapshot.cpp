@@ -149,8 +149,6 @@ json printer_json(const PrinterEntry& printer)
     set_if_present(out, "modelText", printer.model_text);
     if (!printer.history.empty())
         out["history"] = summary_json(printer.history);
-    if (printer.assumed)
-        out["assumed"] = true;
     if (printer.no_connection)
         out["noConnection"] = true;
     return out;

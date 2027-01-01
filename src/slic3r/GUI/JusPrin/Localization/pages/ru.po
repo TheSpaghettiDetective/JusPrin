@@ -936,11 +936,6 @@ msgid "Add the {modelName} and continue"
 msgstr "Добавить {modelName} и продолжить"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Добавьте свой принтер"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Добавлено: <0>{name}</0>"
@@ -2947,11 +2942,6 @@ msgid "No plan"
 msgstr "Нет тарифа"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "Принтера пока нет"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "Нет проектов, соответствующих «{typed}»."
@@ -4729,11 +4719,6 @@ msgstr "Не поддерживается"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "До тех пор JusPrin нарезает по профилю, как и всегда."
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Пока вы не добавите свой принтер, файлы нарезаются для принтера Klipper со столом 250 мм и могут не напечататься на других принтерах."
 
 # AI Translated
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".

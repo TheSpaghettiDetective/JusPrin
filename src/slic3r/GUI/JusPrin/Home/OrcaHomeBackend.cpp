@@ -136,9 +136,6 @@ bool ai_key_saved(const AppConfig* config)
            });
 }
 
-// The printer first run installed for a person who skipped choosing one, by
-// the name it was saved under; Home marks its card "assumed".
-const char* const kAssumedPrinter = "assumed_printer";
 // Home's Agent group showed the account's credits and the person closed it.
 const char* const kAccountCardDismissed = "account_card_dismissed";
 // Set up AI's "Don't show again".
@@ -995,8 +992,7 @@ std::vector<Snapshot::Onboarding::ImportItem> OrcaHomeBackend::import_result_lin
 void OrcaHomeBackend::assume_default_printer()
 {
     Plater* plater = wxGetApp().plater();
-    AppConfig* config = wxGetApp().app_config;
-    if (plater == nullptr || config == nullptr)
+    if (plater == nullptr)
         throw std::logic_error("Home installed a printer before the app finished starting");
     // A fresh install has no printer, and the person named none. They get
     // the bundled printer that belongs to no manufacturer, saved as the
@@ -1005,7 +1001,7 @@ void OrcaHomeBackend::assume_default_printer()
     std::string problem;
     if (!SetupCommands::install_and_select_printer(*plater, "Custom", "Generic Klipper Printer", "0.4", "Generic PLA @System", problem))
         throw RuntimeError("Installing the bundled generic printer failed: " + problem);
-    config->set(kOnboardingSection, kAssumedPrinter, Printers::add_named_printer(*plater, utf8(_L("Generic printer")), {}));
+    Printers::add_named_printer(*plater, utf8(_L("Generic printer")), {});
     printer_chosen();
 }
 
@@ -1107,15 +1103,7 @@ std::vector<PrinterEntry> OrcaHomeBackend::printers() const
     // printer whose hardware was changed says so.
     std::vector<PrinterEntry> printers;
     std::set<std::string>     represented;
-    const std::string         assumed = wxGetApp().app_config->get(kOnboardingSection, kAssumedPrinter);
-    const std::vector<Printers::NamedPrinter> all_named = Printers::named_printers();
-    // The generic printer stands in only until the person adds their own;
-    // the preset stays, so files opened for it still slice.
-    const bool has_own = std::any_of(all_named.begin(), all_named.end(),
-                                     [&assumed](const Printers::NamedPrinter& named) { return named.name != assumed; });
-    for (const Printers::NamedPrinter& named : all_named) {
-        if (has_own && named.name == assumed)
-            continue;
+    for (const Printers::NamedPrinter& named : Printers::named_printers()) {
         PrinterEntry printer;
         printer.id                = kNamedPrefix + named.name;
         printer.name              = named.name;
@@ -1127,7 +1115,6 @@ std::vector<PrinterEntry> OrcaHomeBackend::printers() const
         // otherwise, it has never had a connection set up.
         printer.no_connection = true;
         printer.action        = PrinterAction::Connect;
-        printer.assumed           = !assumed.empty() && named.name == assumed;
         std::string model;
         // What a Moonraker host last said its multi-filament unit holds.
         std::optional<std::vector<Printers::HostLane>> host_loaded;

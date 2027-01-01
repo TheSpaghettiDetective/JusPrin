@@ -24,11 +24,9 @@ import { Lockup } from './Lockup';
 import { PrinterPickerHost } from './PrinterPickerHost';
 import type { PrinterPick } from '../../../AgentUI/src/components/PrinterPicker';
 
-// What Skip installs: OrcaSlicer's Generic Klipper Printer, its 250 × 250 mm
-// bed and Klipper G-code (OrcaHomeBackend::assume_default_printer). Home's
-// "No printer yet" card and its drop zone say the same.
-export const STAND_IN_PRINTER = t`Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers.`;
-// The same before Skip, under the step's button and Skip for now.
+// What Skip adds, said under the step's button and Skip for now: OrcaSlicer's
+// Generic Klipper Printer, its 250 × 250 mm bed and Klipper G-code
+// (OrcaHomeBackend::assume_default_printer).
 const SKIP_PRINTER = t`If you skip, files are sliced for a stand-in printer with a 250 mm bed, not for yours. Add your printer before you print anything. You can do that later on the home screen.`;
 
 // How long the card says who signed in before the Printers step.

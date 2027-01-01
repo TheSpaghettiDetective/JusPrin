@@ -939,11 +939,6 @@ msgid "Add the {modelName} and continue"
 msgstr "De {modelName} toevoegen en doorgaan"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Uw printer toevoegen"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Toegevoegd: <0>{name}</0>"
@@ -2965,11 +2960,6 @@ msgid "No plan"
 msgstr "Geen abonnement"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "Nog geen printer"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "Geen project komt overeen met “{typed}”."
@@ -4755,11 +4745,6 @@ msgstr "Niet ondersteund"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "Tot die tijd slicet JusPrin vanuit de voorinstelling, precies zoals altijd."
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Totdat u de uwe toevoegt, worden bestanden gesliced voor een Klipper-printer van 250 mm en printen ze mogelijk niet op andere printers."
 
 # AI Translated
 # Needs human review: {checked} like 'zojuist'/'2 uur geleden'; check

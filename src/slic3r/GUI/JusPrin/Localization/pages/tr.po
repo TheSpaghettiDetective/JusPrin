@@ -936,11 +936,6 @@ msgid "Add the {modelName} and continue"
 msgstr "{modelName} ekle ve devam et"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "Add your printer"
-msgstr "Yazıcınızı ekleyin"
-
-# AI Translated
 #: src/components/PrinterPanel.tsx
 msgid "Added: <0>{name}</0>"
 msgstr "Eklendi: <0>{name}</0>"
@@ -2948,11 +2943,6 @@ msgid "No plan"
 msgstr "Plan yok"
 
 # AI Translated
-#: ../HomeUI/src/components/PrinterCard.tsx
-msgid "No printer yet"
-msgstr "Henüz yazıcı yok"
-
-# AI Translated
 #: ../HomeUI/src/App.tsx
 msgid "No projects match “{typed}”."
 msgstr "“{typed}” ile eşleşen proje yok."
@@ -4730,11 +4720,6 @@ msgstr "Desteklenmiyor"
 #: src/components/Panels.tsx
 msgid "Until then JusPrin slices from the preset, exactly as it always has."
 msgstr "O zamana kadar JusPrin, her zaman olduğu gibi ön ayardan dilimler."
-
-# AI Translated
-#: ../HomeUI/src/components/Onboarding.tsx
-msgid "Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers."
-msgstr "Siz kendi yazıcınızı ekleyene kadar dosyalar 250 mm’lik bir Klipper yazıcısı için dilimlenir ve başka yazıcılarda yazdırılamayabilir."
 
 # AI Translated
 #. {checked} is how long ago, such as "just now", "2 hours ago" or "yesterday".

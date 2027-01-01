@@ -193,9 +193,6 @@ export interface PrinterInfo {
   connectionLabel?: string;
   address?: string;
   modelText?: string;
-  // The default the first launch put in place when the person skipped
-  // choosing: the card marks it "assumed".
-  assumed?: boolean;
   // Added by the person, with no connection ever set up: the card says what
   // connecting is for in place of a status.
   noConnection?: boolean;

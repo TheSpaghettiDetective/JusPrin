@@ -1103,8 +1103,8 @@ describe('first launch', () => {
 
   it('puts the three doors at the top of Home’s right column after Just slice', async () => {
     const host = start();
-    host.deliver('state', state({ projects: [], printers: [printer({ name: 'Generic printer', assumed: true,
-      status: 'not_connected', spools: [] })],
+    host.deliver('state', state({ projects: [], printers: [printer({ name: 'Generic printer', noConnection: true,
+      status: 'not_connected', action: 'connect', spools: [] })],
     onboarding: onboarding({ agentConfigured: false, agentCard: 'doors' }) }));
     const group = screen.getByRole('region', { name: 'AI' });
     expect(within(group).getByText('Set up AI')).toBeInTheDocument();
@@ -1117,17 +1117,13 @@ describe('first launch', () => {
     expect(host.lastOfType('onboarding_sign_in')).toBeDefined();
     await userEvent.click(within(group).getByRole('button', { name: /^Use your own AI account/ }));
     expect(host.lastOfType('onboarding_open_preferences')!.payload).toEqual({ door: 'key' });
-    // The generic printer is no printer of theirs: the drop target and the
-    // card say what files slice for until they add theirs.
+    // The printer Skip for now added is a printer like any other: named in
+    // the drop target, with a card of its own beside + Add printer.
     expect(within(document.querySelector('.first-run') as HTMLElement)
-      .getByText(/files are sliced for a 250 mm Klipper printer and may not print on other printers\./)).toBeInTheDocument();
-    expect(screen.queryByText('Generic printer')).toBeNull();
-    const card = screen.getByText('No printer yet').closest('.printer-card')! as HTMLElement;
-    expect(within(card).getByText('Until you add yours, files are sliced for a 250 mm Klipper printer and may not print on other printers.'))
-      .toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: /Connect|More/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: '+ Add printer' })).toBeNull();
-    await userEvent.click(within(card).getByRole('button', { name: 'Add your printer' }));
+      .getByText(/JusPrin slices it for your Generic printer\./)).toBeInTheDocument();
+    const card = screen.getByText('Generic printer').closest('.printer-card')! as HTMLElement;
+    expect(within(card).getByRole('button', { name: 'Connect…' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '+ Add printer' }));
     expect(host.lastOfType('add_printer')).toBeDefined();
   });
 

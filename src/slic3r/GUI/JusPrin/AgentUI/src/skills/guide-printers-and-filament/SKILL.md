@@ -52,7 +52,7 @@ With no printer chosen yet, **Printer settings…** starts adding a printer inst
 2. Say which printer you have, in your own words, or pick it from a list: **Browse the full printer list** at the top of the chat opens a form that asks **Which printer?**, then **Which plate is on it?**, then **Which filaments do you print with?**. Tick every filament you use and click **Add printer**. The first one you tick is the filament in use; the others wait under the filament button at the top of the window once a project is open.
 3. The printer is saved under its own name and shows on Home. You can add two printers of the same model; each gets a name of its own.
 
-If you skipped choosing a printer the first time JusPrin started, it uses a stand-in, a generic 250 mm Klipper printer, until you add yours.
+If you skipped choosing a printer the first time JusPrin started, it added **Generic printer**, a 250 mm Klipper printer. Add your own before you print. **Generic printer** stays in your printers until you remove it.
 
 ## Connect a printer
 

@@ -186,9 +186,6 @@ struct PrinterEntry
     // The card's print-history line: what was made for, sent to and printed
     // on this printer, across projects. An empty one draws none.
     HistorySummary          history;
-    // The default first run installed for a person who skipped choosing a
-    // printer: the card marks it "assumed" until it is changed.
-    bool                    assumed{false};
     // A printer the person added with no connection ever set up: the card
     // says what connecting it is for in place of a status.
     bool                    no_connection{false};
