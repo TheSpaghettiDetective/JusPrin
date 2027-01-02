@@ -33,6 +33,35 @@ bool structurally_valid_schema(const json& schema)
     return true;
 }
 
+// Each word list in a result schema that does not say which of its words need
+// a sentence, and each word that names a sentence field its object lacks.
+void word_list_problems(const json& schema, const std::string& path, std::vector<std::string>& problems)
+{
+    if (!schema.is_object())
+        return;
+    if (schema.contains("enum") && !schema.contains("explainedBy"))
+        problems.push_back(path + " lists words without saying which need a sentence");
+    if (const auto properties = schema.find("properties"); properties != schema.end())
+        for (const auto& property : properties->items()) {
+            const std::string child = path + "." + property.key();
+            if (const auto explained = property.value().find("explainedBy"); explained != property.value().end())
+                for (const auto& word : explained->items()) {
+                    const std::string field = word.value().get<std::string>();
+                    if (!properties->contains(field) || (*properties)[field].value("type", json()) != "string")
+                        problems.push_back(child + " explains " + word.key() + " in " + field + ", which is not a text field beside it");
+                }
+            word_list_problems(property.value(), child, problems);
+        }
+    if (const auto items = schema.find("items"); items != schema.end()) {
+        // A word in a list has no field beside it to hold its sentence.
+        if (items->is_object() && !items->value("explainedBy", json::object()).empty())
+            problems.push_back(path + "[] explains a word, and a list entry has no field beside it");
+        word_list_problems(*items, path + "[]", problems);
+    }
+    if (const auto more = schema.find("additionalProperties"); more != schema.end() && more->is_object())
+        word_list_problems(*more, path + ".*", problems);
+}
+
 std::vector<std::string> names(const std::vector<std::reference_wrapper<const ToolDefinition>>& definitions)
 {
     std::vector<std::string> result;
@@ -261,6 +290,56 @@ TEST_CASE("output validation understands closed vocabularies and string bounds",
     CHECK_FALSE(registry.validate_output(definition, json{{"provenance", 3}, {"label", "front"}}));
     definition.output_schema["properties"]["label"]["format"] = "uri";
     CHECK_THROWS_AS(registry.validate_output(definition, json{{"provenance", 1}, {"label", "front"}}), std::logic_error);
+}
+
+TEST_CASE("every word a result can give says whether it needs a sentence beside it", "[tools][registry][validation]")
+{
+    // A state word that stops the person arrived alone, and the model acted on
+    // its own reading of it. A result's word list is written with its words in
+    // two groups, and this fails on one that is not.
+    for (const ToolDefinition& definition : ToolRegistry::instance().definitions()) {
+        std::vector<std::string> problems;
+        word_list_problems(definition.output_schema, definition.name, problems);
+        for (const std::string& problem : problems)
+            FAIL_CHECK(problem);
+        // The marking is the app's own: no provider is sent it with the arguments.
+        CHECK(definition.input_schema.dump().find("explainedBy") == std::string::npos);
+    }
+}
+
+TEST_CASE("a result whose word needs a sentence is refused without one", "[tools][registry][validation]")
+{
+    const auto&           registry = ToolRegistry::instance();
+    const ToolDefinition& status   = *registry.find("printer_connection_status");
+    json result{{"provider", "bambu"}, {"state", "not_configured"}, {"message", ""}, {"candidates", json::array()},
+                {"seen", json::array()}, {"search", {{"state", "listening"}, {"secondsAgo", 3}}}, {"address", ""},
+                {"hostType", ""}, {"nozzleMismatch", false}};
+    CHECK(registry.validate_output(status, result));
+
+    // A word beside its sentence, then alone, then with an empty one.
+    result["search"] = {{"state", "port_taken"}, {"secondsAgo", 3}, {"message", "Another app holds the port."}};
+    CHECK(registry.validate_output(status, result));
+    result["search"].erase("message");
+    CHECK_FALSE(registry.validate_output(status, result));
+    result["search"]["message"] = "";
+    CHECK_FALSE(registry.validate_output(status, result));
+    result["search"] = {{"state", "listening"}, {"secondsAgo", 3}};
+
+    result["state"] = "failed";
+    CHECK_FALSE(registry.validate_output(status, result));
+    result["message"] = "The printer did not respond within 30 seconds.";
+    CHECK(registry.validate_output(status, result));
+
+    result["seen"] = json::array({{{"name", "P1S"}, {"address", "192.168.1.9"}, {"reason", "occupied"}, {"message", ""}}});
+    CHECK_FALSE(registry.validate_output(status, result));
+    result["seen"][0]["message"] = "P1S at 192.168.1.9 is in LAN mode, but its bind state is not free.";
+    CHECK(registry.validate_output(status, result));
+
+    // A yes that needs words.
+    result["nozzleMismatch"] = true;
+    CHECK_FALSE(registry.validate_output(status, result));
+    result["nozzleMessage"] = "The printer reports a 0.6 mm nozzle, and this printer is saved with 0.4 mm.";
+    CHECK(registry.validate_output(status, result));
 }
 
 TEST_CASE("skill_read takes one skill name and nothing else", "[tools][registry][skills]")

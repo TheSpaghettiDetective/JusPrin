@@ -763,6 +763,10 @@ PrinterConnectionInfo OrcaPrinterBackend::connection(const std::string& name)
         const auto* extruders = machine->GetExtderSystem();
         info.nozzle_mismatch = extruders && extruders->GetNozzleDiameter(0) > 0 &&
             std::abs(extruders->GetNozzleDiameter(0) - printer->nozzle) > 0.001;
+        if (info.nozzle_mismatch) {
+            info.nozzle_saved    = printer->nozzle;
+            info.nozzle_reported = extruders->GetNozzleDiameter(0);
+        }
     }
     return info;
 }

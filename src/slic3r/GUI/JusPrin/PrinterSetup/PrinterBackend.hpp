@@ -188,7 +188,12 @@ struct PrinterConnectionInfo
     std::string address;
     std::string host_type;
     bool signed_in{false};
-    bool nozzle_mismatch{false};
+    // The connected printer reports another nozzle than the saved one, and
+    // the two sizes: the flag alone left the model asking the person for a
+    // size the printer had just given.
+    bool   nozzle_mismatch{false};
+    double nozzle_saved{0.};
+    double nozzle_reported{0.};
     // A Bambu Lab printer, on a computer where Bambu's network plug-in is not
     // installed or not turned on: nothing reaches the printer until it is.
     bool needs_network_plugin{false};

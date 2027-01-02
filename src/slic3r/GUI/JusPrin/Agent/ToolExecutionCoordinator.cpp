@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <optional>
 #include <set>
@@ -1547,6 +1548,13 @@ void ToolExecutionCoordinator::pump()
             if (versioned) {
                 try {
                     before = m_version_before(activity);
+                } catch (const Workspace::SaveRefused& refusal) {
+                    // The system refused the save, which is the person's to
+                    // fix and is told to them where it was met. So the call
+                    // takes a code the host does not report as the app's own.
+                    std::clog << "Save refused before Agent action: " << refusal.what() << '\n';
+                    fail(activity, "refused", std::string("Nothing ran: the project could not be saved first: ") + refusal.what() + ". Tell the person the project is not saved.");
+                    return;
                 } catch (const std::exception& error) {
                     std::clog << "Could not save before Agent action: " << error.what() << '\n';
                     fail(activity, "local_save_failed", std::string("Nothing ran: the project could not be saved first: ") + error.what() + ". Tell the person the project is not saved.");
@@ -1585,27 +1593,33 @@ void ToolExecutionCoordinator::pump()
                 fail(*thrown, "failed", error.what());
             }
             std::optional<std::string> save_error;
-            if (versioned) {
+            bool                       save_refused = false;
+            const auto save_after = [&](const std::function<void()>& save, const char* what) {
                 try {
-                    m_version_after(activity, before);
+                    save();
+                } catch (const Workspace::SaveRefused& refusal) {
+                    std::clog << "Save refused after " << what << ": " << refusal.what() << '\n';
+                    save_error   = refusal.what();
+                    save_refused = true;
                 } catch (const std::exception& error) {
-                    std::clog << "Could not save after Agent action: " << error.what() << '\n';
+                    std::clog << "Could not save " << what << ": " << error.what() << '\n';
                     save_error = error.what();
                 }
-            } else if (document_boundary) {
-                try {
-                    m_document_boundary(activity);
-                } catch (const std::exception& error) {
-                    std::clog << "Could not save Agent document: " << error.what() << '\n';
-                    save_error = error.what();
-                }
-            }
-            // The failed save is the app's own, so it takes the code the host
-            // reports; the call's own failure stays in the message.
+            };
+            if (versioned)
+                save_after([&] { m_version_after(activity, before); }, "after Agent action");
+            else if (document_boundary)
+                save_after([&] { m_document_boundary(activity); }, "Agent document");
+            // A failed save is the app's own, so it takes the code the host
+            // reports; the call's own failure stays in the message. A save the
+            // system refused is the person's: the call keeps its own code, or
+            // takes one the host does not report.
+            const std::string save_code = save_refused ? "refused" : "local_save_failed";
             if (save_error && activity.state == ToolState::Failed)
-                fail(activity, "local_save_failed", activity.error->message + " The project also could not be saved: " + *save_error + ".", activity.error->details_json);
+                fail(activity, save_refused ? activity.error->code : save_code,
+                     activity.error->message + " The project also could not be saved: " + *save_error + ".", activity.error->details_json);
             else if (save_error)
-                fail(activity, "local_save_failed", "The change was made, but the project could not be saved: " + *save_error + ". Do not repeat the call; tell the person the project is not saved.");
+                fail(activity, save_code, "The change was made, but the project could not be saved: " + *save_error + ". Do not repeat the call; tell the person the project is not saved.");
             m_saving_after.clear();
             // A call that replaced the project may have moved its record.
             ToolActivity* done = find_mutable(ran);

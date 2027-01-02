@@ -326,6 +326,13 @@ private:
             const SettingsPatch change{{{"wall_loops", "4"}}};
             const auto refusal = m_workspace->preview_settings(change);
             check(!refusal.valid && refusal.issues.front().code == "incompatible_settings", "settings_preexisting_dialog_guard_" + fixture.changes.begin()->first);
+            // The app's own limit goes with the refusal: told only that a
+            // value "would open the app's correction dialog", the model had
+            // nothing to pick the next value from.
+            if (!refusal.issues.empty() && fixture.changes.begin()->first != "infill_lock_depth")
+                check(refusal.issues.front().message.find_first_of("0123456789") != std::string::npos &&
+                          refusal.issues.front().message.find("correction dialog") == std::string::npos,
+                      "settings_dialog_guard_names_its_limit_" + fixture.changes.begin()->first);
             check(m_workspace->apply_settings(change, {}, applied).error == WorkspaceError::InvalidSettings &&
                   current_values_equal(before_invalid, config), "settings_preexisting_dialog_guard_is_atomic");
         }

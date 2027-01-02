@@ -409,6 +409,16 @@ That is the whole test, and it is applied per case, not per code shape. A sweep 
 
 What they share: the fork read what OrcaSlicer's event left behind (a cleared selection, a pass-or-fail flag, a filtered list) instead of the event itself, and the fakes could not produce the failing answer, so no test ever showed the sentence a person would read. The guard for a case that passes the test is a state table: arrange each state, read the tools that report it, and assert the results differ (`tests/agent/test_printer_conversation.cpp` "reports every printer it heard", the `--printer-setup` harness checks named `*_are_told_apart`), with the fake taught to produce every failure the real owner can (`FakeBambuAgent::fail_next_connect`, the harness's `StandInHost` with a status and body). Where a table deliberately leaves two states reading the same, a one-line comment at that assertion says why. Kenneth's rule of 2026-10-15 stands as it was: a rare failure the app has nothing more to say about gets one generic error.
 
+### A word that stops the person comes with its sentence
+
+Added 2027-01-01. A person closed Bambu Studio and asked the printer chat to connect their printer again. The status result said `search.state: "not_listening"`. The tool's description and the connection skill both said that this state ends only with a restart of the app, and the model still called the tool again "to start the search", three times. In replays of that saved request, 0 of 5 answers to the bare word asked for a restart, and 5 of 5 did once the sentence was beside the word. The rule above covers refusals and empty results; this result was neither.
+
+**A successful result that gives a word meaning the person cannot go on, or that what was asked did not happen, gives the reason and the next step in words in that same result.** A description or a skill that defines the word does not replace the sentence.
+
+The registry holds the rule. `words_schema` in `ToolRegistry.cpp` writes a result's word list in two groups: plain words, which need nothing beside them, and explained words, each naming the field beside it that carries its sentence. Nobody can add a word without putting it in one group. `validate_output` refuses an explained word whose sentence is missing or empty, on every MCP result and in every test that validates a result, and a registry test fails on a result's word list written any other way. `explained_flag_schema` does the same for a yes-or-no field such as `nozzleMismatch`; nothing forces a flag to be marked.
+
+What this does not check: whether the sentence is true or helps. `seen[].reason` `occupied` carries its sentence, and in replays the model misread the state with the sentence as it did without, because the sentence only restates the word ("its bind state is not free"); no printer at hand has reported that state. A job's `failed` is listed as plain with a comment, because the error it ended with is dropped before the result is written and no failing job has been reproduced. Results in the app's own chats are validated only by tests, not while the app runs.
+
 ### How to fix a result that hides the failure
 
 Added 2026-11-02. The fix is mechanical, and a new check is almost never part of it. Four rules, in order (Kenneth, 2026-11-02):

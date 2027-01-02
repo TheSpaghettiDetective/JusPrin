@@ -304,6 +304,14 @@ CommandResult OrcaWorkspaceAdapter::plan_regions(const std::vector<RegionRequest
             if (artifact.type != "paint")
                 continue;
             artifact.facets = facets_of(parts[record.part]->mesh().its, record.geometry);
+            // A direction is the caller's own and matches or not whatever was
+            // read before: reading again, which a stale id asks for, only
+            // repeats the call. A face comes from an analysis, so it can be stale.
+            if (artifact.facets.empty() && record.geometry.type == "direction")
+                return CommandResult::failure(WorkspaceError::InvalidArgument,
+                                              "No surface of " + object.name + " faces within " +
+                                                  region_number(record.geometry.tolerance_degrees) +
+                                                  " degrees of that direction. Give a wider toleranceDegrees or another vector.");
             if (artifact.facets.empty())
                 return CommandResult::failure(WorkspaceError::StaleId, "No facet of " + object.name + " matches that face");
         }

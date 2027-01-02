@@ -1014,7 +1014,9 @@ TEST_CASE("printer_connection_status starts looking and lists only LAN-mode prin
     CHECK(backend.prepared == std::vector<std::string>{"Lab Printer"});
     CHECK(output.at("candidates") == json::array({json{{"deviceId", "01P00A3B"}, {"name", "Workshop"}, {"address", "192.168.1.30"}}}));
     // The printer on the account is reported apart from what can be connected.
-    CHECK(output.at("seen") == json::array({json{{"name", "Office"}, {"address", ""}, {"reason", "account_only"}}}));
+    CHECK(output.at("seen") ==
+          json::array({json{{"name", "Office"}, {"address", ""}, {"reason", "account_only"},
+                            {"message", "Office is on the person's Bambu account and has not been seen on the network."}}}));
     // Before a printer is saved there is nothing to connect.
     conversation.start(ConversationMode::Add);
     CHECK(refused(conversation, "printer_connection_status", json::object()) == "no_printer");
@@ -1135,8 +1137,11 @@ TEST_CASE("printer_connection_status reports a printer in cloud mode apart from 
 
     const json output = ran(conversation, "printer_connection_status", json::object());
     CHECK(output.at("candidates") == json::array({json{{"deviceId", "01P00A3B"}, {"name", "Workshop"}, {"address", "192.168.1.30"}}}));
-    CHECK(output.at("seen") == json::array({json{{"name", "Office"}, {"address", ""}, {"reason", "account_only"}},
-                                            json{{"name", "P1s"}, {"address", "192.168.0.198"}, {"reason", "cloud_mode"}}}));
+    CHECK(output.at("seen") ==
+          json::array({json{{"name", "Office"}, {"address", ""}, {"reason", "account_only"},
+                            {"message", "Office is on the person's Bambu account and has not been seen on the network."}},
+                       json{{"name", "P1s"}, {"address", "192.168.0.198"}, {"reason", "cloud_mode"},
+                            {"message", "P1s at 192.168.0.198 was seen on the network with LAN Only off."}}}));
 
     // The two tools say what the state means. What to do about it is the
     // connection skill's, so a chat that never tries to connect is not told.
@@ -1210,6 +1215,16 @@ TEST_CASE("printer_connection_status reports every printer it heard and does not
             CHECK(entry.at("reason") == one.reason);
             if (!one.candidate.detail.empty())
                 CHECK(entry.at("detail") == one.candidate.detail);
+            // The reason word alone was read three ways in three runs, so the
+            // result carries the sentence the refusal gives, and is refused
+            // by its own definition without it.
+            CHECK_THAT(entry.at("message").get<std::string>(), ContainsSubstring(one.candidate.name));
+            CHECK_THAT(entry.at("message").get<std::string>(), ContainsSubstring(one.in_words));
+            const auto& registry = Agent::ToolRegistry::instance();
+            CHECK(registry.validate_output(*registry.find("printer_connection_status"), output));
+            json bare = output;
+            bare["seen"][0].erase("message");
+            CHECK_FALSE(registry.validate_output(*registry.find("printer_connection_status"), bare));
 
             const auto refusal = connect_refusal(conversation, json{{"deviceId", one.candidate.id}});
             REQUIRE(refusal.has_value());
@@ -1439,6 +1454,31 @@ TEST_CASE("printer_connection_status listens during the call, and the app says w
     }
 }
 
+TEST_CASE("a connected printer that reports another nozzle is reported with both sizes", "[printer-conversation]")
+{
+    FakeBackend    backend;
+    RecordingPanel panel;
+    backend.saved                           = {bambu_lab_printer()};
+    backend.connection_info                 = bambu_on_network();
+    backend.connection_info.state           = "verified";
+    backend.connection_info.nozzle_mismatch = true;
+    backend.connection_info.nozzle_saved    = 0.4;
+    backend.connection_info.nozzle_reported = 0.6;
+    PrinterConversation conversation(backend, panel);
+    conversation.start(ConversationMode::Connect, "Lab Printer");
+
+    // Sent only the flag, the model asked the person to read the nozzle's
+    // marking, a size the printer had just given. ran() also holds the result
+    // to its definition, which refuses the flag without its sentence.
+    const json output = ran(conversation, "printer_connection_status", json::object());
+    CHECK(output.at("nozzleMismatch") == true);
+    CHECK_THAT(output.at("nozzleMessage").get<std::string>(), ContainsSubstring("reports a 0.6 mm nozzle"));
+    CHECK_THAT(output.at("nozzleMessage").get<std::string>(), ContainsSubstring("saved with 0.4 mm"));
+
+    backend.connection_info.nozzle_mismatch = false;
+    CHECK_FALSE(ran(conversation, "printer_connection_status", json::object()).contains("nozzleMessage"));
+}
+
 TEST_CASE("the search says when another app holds the port printers announce on", "[printer-conversation]")
 {
     using namespace std::chrono_literals;
@@ -1458,14 +1498,17 @@ TEST_CASE("the search says when another app holds the port printers announce on"
     conversation.tick(start + 10s);
     CHECK(backend.port_checks == 0);
 
-    // The call ends with the port, not with a note.
+    // The call ends with the port, not with a note. The state carries its
+    // reason and what ends it: the word alone does not say a restart is needed.
     conversation.tick(start + 31s);
     REQUIRE(panel.finished.size() == 1);
     const json output = json::parse(panel.finished.front().second.result_json);
     CHECK(output.at("search").at("state") == "port_taken");
-    CHECK_FALSE(output.at("search").contains("message"));
+    CHECK_THAT(output.at("search").at("message").get<std::string>(), ContainsSubstring("another app"));
+    CHECK_THAT(output.at("search").at("message").get<std::string>(), ContainsSubstring("restarted"));
     CHECK(panel.notes.empty());
     CHECK(status().at("search").at("state") == "port_taken");
+    CHECK_THAT(status().at("search").at("message").get<std::string>(), ContainsSubstring("another app"));
     const auto refusal = connect_refusal(conversation, json{{"deviceId", "192.168.0.198"}});
     REQUIRE(refusal.has_value());
     CHECK_THAT(refusal->message, ContainsSubstring("another app"));
@@ -1488,6 +1531,7 @@ TEST_CASE("the search says when another app holds the port printers announce on"
         CHECK_THAT(panel.notes.back(), !ContainsSubstring("found no printer"));
         CHECK(panel.turns == 1);
         CHECK(status().at("search").at("state") == "not_listening");
+        CHECK_THAT(status().at("search").at("message").get<std::string>(), ContainsSubstring("restarted"));
         const auto after = connect_refusal(conversation, json{{"deviceId", "192.168.0.198"}});
         REQUIRE(after.has_value());
         CHECK_THAT(after->message, ContainsSubstring("not listening"));
@@ -1528,9 +1572,16 @@ TEST_CASE("a port nobody holds is reported as a search nobody is running", "[pri
     const auto start = std::chrono::steady_clock::now();
     conversation.tick(start + 31s);
     REQUIRE(panel.finished.size() == 1);
-    CHECK(json::parse(panel.finished.front().second.result_json).at("search").at("state") == "not_listening");
+    // What the model was sent on 2027-01-01 was the state alone, and it called
+    // again to "start the search" and then asked about installing the plug-in.
+    const json search = json::parse(panel.finished.front().second.result_json).at("search");
+    CHECK(search.at("state") == "not_listening");
+    CHECK_THAT(search.at("message").get<std::string>(), ContainsSubstring("not listening"));
+    CHECK_THAT(search.at("message").get<std::string>(), ContainsSubstring("restarted"));
     CHECK(panel.notes.empty());
-    CHECK(ran(conversation, "printer_connection_status", json::object()).at("search").at("state") == "not_listening");
+    const json again = ran(conversation, "printer_connection_status", json::object()).at("search");
+    CHECK(again.at("state") == "not_listening");
+    CHECK_THAT(again.at("message").get<std::string>(), ContainsSubstring("restarted"));
     conversation.tick(start + 45s);
     CHECK(panel.notes.empty());
 }

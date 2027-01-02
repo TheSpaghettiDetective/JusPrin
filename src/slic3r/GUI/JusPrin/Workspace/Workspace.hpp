@@ -1300,6 +1300,9 @@ struct PrinterDevice
     // Klipper's own words about that state, as it gave them: why it stopped,
     // or its message for a print. Empty when it gave none.
     std::string klipper_message;
+    // The app's own sentence for an activity whose word does not say what the
+    // person does next, such as key_refused. Empty otherwise.
+    std::string message;
     std::optional<double>    nozzle_diameter;
     std::vector<std::string> materials;
     // The filament type of each entry in `materials`, such as PLA; empty

@@ -2505,7 +2505,13 @@ std::vector<PrinterDevice> OrcaWorkspaceAdapter::printers() const
                 switch (Printers::listed_activity(*status)) {
                 case Printers::ListedActivity::Unknown: device.activity.clear(); break;
                 case Printers::ListedActivity::Offline: device.activity = "offline"; break;
-                case Printers::ListedActivity::KeyRefused: device.activity = "key_refused"; break;
+                case Printers::ListedActivity::KeyRefused:
+                    device.activity = "key_refused";
+                    // The word alone was reported as "offline" or guessed at;
+                    // Home's card says this and carries the button.
+                    device.message  = "Moonraker refused the app's key. The person enters the key with Reconnect on "
+                                      "this printer's card on Home.";
+                    break;
                 case Printers::ListedActivity::KlipperStopped:
                     device.activity        = "klipper_stopped";
                     device.klipper_message = status->klipper->klippy_message;

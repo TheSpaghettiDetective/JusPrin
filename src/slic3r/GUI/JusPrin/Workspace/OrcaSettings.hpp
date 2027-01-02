@@ -3,6 +3,7 @@
 #include "OrcaSettingDefinitions.hpp"
 #include "slic3r/GUI/JusPrin/Printers/PresetLookup.hpp"
 #include "libslic3r/PresetBundle.hpp"
+#include "libslic3r/PrintConfig.hpp"
 #include "slic3r/GUI/ConfigManipulation.hpp"
 #include "slic3r/GUI/GUI_App.hpp"
 #include "slic3r/GUI/Tab.hpp"
@@ -10,6 +11,7 @@
 #include <cmath>
 #include <limits>
 #include <locale>
+#include <optional>
 #include <sstream>
 
 namespace Slic3r::GUI::JusPrin::Workspace {
@@ -124,12 +126,24 @@ inline void check_process_dialogs(const DynamicPrintConfig& config, SettingsPrev
         result.issues.push_back({"layer_height", "invalid_setting_value", "Layer height is below the app's minimum.", {}, {}, EPSILON, {}});
     if (maximum > 0.2 && height > maximum + EPSILON)
         result.issues.push_back({"layer_height", "invalid_setting_value", "Layer height exceeds the printer maximum.", {}, {}, {}, maximum});
+    // Each refusal gives the limit it tested, in the message and as min or
+    // max: told only that a value "would open the app's correction dialog",
+    // the model had nothing to pick the next value from.
+    const auto limit = [&](bool condition, const std::string& key, const std::string& message, std::optional<double> min,
+                           std::optional<double> max) {
+        if (condition) result.issues.push_back({key, "incompatible_settings", message, {}, {}, min, max});
+    };
     for (const auto* key : {"ironing_spacing", "support_ironing_spacing"})
-        block(config.opt_float(key) < 0.05, key, "Ironing spacing would open the app's correction dialog; correct it first.");
-    block(config.opt_float("initial_layer_print_height") < EPSILON, "initial_layer_print_height", "Initial layer height would open the app's correction dialog.");
+        limit(config.opt_float(key) < IRONING_SPACING_MIN, key,
+              "Ironing spacing takes at least 0.05 mm; the app resets a smaller value to 0.1.", IRONING_SPACING_MIN, {});
+    limit(config.opt_float("initial_layer_print_height") < EPSILON, "initial_layer_print_height",
+          "Initial layer height must be above 0; the app resets a zero value to 0.2.", {}, {});
     for (const auto* key : {"xy_hole_compensation", "xy_contour_compensation"})
-        block(std::abs(config.opt_float(key)) > 2, key, "XY compensation would open the app's correction dialog.");
-    block(config.opt_float("elefant_foot_compensation") > 1, "elefant_foot_compensation", "Elephant foot compensation would open the app's correction dialog.");
+        limit(std::abs(config.opt_float(key)) > 2, key,
+              "XY compensation takes -2 to 2 mm, for small size corrections; the app resets a larger value to 0. "
+              "A large size change is made by scaling the model.", -2., 2.);
+    limit(config.opt_float("elefant_foot_compensation") > 1, "elefant_foot_compensation",
+          "Elephant foot compensation takes at most 1 mm; the app resets a larger value to 0.", {}, 1.);
     if (config.opt_bool("spiral_mode")) {
         // The values Orca's spiral dialog sets when answered Yes. The refusal
         // names the ones that differ, for a patch to send with it.

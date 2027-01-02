@@ -9074,6 +9074,12 @@ private:
                     "connect_verified_from_parsed_fake_data", [self, backend, name, device, dirty] {
                         self->verify_home_bambu_card(name, [self, backend, name, device, dirty] {
                         self->check(backend->connection(name).nozzle_mismatch, "reported_nozzle_mismatch_does_not_block_connection");
+                        // Both sizes go with the flag: sent the flag alone, the model
+                        // asked the person for a size the printer had given.
+                        const auto mismatched = backend->connection(name);
+                        self->check(mismatched.nozzle_reported > 0 && mismatched.nozzle_saved > 0 &&
+                                        std::abs(mismatched.nozzle_reported - mismatched.nozzle_saved) > 0.001,
+                                    "reported_nozzle_mismatch_gives_both_sizes");
                         self->check(wxGetApp().app_config->get("jusprin_verified_connections", device) == "true",
                             "verified_connection_history_is_recorded_for_this_device");
                         const auto printers = backend->saved_printers();
@@ -16868,6 +16874,25 @@ private:
         requests[1].kind     = "seam_preferred";
         requests[1].geometry = Workspace::RegionGeometry{"face", top->handle};
         std::vector<Workspace::RegionRecord> planned, applied;
+        // A direction no surface faces is the call's own to change, not a
+        // stale read: the refusal says so and names the step. As a stale id it
+        // told the model to read again and send the same direction.
+        {
+            std::vector<Workspace::RegionRequest> away(1);
+            away[0].object = tee;
+            away[0].kind   = "seam_preferred";
+            Workspace::RegionGeometry direction;
+            direction.type              = "direction";
+            direction.normal            = {1, 1, 1};
+            direction.tolerance_degrees = 1;
+            away[0].geometry            = direction;
+            std::vector<Workspace::RegionRecord> none;
+            const auto refused = workspace->plan_regions(away, {}, none);
+            std::cout << "regions direction refusal: " << refused.message << std::endl;
+            check(refused.error == Workspace::WorkspaceError::InvalidArgument &&
+                      refused.message.find("toleranceDegrees") != std::string::npos,
+                  "regions_direction_nothing_faces_names_the_step");
+        }
         const auto plan = workspace->plan_regions(requests, {}, planned);
         if (!plan.succeeded()) std::cout << "regions plan: " << plan.message << std::endl;
         check(plan.succeeded() && planned.size() == 2, "regions_planned");

@@ -246,14 +246,22 @@ json connection_json(const PrinterConnectionInfo& info, json search)
         if (offered(candidate))
             candidates.push_back(json{{"deviceId", candidate.id}, {"name", candidate.name}, {"address", candidate.address}});
         else {
-            json entry{{"name", candidate.name}, {"address", candidate.address}, {"reason", seen_reason(candidate)}};
+            // The reason word alone was read three ways in three runs ("occupied"
+            // as another saved printer, another slicer, another device), so the
+            // sentence a refusal gives goes with it.
+            json entry{{"name", candidate.name}, {"address", candidate.address}, {"reason", seen_reason(candidate)},
+                       {"message", not_offered_text(candidate)}};
             if (!candidate.detail.empty())
                 entry["detail"] = candidate.detail;
             seen.push_back(std::move(entry));
         }
-    return json{{"provider", info.provider},         {"state", info.state},         {"message", info.message},
+    json result{{"provider", info.provider},         {"state", info.state},         {"message", info.message},
                 {"candidates", std::move(candidates)}, {"seen", std::move(seen)},   {"search", std::move(search)},
                 {"address", info.address},           {"hostType", info.host_type},  {"nozzleMismatch", info.nozzle_mismatch}};
+    if (info.nozzle_mismatch)
+        result["nozzleMessage"] = "The printer reports a " + number_text(info.nozzle_reported) +
+                                  " mm nozzle, and this printer is saved with " + number_text(info.nozzle_saved) + " mm.";
+    return result;
 }
 
 } // namespace
@@ -630,6 +638,11 @@ json PrinterConversation::search_json(const PrinterConnectionInfo& info) const
                           m_search->said_none || m_search->found ? "listening" :
                                                                    "started"},
                 {"secondsAgo", std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_search->started).count()}};
+    // The state word alone does not say what ends it: a model sent only
+    // "not_listening" called again to start the search. The reason and the
+    // restart it needs go with the state.
+    if (m_search->port != DiscoveryPort::Ours)
+        search["message"] = m_search->port == DiscoveryPort::Taken ? kPortTaken : kNotListening;
     // Nothing heard is not "not there": a first announcement has come more
     // than two minutes in.
     if (m_search->said_none && !m_search->found && m_search->port == DiscoveryPort::Ours)
@@ -1167,6 +1180,10 @@ void PrinterConversation::watch_search(std::chrono::steady_clock::time_point now
         const DiscoveryPort port    = m_backend.discovery_port();
         const bool          changed = port != m_search->port;
         m_search->port              = port;
+        // The person's to fix, by closing the other app or restarting this
+        // one, so not reported; the log is where a question about it is read.
+        if (changed && port != DiscoveryPort::Ours)
+            BOOST_LOG_TRIVIAL(warning) << "JusPrin printer search: " << (port == DiscoveryPort::Taken ? kPortTaken : kNotListening);
         if (port == DiscoveryPort::Ours)
             m_search->said_none = true;
         if (m_status_call) {

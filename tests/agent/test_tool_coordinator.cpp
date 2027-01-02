@@ -248,7 +248,11 @@ TEST_CASE("a change whose save fails is announced once, as failed, and never cha
         CHECK(h.object_count() == 2);
 }
 
-TEST_CASE("a save the system refuses around a change fails like any other, with the system's reason", "[tools][versions]")
+// A save the system refuses is the person's to fix, so the call takes a code
+// the host does not report as the app's own (AgentHost reports "failed" and
+// "local_save_failed"). From 2026-11-28 it took "local_save_failed", and a
+// folder the person could not write to was reported as an error of the app's.
+TEST_CASE("a save the system refuses around a change fails the call with the system's reason, as the person's", "[tools][versions]")
 {
     Harness h;
     const bool before = GENERATE(true, false);
@@ -264,8 +268,9 @@ TEST_CASE("a save the system refuses around a change fails like any other, with 
     h.pump_to_completion(id);
     const ToolActivity* refused = h.coordinator.find(id);
     REQUIRE(refused->error.has_value());
-    CHECK(refused->error->code == "local_save_failed");
+    CHECK(refused->error->code == "refused");
     CHECK(refused->error->message.find("Permission denied") != std::string::npos);
+    CHECK(refused->error->message.find(before ? "Nothing ran" : "The change was made") != std::string::npos);
     CHECK(h.object_count() == (before ? 1 : 2));
 }
 
@@ -1082,7 +1087,8 @@ TEST_CASE("a print host's refused key, stopped Klipper and paused print are list
     FakeProductState store;
     h.coordinator.set_product_state(&store);
     const auto& registry = ToolRegistry::instance();
-    const Workspace::PrinterDevice refused{"127.0.0.1:7131", "127.0.0.1:7131", "Generic Klipper Printer", "", "key_refused"};
+    Workspace::PrinterDevice refused{"127.0.0.1:7131", "127.0.0.1:7131", "Generic Klipper Printer", "", "key_refused"};
+    refused.message = "Moonraker refused the app's key. The person enters the key with Reconnect on this printer's card on Home.";
     Workspace::PrinterDevice stopped{"127.0.0.1:7130", "127.0.0.1:7130", "Generic Klipper Printer", "", "klipper_stopped"};
     stopped.klipper_message = "Lost communication with MCU 'mcu'";
     Workspace::PrinterDevice paused{"127.0.0.1:7132", "127.0.0.1:7132", "Generic Klipper Printer", "", "paused"};
@@ -1095,6 +1101,12 @@ TEST_CASE("a print host's refused key, stopped Klipper and paused print are list
     CHECK(registry.validate_output(*registry.find("printer_list"), result));
     REQUIRE(result["items"].size() == 3);
     CHECK(result["items"][0]["activity"] == "key_refused");
+    // The word alone was reported as "offline": what the person does comes with it.
+    CHECK_THAT(result["items"][0]["message"].get<std::string>(), Catch::Matchers::ContainsSubstring("Reconnect"));
+    // Without the sentence the result is refused.
+    json bare = result;
+    bare["items"][0].erase("message");
+    CHECK_FALSE(registry.validate_output(*registry.find("printer_list"), bare));
     CHECK_FALSE(result["items"][0].contains("klipperMessage"));
     CHECK(result["items"][1]["activity"] == "klipper_stopped");
     // Klipper's own words, not a sentence of the app's.

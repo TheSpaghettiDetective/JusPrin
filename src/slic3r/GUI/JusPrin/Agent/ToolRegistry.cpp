@@ -45,6 +45,33 @@ json number_schema() { return json{{"type", "number"}}; }
 json integer_schema() { return json{{"type", "integer"}, {"minimum", 0}}; }
 json boolean_schema() { return json{{"type", "boolean"}}; }
 
+// A result field that takes one word of a fixed list. The words are written
+// in two groups, so that nobody adds one without deciding which it is:
+//   plain      needs no words beside it. It names a kind or a source, nobody
+//              is stopped by it, or the model's next ordinary call settles it.
+//   explained  tells the model that the person cannot go on, or that what was
+//              asked did not happen. Each names the field beside it that must
+//              then say why, and what to do, in words in the same result.
+// A model sent only "not_listening" called the tool again to start a search
+// that only a restart of the app starts (2027-01-01); the tool's description
+// and the skill both said so, and the word still arrived alone.
+// validate_output refuses an explained word whose sentence is missing or
+// empty, and a test refuses a result's word list that is not written this way.
+json words_schema(json plain, json explained = json::object())
+{
+    if (!plain.is_array() || !explained.is_object())
+        throw std::logic_error("A result's word list takes an array of plain words and an object of explained ones");
+    for (const auto& word : explained.items())
+        plain.push_back(word.key());
+    return json{{"type", "string"}, {"enum", std::move(plain)}, {"explainedBy", std::move(explained)}};
+}
+
+// A yes-or-no field whose yes needs words beside it, in the field named.
+json explained_flag_schema(const std::string& sentence)
+{
+    return json{{"type", "boolean"}, {"explainedBy", json{{"true", sentence}}}};
+}
+
 json printer_spool_schema()
 {
     return object_schema(json{{"name", string_schema()}, {"material", string_schema()}, {"colour", string_schema()}},
@@ -67,8 +94,10 @@ json printer_saved_schema()
 json printer_connection_schema()
 {
     return object_schema(
-        json{{"provider", {{"type", "string"}, {"enum", json::array({"bambu", "host", "unavailable"})}}},
-             {"state", {{"type", "string"}, {"enum", json::array({"not_configured", "unknown", "connecting", "verified", "failed", "unavailable"})}}},
+        json{{"provider", words_schema(json::array({"bambu", "host"}), json{{"unavailable", "message"}})},
+             // not_configured is where every connection starts, and connecting ends within the call.
+             {"state", words_schema(json::array({"not_configured", "connecting", "verified"}),
+                                    json{{"unknown", "message"}, {"failed", "message"}, {"unavailable", "message"}})},
              {"message", string_schema()},
              {"candidates", {{"type", "array"},
                              {"items", object_schema(json{{"deviceId", string_schema()}, {"name", string_schema()},
@@ -76,17 +105,21 @@ json printer_connection_schema()
                                                      json::array({"deviceId", "name", "address"}))}}},
              {"seen", {{"type", "array"},
                        {"items", object_schema(json{{"name", string_schema()}, {"address", string_schema()},
-                                                    {"reason", {{"type", "string"}, {"enum", json::array({"cloud_mode", "account_only", "other_model", "linked_elsewhere", "other_device", "occupied"})}}},
-                                                    {"detail", string_schema()}},
-                                               json::array({"name", "address", "reason"}))}}},
-             {"search", object_schema(json{{"state", {{"type", "string"},
-                                                      {"enum", json::array({"not_applicable", "not_started", "started", "listening", "port_taken", "not_listening"})}}},
+                                                    {"reason", words_schema(json::array(),
+                                                                            json{{"cloud_mode", "message"}, {"account_only", "message"},
+                                                                                 {"other_model", "message"}, {"linked_elsewhere", "message"},
+                                                                                 {"other_device", "message"}, {"occupied", "message"}})},
+                                                    {"detail", string_schema()}, {"message", string_schema()}},
+                                               json::array({"name", "address", "reason", "message"}))}}},
+             // not_started comes only with the state unavailable above, whose message says why.
+             {"search", object_schema(json{{"state", words_schema(json::array({"not_applicable", "not_started", "started", "listening"}),
+                                                                  json{{"port_taken", "message"}, {"not_listening", "message"}})},
                                            {"secondsAgo", {{"type", "integer"}}},
                                            {"message", string_schema()}},
                                       json::array({"state"}))},
              {"address", string_schema()},
              {"hostType", string_schema()},
-             {"nozzleMismatch", boolean_schema()}},
+             {"nozzleMismatch", explained_flag_schema("nozzleMessage")}, {"nozzleMessage", string_schema()}},
         json::array({"provider", "state", "message", "candidates", "seen", "search", "address", "hostType", "nozzleMismatch"}));
 }
 
@@ -341,10 +374,12 @@ std::vector<ToolDefinition> make_definitions()
                                {"truncated", boolean_schema()}}, {"items", "truncated"});
     };
     // What a printer is doing, as printer_list and the printer section give it.
-    const json activities = json::array({"offline", "idle", "printing", "paused", "key_refused", "klipper_stopped"});
+    // klipper_stopped comes with Klipper's own words in klipperMessage when it gave any.
+    const json activities = words_schema(json::array({"offline", "idle", "printing", "paused", "klipper_stopped"}),
+                                         json{{"key_refused", "message"}});
     const json device_summary = object_schema(
         {{"id", id}, {"name", string_schema()}, {"model", string_schema()}, {"connection", string_schema()},
-         {"activity", {{"type", "string"}, {"enum", activities}}}, {"klipperMessage", string_schema()},
+         {"activity", activities}, {"klipperMessage", string_schema()}, {"message", string_schema()},
          {"materials", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
          {"materialColours", {{"type", "array"}, {"items", string_schema()}, {"maxItems", 16}}},
          {"nozzleDiameter", number_schema()}, {"observedAt", string_schema()}, {"progressPercent", integer_schema()},
@@ -365,9 +400,9 @@ std::vector<ToolDefinition> make_definitions()
                                                       {"confirmedAt", string_schema()}, {"expiresAt", string_schema()}},
                                                      {"fact", "value", "confirmedAt", "expiresAt"})}}},
          {"mismatches", {{"type", "array"}, {"maxItems", 16},
-                         {"items", object_schema({{"what", {{"type", "string"}, {"enum", json::array({"model", "nozzle", "filament", "plate"})}}},
+                         {"items", object_schema({{"what", words_schema(json::array({"model", "nozzle", "filament", "plate"}))},
                                                   {"configured", string_schema()}, {"observed", string_schema()},
-                                                  {"source", {{"type", "string"}, {"enum", json::array({"device", "user_confirmed"})}}}},
+                                                  {"source", words_schema(json::array({"device", "user_confirmed"}))}},
                                                  {"what", "configured", "observed", "source"})}}},
          {"truncated", boolean_schema()}},
         {"configured", "plateObservable", "factKey", "confirmedFacts", "mismatches", "truncated"});
@@ -401,11 +436,11 @@ std::vector<ToolDefinition> make_definitions()
     loaded_object_row["properties"]["mesh"] = object_schema(
         {{"triangles", integer_schema()}, {"shells", integer_schema()}, {"openEdges", integer_schema()},
          {"repairedErrors", integer_schema()},
-         {"unitsSuspicion", {{"type", "string"}, {"enum", json::array({"inches", "meters"})}}}},
+         {"unitsSuspicion", words_schema(json::array({"inches", "meters"}))}},
         {"triangles", "shells", "openEdges", "repairedErrors"});
     loaded_object_row["properties"]["customized"] = {{"type", "array"}, {"items", string_schema()}, {"maxItems", 6}};
     const json bed_mm = {{"type", "array"}, {"items", number_schema()}, {"maxItems", 3}};
-    const json sourced_text = object_schema({{"value", string_schema()}, {"provenance", {{"type", "string"}, {"enum", json::array({"project_file"})}}}},
+    const json sourced_text = object_schema({{"value", string_schema()}, {"provenance", words_schema(json::array({"project_file"}))}},
                                             {"value", "provenance"});
     json details_schema = object_schema({});
     for (const char* name : {"title", "designer", "description", "license", "copyright", "origin", "profileTitle", "profileDescription"})
@@ -419,12 +454,12 @@ std::vector<ToolDefinition> make_definitions()
         {"name", "path", "dirty", "presetsDirty", "details", "attachments", "backupCurrent", "truncated"});
     // What Orca said while loading a file, the answer JusPrin gave to each
     // dialog, then what an opened project's file states and what it loaded.
-    const json button = {{"type", "string"}, {"enum", json::array({"yes", "no", "ok", "cancel"})}};
-    const json message_answer = {{"type", "string"}, {"enum", json::array({"", "yes", "no", "ok", "cancel"})}};
+    const json button = words_schema(json::array({"yes", "no", "ok", "cancel"}));
+    const json message_answer = words_schema(json::array({"", "yes", "no", "ok", "cancel"}));
     const json orca_message = object_schema({{"title", string_schema()}, {"text", string_schema()},
                                              {"buttons", {{"type", "array"}, {"items", button}, {"maxItems", 4}}},
                                              {"answer", message_answer}, {"recognized", boolean_schema()},
-                                             {"source", {{"type", "string"}, {"enum", json::array({"dialog", "notification", "error", "app"})}}}},
+                                             {"source", words_schema(json::array({"dialog", "notification", "error", "app"}))}},
                                             {"source", "title", "text", "buttons", "answer"});
     const json load_selection = object_schema(
         {{"printerPreset", string_schema()}, {"filamentPreset", string_schema()}, {"processPreset", string_schema()},
@@ -433,7 +468,9 @@ std::vector<ToolDefinition> make_definitions()
         {"printerPreset", "filamentPreset", "processPreset", "printerOrigin", "filamentOrigin", "processOrigin", "materialType"});
     const json preset_change = object_schema({{"from", string_schema()}, {"to", string_schema()}}, {"from", "to"});
     const json load_facts = object_schema(
-        {{"settingsOutcome", {{"type", "string"}, {"enum", json::array({"applied", "geometry_only", "not_applied", "not_applicable"})}}},
+        // geometry_only and not_applied: the file is open either way, and OrcaSlicer's
+        // own sentence for why is in the report's messages when it gave one.
+        {{"settingsOutcome", words_schema(json::array({"applied", "geometry_only", "not_applied", "not_applicable"}))},
          {"selectedSetupBefore", load_selection}, {"selectedSetupAfter", load_selection},
          {"selectedSetupChange", object_schema({{"printerPreset", preset_change}, {"filamentPreset", preset_change},
                                                  {"processPreset", preset_change}})}},
@@ -448,7 +485,7 @@ std::vector<ToolDefinition> make_definitions()
                         {"items", object_schema({{"type", string_schema()}, {"colour", string_schema()}}, {"type", "colour"})}}}},
         {"file"});
     const json load_report = object_schema(
-        {{"startedBy", {{"type", "string"}, {"enum", json::array({"agent", "user"})}}},
+        {{"startedBy", words_schema(json::array({"agent", "user"}))},
          {"projectOpened", boolean_schema()},
          {"projectPath", string_schema()},
          {"uiLanguage", string_schema()},
@@ -475,7 +512,7 @@ std::vector<ToolDefinition> make_definitions()
          {"sessionId", id}, {"revision", revision}},
         {"objectIds", "objects", "report", "sessionId", "revision"});
     const json setup_changes = {{"type", "array"}, {"maxItems", 32},
-                                {"items", object_schema({{"kind", {{"type", "string"}, {"enum", json::array({"printer", "plate", "process", "filament"})}}},
+                                {"items", object_schema({{"kind", words_schema(json::array({"printer", "plate", "process", "filament"}))},
                                                          {"from", string_schema()}, {"reason", string_schema()}},
                                                         {"kind", "from", "reason"})}};
     const json setup_edits = {{"type", "array"}, {"maxItems", 3},
@@ -486,7 +523,7 @@ std::vector<ToolDefinition> make_definitions()
                                    {"items", {{"type", "string"}, {"pattern", "^(#[0-9A-Fa-f]{6})?$"}}}};
     // A change the user makes at the printer: another spool, plate, nozzle or printer.
     const json changes_at_printer = {{"type", "array"}, {"maxItems", 32},
-                                     {"items", object_schema({{"kind", {{"type", "string"}, {"enum", {"printer", "nozzle", "plate", "filament"}}}},
+                                     {"items", object_schema({{"kind", words_schema(json::array({"printer", "nozzle", "plate", "filament"}))},
                                                               {"slot", {{"type", "integer"}, {"minimum", 1}}}, {"plateId", id},
                                                               {"from", string_schema()}, {"to", string_schema()}},
                                                              {"kind", "from", "to"})}};
@@ -559,8 +596,7 @@ std::vector<ToolDefinition> make_definitions()
     const json purpose = object_schema({{"purpose", text}});
     const json setup_presets = object_schema({{"printerPreset", string_schema()}, {"filamentPreset", string_schema()},
                                                {"processPreset", string_schema()}, {"plateType", string_schema()}});
-    const json setup_record_output = object_schema({{"purposeChange", {{"type", "string"},
-                                                                       {"enum", json::array({"first", "changed", "unchanged"})}}},
+    const json setup_record_output = object_schema({{"purposeChange", words_schema(json::array({"first", "changed", "unchanged"}))},
                                                     {"purposeBefore", purpose}, {"purposeAfter", purpose},
                                                     {"setupInForce", setup_presets}, {"plan", plan_section},
                                                     {"sessionId", id}, {"revision", revision},
@@ -572,22 +608,23 @@ std::vector<ToolDefinition> make_definitions()
     // per-plate fact and is not reported as one.
     // Why a plate's last slice did not succeed: refused (nothing was sliced)
     // or failed (the run stopped with an error), in OrcaSlicer's words.
-    const json slice_failure = object_schema({{"kind", {{"type", "string"}, {"enum", json::array({"refused", "failed"})}}},
-                                              {"severity", {{"type", "string"}, {"enum", json::array({"blocker", "warning"})}}},
+    const json slice_failure = object_schema({{"kind", words_schema(json::array(), json{{"refused", "message"}, {"failed", "message"}})},
+                                              {"severity", words_schema(json::array({"blocker", "warning"}))},
                                               {"message", text}, {"setting", id}, {"objectId", id}, {"code", id},
                                               {"objectName", string_schema()}, {"truncated", boolean_schema()}},
                                              {"kind", "severity", "message"});
     // What a plate's current slice warned about: how many warnings, and the
     // first to read in OrcaSlicer's words.
     const json slice_warnings = object_schema({{"count", integer_schema()},
-                                               {"severity", {{"type", "string"}, {"enum", json::array({"critical", "warning"})}}},
+                                               {"severity", words_schema(json::array({"critical", "warning"}))},
                                                {"message", text}, {"setting", id}, {"objectId", id},
                                                {"objectName", string_schema()}, {"ignored", integer_schema()},
                                                {"truncated", boolean_schema()}},
                                               {"count", "severity", "message"});
     const json slicing_plate = object_schema({{"plateId", id}, {"name", string_schema()}, {"sliced", boolean_schema()},
-                                              {"estimateStatus", {{"type", "string"},
-                                                                  {"enum", json::array({"current", "recomputing", "stale", "none"})}}},
+                                              // stale and none are settled by slicing, the next ordinary call;
+                                              // invalidatedBy says what made a slice stale when the app recorded it.
+                                              {"estimateStatus", words_schema(json::array({"current", "recomputing", "stale", "none"}))},
                                               {"invalidatedBy", string_schema()}, {"sliceFailure", slice_failure},
                                               {"sliceWarnings", slice_warnings},
                                               {"calibration", object_schema({{"test", id}, {"method", id}, {"start", number_schema()},
@@ -596,8 +633,11 @@ std::vector<ToolDefinition> make_definitions()
                                              {"plateId", "name", "sliced", "estimateStatus", "invalidatedBy"});
     const json jobs_list = {{"type", "array"}, {"maxItems", 16},
                             {"items", object_schema({{"handle", id},
-                                                     {"kind", {{"type", "string"}, {"enum", json::array({"orient", "arrange"})}}},
-                                                     {"state", {{"type", "string"}, {"enum", json::array({"running", "finished", "cancelled", "failed"})}}},
+                                                     {"kind", words_schema(json::array({"orient", "arrange"}))},
+                                                     // failed has no sentence yet: the error the job ended with is
+                                                     // dropped where the word is chosen (OrcaWorkspaceAdapter's job
+                                                     // states). No failing orient or arrange job has been reproduced.
+                                                     {"state", words_schema(json::array({"running", "finished", "cancelled", "failed"}))},
                                                      {"notPlaced", {{"type", "array"}, {"items", id}, {"maxItems", 64}}}},
                                                     {"handle", "kind", "state", "notPlaced"})}};
     const json slicing_section = object_schema({{"running", boolean_schema()}, {"plateId", id},
@@ -654,8 +694,8 @@ std::vector<ToolDefinition> make_definitions()
          object_schema(json::object()),
          object_schema({{"items", array_schema(object_schema({{"id", id}, {"name", string_schema()}, {"model", string_schema()},
                                                               {"connection", string_schema()},
-                                                              {"activity", {{"type", "string"}, {"enum", activities}}},
-                                                              {"klipperMessage", string_schema()},
+                                                              {"activity", activities},
+                                                              {"klipperMessage", string_schema()}, {"message", string_schema()},
                                                               {"nozzleDiameter", number_schema()},
                                                               {"materials", array_schema(id, 16)},
                                                               {"materialColours", array_schema(id, 16)},
@@ -839,7 +879,7 @@ std::vector<ToolDefinition> make_definitions()
         {"project_attachment_read", L("Read a project attachment"),
          "Read one file packed in the project (its id from workspace_inspect's project section attachments): a picture comes back beside the result as an image (scaled to 1280 px and 2 MB when larger), text as text (up to 32 KB), and anything else as its name, type and size.",
          object_schema({{"id", text_between(1, 512)}}, {"id"}),
-         object_schema({{"id", id}, {"folder", id}, {"kind", {{"type", "string"}, {"enum", json::array({"image", "text", "other"})}}},
+         object_schema({{"id", id}, {"folder", id}, {"kind", words_schema(json::array({"image", "text", "other"}))},
                         {"mimeType", id}, {"bytes", integer_schema()}, {"text", {{"type", "string"}, {"maxLength", 32 * 1024}}},
                         {"widthPx", integer_schema()}, {"heightPx", integer_schema()}, {"truncated", boolean_schema()},
                         {"sessionId", id}, {"revision", revision}},
@@ -871,7 +911,7 @@ std::vector<ToolDefinition> make_definitions()
         {"activity_cancel", L("Cancel a run"),
          "Stop something the tools started, by its handle: a slice (slice_start's handle), or an arrange or orient job (plate_layout's or object_place's handle). Says whether it stopped it; a job's end is read from workspace_inspect's slicing section.",
          object_schema({{"handle", text_between(1, 64)}}, {"handle"}),
-         object_schema({{"handle", id}, {"kind", {{"type", "string"}, {"enum", json::array({"slice", "job"})}}},
+         object_schema({{"handle", id}, {"kind", words_schema(json::array({"slice", "job"}))},
                         {"cancelled", boolean_schema()}, {"message", string_schema()}, {"sessionId", id}, {"revision", revision}},
                        {"handle", "kind", "cancelled", "message", "sessionId", "revision"}),
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::ActivityCancel},
@@ -950,7 +990,7 @@ std::vector<ToolDefinition> make_definitions()
          object_schema({{"objectId", id},
                         {"parts", {{"type", "array"}, {"maxItems", 16},
                                    {"items", object_schema({{"partId", id},
-                                                            {"type", {{"type", "string"}, {"enum", json::array({"part", "negative_part"})}}},
+                                                            {"type", words_schema(json::array({"part", "negative_part"}))},
                                                             {"label", region_text}},
                                                            {"partId", "type", "label"})}}},
                         {"regionsUnbound", {{"type", "array"}, {"items", id}, {"maxItems", 32}}},
@@ -999,10 +1039,10 @@ std::vector<ToolDefinition> make_definitions()
                                                                             {"facetsRemoved", integer_schema()}, {"facetsReversed", integer_schema()},
                                                                             {"backwardsEdges", integer_schema()}},
                                                                            {"edgesFixed", "degenerateFacets", "facetsRemoved", "facetsReversed", "backwardsEdges"})},
-                                                {"unitsSuspicion", {{"type", "string"}, {"enum", json::array({"none", "inches", "meters"})}}},
+                                                {"unitsSuspicion", words_schema(json::array({"none", "inches", "meters"}))},
                         {"partList", {{"type", "array"}, {"maxItems", 16},
                                       {"items", object_schema({{"partId", id}, {"name", string_schema()},
-                                                               {"kind", {{"type", "string"}, {"enum", json::array({"model", "modifier", "negative", "enforcer", "blocker"})}}},
+                                                               {"kind", words_schema(json::array({"model", "modifier", "negative", "enforcer", "blocker"}))},
                                                                {"facets", integer_schema()}},
                                                               {"partId", "name", "kind", "facets"})}}}},
                                                {"sizeMm", "volumeMm3", "facets", "parts", "openEdges", "repaired", "unitsSuspicion"})},
@@ -1072,7 +1112,7 @@ std::vector<ToolDefinition> make_definitions()
                                                   {"printTimeSeconds", "prepareTimeSeconds", "totalGrams", "totalCost", "hasCost", "filaments"})},
                         {"findings", object_schema({{"items", array_schema(object_schema({{"code", id}, {"message", text},
                                                                                           {"critical", boolean_schema()},
-                                                                                          {"appliesWhen", {{"type", "string"}, {"enum", json::array({"timelapse"})}}},
+                                                                                          {"appliesWhen", words_schema(json::array({"timelapse"}))},
                                                                                           {"object", string_schema()}},
                                                                                          {"code", "message", "critical", "object"}), 32)},
                                                     {"conflict", text}, {"toolpathOutsideBed", boolean_schema()}, {"printBlocked", boolean_schema()},
@@ -1122,7 +1162,7 @@ std::vector<ToolDefinition> make_definitions()
         {"print_dialog_open", L("Open the print dialog"),
          "Open the app's own send dialog, the way the Print button does: Select Machine for a printer on Bambu's network, the upload dialog for a print host. Call it only when the person asks to print; getting a print ready never opens it. It is refused when the workspace's printerConnection is false: the selected printer has no connection set up, and the sliced file can only be exported. With plateId (default the active plate) it sends that plate's current slice, and is refused with needs_step naming slice_start when the plate has no valid slice. With gcode, a G-code from the workspace's printHistory (its 8 hex digits), it prints that G-code again from the copy the project kept, byte for byte, not a fresh slice; it is refused when the copy is gone or is not kept for the printer selected now (slice again instead). The dialog fills itself in and the call sets nothing in it. It opens after the call returns, and the call reports nothing about a send: the person presses Send there. Changes no project state.",
          object_schema({{"plateId", ref}, {"gcode", {{"type", "string"}, {"pattern", "^[0-9a-f]{8,64}$"}}}}),
-         object_schema({{"opened", boolean_schema()}, {"dialog", {{"type", "string"}, {"enum", json::array({"select_machine", "print_host"})}}},
+         object_schema({{"opened", boolean_schema()}, {"dialog", words_schema(json::array({"select_machine", "print_host"}))},
                         {"note", string_schema()}, {"sessionId", id}, {"revision", revision}},
                        {"opened", "dialog", "note", "sessionId", "revision"}),
          ActionClass::Mutation, ToolExposure::InApp | ToolExposure::Mcp, ToolAvailability::Always, ToolHandler::PrintDialogOpen},
@@ -1216,7 +1256,7 @@ std::vector<ToolDefinition> make_definitions()
                             {"nozzle", nozzle_schema({{"description", "The nozzle size now on it, in mm."}})}},
                        json::array({"printerName", "nozzle"})),
          object_schema(json{{"changed", {{"type", "array"},
-                                         {"items", object_schema(json{{"field", {{"type", "string"}, {"enum", json::array({"nozzle"})}}},
+                                         {"items", object_schema(json{{"field", words_schema(json::array({"nozzle"}))},
                                                                       {"before", number_schema()},
                                                                       {"after", number_schema()}},
                                                                  json::array({"field", "before", "after"}))}}},
@@ -1272,7 +1312,7 @@ std::vector<ToolDefinition> make_definitions()
                                                      "printer names it), serialNumber, userName, password, printerOnServer "
                                                      "(which printer on a Repetier server)."}}}},
                        json::array({"hostType", "address"})),
-         object_schema(json{{"state", {{"type", "string"}, {"enum", json::array({"verified", "failed", "help_requested", "dismissed"})}}},
+         object_schema(json{{"state", words_schema(json::array({"verified"}), json{{"failed", "message"}, {"help_requested", "message"}, {"dismissed", "message"}})},
                             {"message", string_schema()}},
                        json::array({"state", "message"})),
          ActionClass::Mutation,
@@ -1291,7 +1331,7 @@ std::vector<ToolDefinition> make_definitions()
          object_schema(json{{"deviceId", {{"type", "string"}, {"minLength", 1}, {"maxLength", kToolTextLimit},
                                           {"description", "From printer_connection_status's candidates."}}}},
                        json::array({"deviceId"})),
-         object_schema(json{{"state", {{"type", "string"}, {"enum", json::array({"verified", "failed", "help_requested", "dismissed"})}}},
+         object_schema(json{{"state", words_schema(json::array({"verified"}), json{{"failed", "message"}, {"help_requested", "message"}, {"dismissed", "message"}})},
                             {"message", string_schema()}},
                        json::array({"state", "message"})),
          ActionClass::Mutation,
@@ -1319,7 +1359,7 @@ std::vector<ToolDefinition> make_definitions()
                             {"body", {{"type", "string"}, {"minLength", 1}, {"maxLength", 4 * kToolTextLimit},
                                       {"description", "Plain text or Markdown, a few short paragraphs."}}}},
                        json::array({"title", "body"})),
-         object_schema(json{{"state", {{"type", "string"}, {"enum", json::array({"opened"})}}},
+         object_schema(json{{"state", words_schema(json::array({"opened"}))},
                             {"shortened", boolean_schema()},
                             {"message", string_schema()}},
                        json::array({"state", "shortened", "message"})),
@@ -1371,7 +1411,7 @@ std::string schema_problem(const json& value, const json& schema, const std::str
                                                  "items",         "minimum",    "maximum",   "exclusiveMinimum",
                                                  "minItems",      "maxItems",   "minProperties",
                                                  "maxProperties", "minLength",  "maxLength", "pattern",
-                                                 "enum",          "description"};
+                                                 "enum",          "description", "explainedBy"};
     for (const auto& item : schema.items())
         if (!supported.count(item.key()))
             throw std::logic_error("Unsupported canonical tool schema keyword: " + item.key());
@@ -1423,6 +1463,17 @@ std::string schema_problem(const json& value, const json& schema, const std::str
             if (rule != nullptr)
                 if (std::string problem = schema_problem(item.value(), *rule, child, length); !problem.empty())
                     return problem;
+            // A word that stops the person comes with its sentence (words_schema).
+            if (rule == nullptr || !rule->contains("explainedBy"))
+                continue;
+            const json&       explained = (*rule)["explainedBy"];
+            const std::string word      = item.value().is_string() ? item.value().get<std::string>() : item.value().dump();
+            if (!explained.contains(word))
+                continue;
+            const std::string field    = explained[word].get<std::string>();
+            const auto        sentence = value.find(field);
+            if (sentence == value.end() || !sentence->is_string() || sentence->get_ref<const std::string&>().empty())
+                return child + " is " + item.value().dump() + ", and " + field + " does not say why.";
         }
     } else if (value.is_array()) {
         const std::size_t count = value.size();
