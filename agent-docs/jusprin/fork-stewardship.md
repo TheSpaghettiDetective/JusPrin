@@ -119,7 +119,21 @@ git merge-recursive <last release taken> -- HEAD <new release>
 
 Resolve the conflicts, then `git commit`. A later patch release on the same release branch, such as 2.5.1 after 2.5.0, needs no override: a plain `git merge` finds the right base.
 
-**The test.** Is the merge base the release we last took, and not a commit on upstream's development line?
+Once the merge builds, do both of these before it lands. Changed behavior causes no conflict and often no compile error, so nothing else points to it.
+
+1. **Compare what JusPrin depends on.** List every OrcaSlicer function, page and dialog that JusPrin code uses, in `src/slic3r/GUI/JusPrin/` and in the lines the fork added to OrcaSlicer's own files. Compare each one between the two releases:
+
+   ```bash
+   git diff <last release taken> <new release> -- <file>
+   ```
+
+   Look for a parameter added or moved, a list that now leaves something out, a call that now returns early, an object that is no longer complete when its constructor returns, and reworded text that our code matches. Where something changed, check every place JusPrin uses it, including any copy of an OrcaSlicer page that JusPrin creates itself. Fixing only the uses that fail to compile is not enough.
+
+2. **Run every automated mode of the shell harness, not only its default run.** The modes are the `--` options `tests/shell/shell_harness.cpp` reads. Leave out only those that need a person, a real printer or a live AI service, and name the ones left out in the merge commit. Run the same modes on the commit before the merge, so a mode that was already failing is repaired instead of being mistaken for noise. Every JusPrin window built on an OrcaSlicer page needs a check that opens it and looks for real content, such as the printer's name or its controls; add the check if it is missing.
+
+The 2.5.0 merge did no such comparison and ran only the default run and a few other modes. OrcaSlicer had begun building its Device page in steps, and JusPrin's printer window, which creates its own copy of that page, never ran them. It compiled, no test opened it, and people got a window that said "No printer". In the same release `toggle_print_fff_options` gained a number before its true/false argument, so JusPrin's `true` was read as 1, and `get_my_machine` stopped finding printers of another connection type.
+
+**The test.** Is the merge base the release we last took, and not a commit on upstream's development line? Has every OrcaSlicer part JusPrin uses been compared between the two releases, and has every automated harness mode run?
 
 **Violation.** `git merge upstream/main` or `git merge v2.5.0` with no base given. Each produces thousands of conflicts in files JusPrin never edited.
 
@@ -139,7 +153,7 @@ A change that touches upstream-owned files is not done until this is recorded in
 
 3. **A statement of what the fork now owns.** Policy, a neutral seam, or upstream behavior. The third needs an explicit justification.
 
-An automatic merge is evidence about today's text. It is not proof that a future rebase will merge, and never proof that the merged result behaves correctly. After every upstream update, run the focused contract tests, the full native build, the real multi-plate workflow, native gizmo input, and the stock-behavior regression checks.
+An automatic merge is evidence about today's text. It is not proof that a future rebase will merge, and never proof that the merged result behaves correctly. After every upstream update, run the focused contract tests, the full native build, the real multi-plate workflow, native gizmo input, and the stock-behavior regression checks. After taking a release, also do the comparison and the harness runs in rule 10.
 
 ## This fork's terrain
 
