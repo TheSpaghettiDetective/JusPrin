@@ -391,7 +391,7 @@ TEST_CASE("the printer list says what a print host's reading says, and nothing i
     HostStatus refused = with(HostLink::Unreachable, std::nullopt);
     refused.key_refused = true;
     CHECK(listed_activity(refused) == ListedActivity::KeyRefused);
-    // OctoPrint, Flashforge and the like answer without saying what they do.
+    // OctoPrint and the like answer without saying what they do.
     CHECK(listed_activity(with(HostLink::Reachable, std::nullopt)) == ListedActivity::Unknown);
     CHECK(listed_activity(with(HostLink::Reachable, "ready")) == ListedActivity::Idle);
     CHECK(listed_activity(with(HostLink::Reachable, "ready", "printing")) == ListedActivity::Printing);
@@ -435,4 +435,108 @@ TEST_CASE("a host that refused the key is listed as refusing it, and one that do
     REQUIRE(readings.begin("printer", t0 + kHostPollInterval));
     readings.finish("printer", HostReading{}, t0 + kHostPollInterval + 1s);
     CHECK(listed_activity(readings.status("printer", t0 + kHostPollInterval + 2s)) == ListedActivity::Offline);
+}
+
+namespace {
+
+// The fields the app reads of an Adventurer 5M Pro's reply. The names and
+// value types follow FlashForge's own FlashNetwork.h; not a captured reply.
+std::string flashforge_detail(const std::string& status, const std::string& more = {})
+{
+    return R"({"code":0,"message":"Success","detail":{"status":")" + status +
+           R"(","printFileName":"bracket.gcode","printProgress":0.42,"printDuration":600,"estimatedTime":900.0,)"
+           R"("rightTemp":250.5,"platTemp":99.0,"rightFilamentType":"ASA","leftFilamentType":"")" + more + "}}";
+}
+
+ListedActivity flashforge_activity(const std::string& status)
+{
+    HostReadings readings;
+    const auto   t0 = HostReadings::Clock::time_point{} + 1h;
+    readings.begin("printer", t0);
+    readings.finish("printer", parse_flashforge_detail(flashforge_detail(status)), t0);
+    return listed_activity(readings.status("printer", t0 + 1s));
+}
+
+} // namespace
+
+TEST_CASE("a printing Flashforge says its job, its heat and its filament", "[host-lanes][flashforge]")
+{
+    const HostReading reading = parse_flashforge_detail(flashforge_detail("printing"));
+    CHECK(reading.reached);
+    REQUIRE(reading.klipper);
+    CHECK(host_activity(*reading.klipper) == HostActivity::Printing);
+    CHECK(reading.klipper->filename == "bracket.gcode");
+    REQUIRE(reading.klipper->progress);
+    CHECK(*reading.klipper->progress == Catch::Approx(0.42));
+    CHECK(reading.klipper->nozzle_temperature == 250.5);
+    CHECK(reading.klipper->bed_temperature == 99.);
+    // The card takes the time printed from the whole, which leaves the
+    // printer's own time left.
+    REQUIRE(reading.last_job);
+    CHECK(reading.last_job->status == "in_progress");
+    CHECK(reading.last_job->filename == reading.klipper->filename);
+    CHECK(reading.last_job->estimated_time - reading.klipper->print_duration == Catch::Approx(900.));
+    REQUIRE(reading.loaded);
+    REQUIRE(reading.loaded->size() == 1);
+    CHECK(reading.loaded->front().material == "ASA");
+    CHECK(reading.loaded->front().colour.empty());
+}
+
+TEST_CASE("each status a Flashforge gives is listed as what it means", "[host-lanes][flashforge]")
+{
+    CHECK(flashforge_activity("printing") == ListedActivity::Printing);
+    CHECK(flashforge_activity("canceling") == ListedActivity::Printing);
+    CHECK(flashforge_activity("pausing") == ListedActivity::Paused);
+    CHECK(flashforge_activity("pause") == ListedActivity::Paused);
+    CHECK(flashforge_activity("ready") == ListedActivity::Idle);
+    CHECK(flashforge_activity("completed") == ListedActivity::Idle);
+    CHECK(flashforge_activity("cancel") == ListedActivity::Idle);
+    // There, and doing something the app has no word for: never offline.
+    for (const char* status : {"busy", "heating", "calibrate_doing", "error", "something new", ""})
+        CHECK(flashforge_activity(status) == ListedActivity::Unknown);
+}
+
+TEST_CASE("a finished Flashforge print is the last one, and a cancelled one is not finished", "[host-lanes][flashforge]")
+{
+    const HostReading done = parse_flashforge_detail(flashforge_detail("completed"));
+    REQUIRE(done.last_job);
+    CHECK(done.last_job->status == "completed");
+    const HostReading cancelled = parse_flashforge_detail(flashforge_detail("cancel"));
+    REQUIRE(cancelled.last_job);
+    CHECK(cancelled.last_job->status == "cancelled");
+    CHECK_FALSE(parse_flashforge_detail(flashforge_detail("ready")).last_job);
+}
+
+TEST_CASE("a Flashforge's material station lists the slots that hold filament", "[host-lanes][flashforge]")
+{
+    // Firmware sends the flags as booleans or as numbers.
+    const HostReading reading = parse_flashforge_detail(flashforge_detail("ready", R"(,"hasMatlStation":1,"matlStationInfo":{"slotInfos":[
+        {"slotId":1,"hasFilament":true,"materialName":"PLA","materialColor":"#ff0000"},
+        {"slotId":2,"hasFilament":false,"materialName":"PLA","materialColor":"#00FF00"},
+        "slot",
+        {"slotId":4,"hasFilament":1,"materialName":"PETG","materialColor":""}]})"));
+    REQUIRE(reading.loaded);
+    REQUIRE(reading.loaded->size() == 2);
+    CHECK((*reading.loaded)[0].material == "PLA");
+    CHECK((*reading.loaded)[0].colour == "#FF0000");
+    CHECK((*reading.loaded)[1].index == 3);
+    CHECK((*reading.loaded)[1].material == "PETG");
+}
+
+TEST_CASE("a Flashforge that refuses its codes is refusing, not offline", "[host-lanes][flashforge]")
+{
+    const HostReading refused = parse_flashforge_detail(R"({"code":1,"message":"SN is different"})");
+    CHECK_FALSE(refused.reached);
+    CHECK(refused.key_refused);
+    CHECK(refused.failure.find("SN is different") != std::string::npos);
+}
+
+TEST_CASE("a reply that is not a Flashforge's details is no reading", "[host-lanes][flashforge]")
+{
+    for (const char* body : {"", "<html></html>", "[]", "{}", R"({"code":0})", R"({"code":0,"detail":"offline"})"}) {
+        const HostReading reading = parse_flashforge_detail(body);
+        CHECK_FALSE(reading.reached);
+        CHECK_FALSE(reading.key_refused);
+        CHECK_FALSE(reading.failure.empty());
+    }
 }

@@ -50,10 +50,14 @@ public:
     static bool                parse_material_slots(const std::string& body, std::vector<FlashforgeMaterialSlot>& slots, bool* supports_material_station);
     static bool                discover_printers(std::vector<FlashforgeDiscoveredPrinter>& printers, wxString& msg, int timeout_ms = 10000, int idle_timeout_ms = 1500, int max_retries = 3);
 
-private:
-    std::string m_host;
+protected:
+    // JusPrin's status reader asks the local API with the same address and codes.
+    std::string make_http_url(const std::string& path) const;
     std::string m_serial_number;
     std::string m_check_code;
+
+private:
+    std::string m_host;
     std::string m_console_port;
     const int m_bufferSize;
     GCodeFlavor m_gcFlavor;
@@ -69,7 +73,6 @@ private:
     bool upload_local_api(PrintHostUpload upload_data, ProgressFn progress_fn, ErrorFn error_fn) const;
     bool test_local_api(wxString& msg) const;
     bool request_local_api_json(const std::string& path, const std::string& body, std::string& response_body, wxString& error_msg) const;
-    std::string make_http_url(const std::string& path) const;
     std::string extract_host_name() const;
     bool connect(wxString& msg) const;
     bool start_print(wxString& msg, const std::string& filename) const;
